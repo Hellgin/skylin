@@ -82,12 +82,12 @@ class SocketServerLimitsTest
 	void aBrowserWithoutAKnownSessionIsToldToReloadAndClosed() throws Exception
 	{
 		Client unknown = new Client("PHPSESSID=unknownsession0123456789abcdef");
-		assertTrue(unknown.connectBlocking(5, TimeUnit.SECONDS));
+		unknown.connect();
 		assertTrue(unknown.closed.await(5, TimeUnit.SECONDS));
 		assertEquals("FORCE_REFRESH", unknown.lastText);
 
 		Client none = new Client(null);
-		assertTrue(none.connectBlocking(5, TimeUnit.SECONDS));
+		none.connect();
 		assertTrue(none.closed.await(5, TimeUnit.SECONDS));
 		assertEquals("FORCE_REFRESH", none.lastText);
 	}
