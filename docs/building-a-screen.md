@@ -73,6 +73,9 @@ $this->add($button);
   styles of their own (for example the tab panels of `TabStrip` have `overflow:hidden`, and table cells have their
   pixel widths).
 * `Label` and read-only `TextField` render `div.label` / `div.RoTextField`: `font-size: 0.7em`, no wrapping, ellipsis.
+  Hovering a read-only `TextField` whose text is clipped (cut off or ellipsized) shows the whole text in a tooltip at the
+  pointer, above it when there is no room below. A field whose text fits, or that does not clip (`overflow: visible`),
+  shows none.
 
 ### A fixed bar and a scrolling body
 

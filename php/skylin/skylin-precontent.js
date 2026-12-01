@@ -1184,15 +1184,36 @@ eventHandlers['.table-col']['scroll'] = function(event)
 	this.parentElement.parentElement.parentElement.children.item(1).children.item(0).children.item(1).scrollTop = this.scrollTop;
 }
 
+/**
+ * True when the field clips its text: part of it is hidden or replaced by the ellipsis. A field that does not clip
+ * (overflow visible) shows all of its text. Both widths are fractional (scrollWidth is rounded, so an auto-width field
+ * as wide as its text could look cut off by a pixel), and the half pixel absorbs layout rounding.
+ */
+function isTextCutOff(el)
+{
+	var style = window.getComputedStyle(el);
+	if (style.overflowX === 'visible')
+	{
+		return false;
+	}
+	var range = document.createRange();
+	range.selectNodeContents(el);
+	var text = range.getBoundingClientRect().width;
+	var box = el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+		- parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+	return text > box + 0.5;
+}
+
 eventHandlers['.RoTextField'] = {};
 eventHandlers['.RoTextField']['mouseover'] = function(event)
 {
-	if ($(this).outerWidth() < $(this)[0].scrollWidth)
+	if (isTextCutOff(this))
 	{
 		hoverInfoWidth = $(this).width();
 		hoverInfoHeight = $(this).height();
 		$('#hover_info').html($(this).html());
 		$('#hover_info').show();
+		positionHoverInfo(event);
 	}
 };
 eventHandlers['.RoTextField']['mouseleave'] = function(event)
