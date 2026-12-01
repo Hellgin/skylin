@@ -72,6 +72,7 @@
 			{
 				return '';
 			}
+			$source = self::escapeHtml($source);
 			if ($this->noLoad)
 			{
 				$id = $this->getFullId();

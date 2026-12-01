@@ -2,7 +2,7 @@
 /*
  * Checks the component features that need no backend: $this->name finding a component before the AM, setRendered,
  * TabStrip tabs that are not rendered, FileArea's markup and after-upload handler, escaping in ChoiceLov and the
- * SearchLov popup, a Template's <skylin_channel> binding, finalInit running after the screen file, and the setters that return the component for chaining. Java objects are stand-ins, so no dev stack is needed.
+ * SearchLov popup, Label and Button text escaping (and noEscape), escaped attribute values, a Template's <skylin_channel> binding, finalInit running after the screen file, and the setters that return the component for chaining. Java objects are stand-ins, so no dev stack is needed.
  *
  *   php php/tests/components.php
  *
@@ -31,6 +31,11 @@ require __DIR__.'/../skylin/FileArea.php';
 require __DIR__.'/../skylin/ChoiceLov.php';
 require __DIR__.'/../skylin/SearchLov.php';
 require __DIR__.'/../skylin/Template.php';
+require_once __DIR__.'/../skylin/Label.php';
+require_once __DIR__.'/../skylin/Button.php';
+require_once __DIR__.'/../skylin/Image.php';
+require_once __DIR__.'/../skylin/IFrame.php';
+require_once __DIR__.'/../skylin/Progress.php';
 
 /** Stands in for a Java AM: a property is a view of that name, and finalInit is recorded. */
 class StubAM
@@ -352,6 +357,63 @@ $html = $search->renderPopup();
 check('SearchLov popup: row values are escaped', strpos($html, '>'.$evilEscaped.'</div>') !== false && strpos($html, '<script>') === false);
 check('SearchLov popup: column and filter labels are escaped', substr_count($html, '&lt;i&gt;City&lt;/i&gt;') == 2 && strpos($html, '<i>') === false);
 check('SearchLov popup: the other rows are drawn as they are', strpos($html, '>Cape Town</div>') !== false);
+
+// ---- Label and Button text are escaped unless noEscape(); attribute values are always escaped
+$label = new Label($evil);
+$label->setId('label');
+$label->setContextParam('application', $app);
+$html = $label->render();
+check('Label: the text is escaped', strpos($html, '>'.$evilEscaped.'</div>') !== false && strpos($html, '<script>') === false);
+$markupLabel = new Label('<b>bold</b>');
+$markupLabel->setId('markupLabel');
+$markupLabel->setContextParam('application', $app);
+check('Label::noEscape returns the label', $markupLabel->noEscape() === $markupLabel);
+check('Label: noEscape() writes the text as it is', strpos($markupLabel->render(), '><b>bold</b></div>') !== false);
+
+$buttonRow = new StubLinkedRow(0);
+$button = new Button();
+$button->setId('button');
+$button->setContextParam('application', $app);
+$button->setContextParam('row', $buttonRow);
+$GLOBALS['buttonText'] = $evil;
+$button->setTextE('return $GLOBALS["buttonText"];');
+$html = $button->render();
+check('Button: the text is escaped', strpos($html, '>'.$evilEscaped.'</button>') !== false && strpos($html, '<script>') === false);
+check('Button::noEscape returns the button', $button->noEscape() === $button);
+$GLOBALS['buttonText'] = '<b>bold</b>';
+check('Button: noEscape() writes the text as it is', strpos($button->render(), '><b>bold</b></button>') !== false);
+$GLOBALS['attribute'] = 'x.png" onerror="alert(1)';
+$attributeEscaped = 'x.png&quot; onerror=&quot;alert(1)';
+$imageButton = new Button();
+$imageButton->setId('imageButton');
+$imageButton->setContextParam('application', $app);
+$imageButton->setContextParam('row', $buttonRow);
+setPrivate($imageButton, 'Button', 'imageE2', 'return $GLOBALS["attribute"];');
+$html = $imageButton->render();
+check('Button: the image source is escaped', strpos($html, 'src="'.$attributeEscaped.'"') !== false && strpos($html, '" onerror="') === false);
+
+$image = new Image();
+$image->setId('image');
+$image->setContextParam('application', $app);
+$image->setSourceE('return $GLOBALS["attribute"];');
+$html = $image->noLoad()->render();
+check('Image: the source is escaped', strpos($html, 'src="'.$attributeEscaped.'"') !== false && strpos($html, '" onerror="') === false);
+
+$frame = new IFrame('return $GLOBALS["attribute"];');
+$frame->setId('frame');
+$frame->setContextParam('application', $app);
+$frame->setOnloadE('return "loaded(\"a\")";');
+$html = $frame->render();
+check('IFrame: the source is escaped', strpos($html, 'src="'.$attributeEscaped.'"') !== false && strpos($html, '" onerror="') === false);
+check('IFrame: onload is escaped', strpos($html, 'onload="loaded(&quot;a&quot;)"') !== false);
+
+$progress = new Progress();
+$progress->setId('progress');
+$progress->setContextParam('application', $app);
+$progress->setValueE('return $GLOBALS["attribute"];');
+$progress->setMaxE('return "1\" x=\"y";');
+$html = $progress->render();
+check('Progress: value and max are escaped', strpos($html, 'value="'.$attributeEscaped.'"') !== false && strpos($html, 'max="1&quot; x=&quot;y"') !== false);
 
 // ---- Template: <skylin_channel> asks the AM for the channel only when the template uses it
 /** A row with a link id and an AM: a Java row, or a NullViewRow (null link id). */

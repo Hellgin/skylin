@@ -311,7 +311,7 @@ class TextField extends Component
 				$classes = $classes.' TextField_focusedit';
 			}
 			
-			return $this->getTipMarkup($id, $this->getValidationError()).'<input id = "'.$id.'" type="'.$htmlType.'" class="'.$classes.'" sk_type="'.$type.'" name="fname" value = "'.$this->markup($value).'" style="'.$style.'" '.'" placeholder="'.$placeholder.'" '.$draggableContainer.$placeValueCommas.'></div>';
+			return $this->getTipMarkup($id, $this->getValidationError()).'<input id = "'.$id.'" type="'.$htmlType.'" class="'.$classes.'" sk_type="'.$type.'" name="fname" value = "'.$this->markup($value).'" style="'.$style.'" placeholder="'.self::escapeHtml($placeholder).'" '.$draggableContainer.$placeValueCommas.'></div>';
 		}
 		else
 		{

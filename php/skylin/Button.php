@@ -9,6 +9,7 @@ class Button extends Component
 	private $editableE;
 	private $imageE1;
 	private $imageE2 = 'return "";';
+	private $escape = true;
 	
 	//deprecated
 	function setAction($action)
@@ -76,11 +77,12 @@ class Button extends Component
 
 		if (strlen($text) > 0)
 		{
-			return '<button id="x'.$this->a()->getApplicationId().'x'.$this->getId().'x'.$this->r()->getLinkId().'" '.$an.$dis.' type="button" style="'.$style.'" class = "'.$class.'" '.$this->getTitleFull().'>'.$text.'</button>';		
+			$markup = $this->escape ? self::escapeHtml($text) : $text;
+			return '<button id="x'.$this->a()->getApplicationId().'x'.$this->getId().'x'.$this->r()->getLinkId().'" '.$an.$dis.' type="button" style="'.$style.'" class = "'.$class.'" '.$this->getTitleFull().'>'.$markup.'</button>';		
 		}
 		else
 		{
-			return '<button id="x'.$this->a()->getApplicationId().'x'.$this->getId().'x'.$this->r()->getLinkId().'" '.$an.$dis.' type="button" style="'.$style.'" class = "'.$class.'" '.$this->getTitleFull().'><img src="'.$this->getImage().'"></button>';
+			return '<button id="x'.$this->a()->getApplicationId().'x'.$this->getId().'x'.$this->r()->getLinkId().'" '.$an.$dis.' type="button" style="'.$style.'" class = "'.$class.'" '.$this->getTitleFull().'><img src="'.self::escapeHtml($image).'"></button>';
 		}
 	}
 	
@@ -130,6 +132,16 @@ class Button extends Component
 	function setTextE($t)
 	{
 		$this->textE = Expression::toExpression($t);
+		return $this;
+	}
+
+	/**
+	 * Turns the output escaping of the button text off, for text that is HTML written by the developer (never for data
+	 * from the database or from users). By default the text is escaped with Component::escapeHtml.
+	 */
+	function noEscape()
+	{
+		$this->escape = false;
 		return $this;
 	}
 	

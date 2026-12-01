@@ -17,9 +17,9 @@ checked against the code in this repository.
   the next value change fails with a `ParseError`. Use `setInListValidationE('return false;')`.
 * **`TextField::setValue` and `setValueE` make the field read-only** (editable expression `return false;`).
   `setValueE` also replaces the type expression. A link that is not editable renders disabled and ignores clicks.
-* **Not escaped:** `Date` (value and read-only text), `ChoiceLov` (option text and read-only label), `SearchLov` popup
-  cells, `Label`, `Group::setText` headings, `Button` text, `Template` string bindings, and the page title. Show data
-  through `TextField`, which escapes by default.
+* **Not escaped:** `Date` (value and read-only text), `Group::setText` headings, `Template` string bindings, style
+  expressions, and the page title. Show data through `TextField`, which escapes by default. `Label` and `Button` text
+  escape too, unless `noEscape()` is called.
 * **Component ids** must not contain `x`, `X` or `$`; `setId` throws.
 * **`com('id')` finds a component once it has been rendered** (components register with their application when they
   first render), and only within the same application. `$this->id` is the same lookup.
@@ -192,6 +192,11 @@ checked against the code in this repository.
   `Table`); undefined variables in `Date.php` and `ChoiceLov.php` are initialised.
 * `TextField` escapes its value by default; `noEscape()` turns that off. A screen written for the original Skylin that
   puts HTML into a `TextField` value now shows the tags as text until it calls `noEscape()`.
+* Since 1.1.3 `Label` and `Button` text escape by default too, each with `noEscape()`; a label or button text that holds
+  HTML or an entity such as `&nbsp;` shows it as text until it calls `noEscape()`. Table headers made from a column
+  name or `setColHeaderTextE` are labels, so they are escaped. Attribute values are always escaped: the `src` of
+  `Image`, `IFrame` and a button image, `IFrame` `onload`, `TextField` `placeholder`, `Progress` `value` and `max`,
+  and the `EXTRA_JS` script sources. The stray `"` that `TextField` wrote before `placeholder` is gone.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

@@ -38,8 +38,9 @@ DOM updates.
 * **Fill a `Template` with components.** Data fields, inputs, buttons and every part that shows or hides (a `Group`
   with `setRenderedE`) go into binding points as Skylin components. The HTML keeps only fixed layout, text, style and
   script. A template for one screen writes its fixed values into the HTML instead of binding them.
-* **Escape through `TextField`.** It escapes by default. `Date`, `ChoiceLov`, `SearchLov` popup cells, `Label`,
-  `Button` text and `Template` strings do not escape.
+* **Escape through the components.** `TextField`, `Label` and `Button` text escape by default; `noEscape()` turns that
+  off for HTML written by the developer. `ChoiceLov` and `SearchLov` escape, and attribute values (`src`, `onload`,
+  `placeholder`, `value`) are always escaped. `Date`, `Group::setText` headings and `Template` strings do not escape.
 * **SQL uses named binds** (`:snake_case` in the query, `setBindVar("camelCase", ...)`). Never concatenate input into
   SQL. A colon outside single quotes always starts a bind.
 * **Columns are camelCase** (`customer_id` is `customerId`). Number columns are `BigDecimal`, dates are `Timestamp`.

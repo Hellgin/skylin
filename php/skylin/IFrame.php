@@ -21,9 +21,9 @@ class IFrame extends Group
 	    $ol = '';
 	    if ($this->onloadE != null)
 	    {
-	        $ol = 'onload="'.eval($this->onloadE).'"';
+	        $ol = 'onload="'.self::escapeHtml(eval($this->onloadE)).'"';
 	    }
-		return '<div id="'.$this->getFullId().'" style="width:100%;height:100%"><iframe src="'.eval($this->url).'" seamless="seamless" frameBorder="0" style="width:100%;height:100%" '.$ol.'></iframe></div>';
+		return '<div id="'.$this->getFullId().'" style="width:100%;height:100%"><iframe src="'.self::escapeHtml(eval($this->url)).'" seamless="seamless" frameBorder="0" style="width:100%;height:100%" '.$ol.'></iframe></div>';
 	}
 	
 	function postMessage($message)

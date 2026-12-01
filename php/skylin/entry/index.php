@@ -107,7 +107,7 @@
 		$ar = explode(",",$_SESSION['UTIL']->getFrameworkParam('EXTRA_JS'));
 		foreach($ar as $a)
 		{
-			$extraJS = $extraJS.'<script type="text/javascript" src="'.$a.'"></script>';
+			$extraJS = $extraJS.'<script type="text/javascript" src="'.htmlspecialchars($a, ENT_QUOTES).'"></script>';
 		}
 	}
 	

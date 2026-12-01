@@ -22,7 +22,7 @@ class Progress extends Component
 	{
 		$max = eval($this->maxE);
 		$value = eval($this->valueE);
-		return '<progress id="'.$this->getFullId().'" '.$this->getStyleFull().' value="'.$value.'" max="'.$max.'"></progress>';
+		return '<progress id="'.$this->getFullId().'" '.$this->getStyleFull().' value="'.self::escapeHtml($value).'" max="'.self::escapeHtml($max).'"></progress>';
 	}
 	
 	function setValueE($e)

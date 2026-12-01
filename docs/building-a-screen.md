@@ -956,9 +956,12 @@ $lines->add(new TextField('productName'));
 * **Dates.** Use a date column (`View.date`, a `java.sql.Timestamp`) with `new Date('col')`. JDBC `java.sql.Date`,
   `LocalDateTime` and `LocalDate` columns are mapped to `Timestamp`. The component shows and parses `dd-MMM-yyyy`.
 * **Escaping.** `TextField` escapes its value (`htmlspecialchars`, `ENT_QUOTES | ENT_SUBSTITUTE`, UTF-8) wherever it
-  writes it. `noEscape()` turns that off for a value that is HTML written by the developer. `Date`, `ChoiceLov` (option
-  text and read-only label), `SearchLov` popup cells, `Label`, `Group::setText` headings, `Button` text and `Template`
-  strings are written as they are: show data through a `TextField`.
+  writes it, and `Label` and `Button` escape their text the same way. `noEscape()` on any of the three turns that off
+  for text that is HTML written by the developer, such as `(new Label('<ul>...</ul>'))->noEscape()`. `ChoiceLov`
+  options and read-only label and the `SearchLov` popup are escaped. Attribute values are always escaped, with no
+  opt-out: the `src` of `Image`, `IFrame` and a button image, `IFrame` `onload`, `TextField` `placeholder` and
+  `Progress` `value` and `max`. Style expressions are CSS written by the developer and are not escaped. `Date`,
+  `Group::setText` headings and `Template` strings are written as they are: show data through a `TextField`.
 * **Read-only fields.** `TextField::setValue` and `setValueE` set the editable expression to false, and `setValueE` also
   replaces the type expression (number or text, from the value). A link that is not editable renders disabled and
   ignores clicks, so a clickable link is `setValueE(...)`, then `setEditable('true')`, then `link()` and
