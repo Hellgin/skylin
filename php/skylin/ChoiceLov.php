@@ -1,6 +1,10 @@
 <?php
 require_once "Lov.php";
-/** A drop-down of the rows of the column's list view. The text of each option is escaped. */
+/**
+ * A drop-down of the rows of the column's list view. The text of each option is escaped. An editable drop-down sits in
+ * the same tip as a TextField (id_tip), so a validation error draws the red frame with the error as tooltip, after a
+ * choice and while validate() is active.
+ */
 class ChoiceLov extends Lov
 {
 	function render()
@@ -53,9 +57,10 @@ class ChoiceLov extends Lov
 			$render='<option class="blank" selected></option>'.$render;
 		}
 		
-		return 	'<select id="'.$fullId.'" class="choiceLov" '.$this->getStyleFull().'>'
+		return 	$this->getTipMarkup($fullId, $this->getValidationError())
+				.'<select id="'.$fullId.'" class="choiceLov" '.$this->getStyleFull().'>'
 					.$render.
-				'</select>';
+				'</select></div>';
 	}
 }
 if (isset($_POST['selectChoiceLovRow'])) 

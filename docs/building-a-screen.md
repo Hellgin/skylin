@@ -499,11 +499,12 @@ $save->setActionE(function () {
 ```
 
 * `validate()` (defined in `skylin/InitRequest.php`) sets a flag for the current request. While it is set, every editable
-  `TextField` (single or multi-line) and `Date` that renders asks its row for `getCurrentValueValidation(col)` and, when
-  there is a sentence, draws a red frame with the sentence as tooltip (`TextField_tip error`, `data-tip`).
+  `TextField` (single or multi-line), `Date` and `ChoiceLov` that renders asks its row for
+  `getCurrentValueValidation(col)` and, when there is a sentence, draws a red frame with the sentence as tooltip
+  (`TextField_tip error`, `data-tip`). The same frame appears straight after a typed value or a choice that the row
+  refuses, and goes away with the next change.
 * So a failed save just draws the page again. The typed values come from the row, the refused fields carry their error,
-  and a message line can show the joined sentences. `ChoiceLov` and `Checkbox` draw no error mark; show their problems
-  in a message line.
+  and a message line can show the joined sentences. `Checkbox` draws no error mark; show its problems in a message line.
 * `save()` here is a method of your AM. A typical one checks `concatValidationErrors` on the row, writes with its own SQL
   or with `EditView.save()`, and returns false when something failed.
 

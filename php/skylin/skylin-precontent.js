@@ -411,7 +411,9 @@ function processMessage(type,message)
 		}
 		var value = message.substring(seperator+1,message.length);
 		var newCom = $(value);
-		$("#"+id).replaceWith(newCom);
+		// an editable field (TextField, ChoiceLov) renders inside its own tip, which the new markup brings again
+		var tip = el.parentNode;
+		$(tip != null && tip.id == id + '_tip' ? tip : el).replaceWith(newCom);
 		refreshListeners(newCom);
 	}
 	if (type == 'setparentdiv')
@@ -1411,6 +1413,7 @@ eventHandlers['.choiceLov'] = {};
 eventHandlers['.choiceLov']['change'] = function(event)
 {
 	$(this).find('.blank').remove();
+	$(this).parent().prop('class','TextField_tip_disabled');
 	var ajaxurl = 'skylin/ChoiceLov.php';
 	data =  {'selectChoiceLovRow': $(this).val()};
 	$.post(ajaxurl, data,response);

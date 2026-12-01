@@ -326,10 +326,12 @@ class StubLov
 class StubFormRow
 {
 	public $editable = true;
+	public $error = null;
 	private $lov, $value;
 	function __construct($lov, $value) { $this->lov = $lov; $this->value = $value; }
 	function getLinkedView($name) { return $this->lov; }
 	function getValue($col) { return $this->value; }
+	function getCurrentValueValidation($col) { return $this->error; }
 	function isUpdateable($col) { return $this->editable; }
 	function getLinkId() { return 0; }
 }
@@ -347,7 +349,24 @@ check('ChoiceLov: the matching option is still selected', strpos($html, 'selecte
 $formRow->editable = false;
 $html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
 check('ChoiceLov: the read-only label is escaped', strpos($html, '>'.$evilEscaped.'</div>') !== false && strpos($html, '<script>') === false);
+check('ChoiceLov: a read-only label has no tip', strpos($html, '_tip') === false);
 $formRow->editable = true;
+
+// ---- ChoiceLov: the drop-down sits in a tip, which shows a validation error while validate() is active
+$html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
+check('ChoiceLov: the drop-down is inside its tip', strpos($html, '<div id = "x1xchoicex0_tip" class = "TextField_tip_disabled"><select id="x1xchoicex0"') === 0
+	&& substr($html, -15) === '</select></div>');
+$formRow->error = 'Choose a <city> & "go"';
+$html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
+check('ChoiceLov: no error is drawn while validate() is not active', strpos($html, 'error') === false);
+$_REQUEST['SKYLIN_VALIDATE'] = true;
+$html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
+check('ChoiceLov: validate() draws the error frame with the error escaped as tip',
+	strpos($html, '<div id = "x1xchoicex0_tip" class = "TextField_tip error" data-tip="Choose a &lt;city&gt; &amp; &quot;go&quot;"><select') === 0);
+$formRow->error = null;
+$html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
+check('ChoiceLov: without an error the tip is plain again', strpos($html, 'class = "TextField_tip_disabled"') !== false && strpos($html, 'data-tip') === false);
+unset($_REQUEST['SKYLIN_VALIDATE']);
 
 $search = new SearchLov('city');
 $search->setId('search');

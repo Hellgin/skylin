@@ -197,6 +197,11 @@ checked against the code in this repository.
   name or `setColHeaderTextE` are labels, so they are escaped. Attribute values are always escaped: the `src` of
   `Image`, `IFrame` and a button image, `IFrame` `onload`, `TextField` `placeholder`, `Progress` `value` and `max`,
   and the `EXTRA_JS` script sources. The stray `"` that `TextField` wrote before `placeholder` is gone.
+* Since 1.1.3 an editable `ChoiceLov` sits in the same tip as a `TextField` (`<id>_tip`, a `TextField_tip_disabled`
+  div around the `<select>`), so it shows validation errors: under `validate()` and straight after a refused choice.
+  A stylesheet rule that expects the `<select>` as a direct child of its container needs the tip in between.
+  `refresh()` of an editable `TextField` or `ChoiceLov` replaces the tip with the new markup instead of nesting a
+  second tip inside it.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
