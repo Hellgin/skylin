@@ -39,9 +39,17 @@ class Lov extends TextField
 			$this->valueChange_step2($rowId);
 		}
 	*/
-		$lov = $this->getLov();
-		$this->valueChange($rowId,$lov->getRowByLinkId($lovRowId)->getValue($this->c('col')));
-
+		$this->setRow($rowId);
+		if (!$this->getEditable() || !$this->getRendered())
+		{
+			return;
+		}
+		$lovRow = $this->getLov()->getRowByLinkId($lovRowId);
+		if (java_is_null($lovRow))
+		{
+			return;
+		}
+		$this->valueChange($rowId,$lovRow->getValue($this->c('col')));
 	}
 
 	function valueChange_step2($rowId,$value)

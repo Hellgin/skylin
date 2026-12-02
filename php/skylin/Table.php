@@ -484,7 +484,7 @@ class Table extends Component
     function selectRowFromFrontEnd($link)
     {
         $row = $this->view->getRowByLinkId($link);
-        if ($row != null && $row->isSelectable() && $this->getEnableUserRowSelection())
+        if ($row != null && $row->isSelectable() && $this->getEnableUserRowSelection() && $this->getRendered())
         {
             $this->selectRow($row);
         }
@@ -492,7 +492,12 @@ class Table extends Component
     
     function toggleRow($link)
     {
-        $this->view->getRowByLinkId($link)->toggleTreeExpanded();
+        $row = $this->view->getRowByLinkId($link);
+        if ($row == null || !$this->getRendered())
+        {
+            return;
+        }
+        $row->toggleTreeExpanded();
         $this->refresh();
     }
     
@@ -504,7 +509,7 @@ class Table extends Component
     
     function setEnableUserRowSelection($b)
     {
-        $this->userRowSelectionEnabledE = 'return '.$b.';';
+        $this->userRowSelectionEnabledE = Expression::flag($b);
         return $this;
     }
     
@@ -815,18 +820,43 @@ class Table extends Component
         $this->columns[$name]->dynamicColAfterValueChangeE($e);
     }
     
+    /**
+     * Whether the user may drag the row: it is drawn draggable in a rendered table. The expression sees $row, as it
+     * does in renderRow().
+     */
+    function getRowDraggable($row)
+    {
+        if ($row == null || is_null($this->rowDraggableE) || !$this->getRendered())
+        {
+            return false;
+        }
+        return (bool)eval($this->rowDraggableE);
+    }
+    
     function dragRow($from, $to)
     {
-        if ($from != $to)
+        if ($from == $to)
         {
-            $this->view->getRowByLinkId($from)->moveTo($this->view->getRowByLinkId($to));
-            $this->refresh();
+            return;
         }
+        $fromRow = $this->view->getRowByLinkId($from);
+        $toRow = $this->view->getRowByLinkId($to);
+        if ($toRow == null || !$this->getRowDraggable($fromRow))
+        {
+            return;
+        }
+        $fromRow->moveTo($toRow);
+        $this->refresh();
     }
     
     function dragRowToPage($from, $to)
     {
-        $this->view->getRowByLinkId($from)->moveToPage($to,$this->pageSize);
+        $fromRow = $this->view->getRowByLinkId($from);
+        if ($to < 0 || !$this->getRowDraggable($fromRow))
+        {
+            return;
+        }
+        $fromRow->moveToPage($to,$this->pageSize);
         $this->refresh();
     }
     
@@ -1163,7 +1193,7 @@ class GridHeading extends Component
     function select()
     {
         $id = $this->getKey();
-        if (!$this->c("SKYLIN_TABLE")->getView()->isColSelectable($id))
+        if (!$this->c("SKYLIN_TABLE")->getView()->isColSelectable($id) || !$this->c("SKYLIN_TABLE")->getRendered())
         {
             return;
         }
@@ -1195,17 +1225,30 @@ class GridHeading extends Component
     }
     
     
+    /** A heading drawn draggable (makeDraggable), dropped on any heading of the same table. */
     function dragCol($to)
     {
-        $this->c('SKYLIN_TABLE')->getView()->moveCol($this->key,$to->getKey());
-        $this->c('SKYLIN_TABLE')->refresh();
+        $table = $this->c('SKYLIN_TABLE');
+        if (!$this->draggable || !($to instanceof GridHeading) || $to->c('SKYLIN_TABLE') !== $table || !$table->getRendered())
+        {
+            return;
+        }
+        $table->getView()->moveCol($this->key,$to->getKey());
+        $table->refresh();
     }
     
+    /** The sort arrows: only on a column drawn with them, and only the directions they send. */
     function sort($dir)
     {
-        //$this->c('SKYLIN_TABLE')->getView()->setSort($this->c('skylin_col')->getSortCol(),$dir);
-        $this->c('SKYLIN_TABLE')->getView()->setSort($this->gridColumn->getSortCol(),$dir);
-        $this->c('SKYLIN_TABLE')->refresh();
+        $table = $this->c('SKYLIN_TABLE');
+        $sortCol = $this->gridColumn->getSortCol();
+        if ($sortCol == null || !in_array($dir, array('asc', 'desc', 'nosort'), true) || !$table->getView()->canSortOn($sortCol)
+            || !$table->getRendered())
+        {
+            return;
+        }
+        $table->getView()->setSort($sortCol,$dir);
+        $table->refresh();
     }
 }
 
@@ -1410,10 +1453,11 @@ class DynamicGridColumn extends Component
                    $g->setColStyle(0,"padding-right:5px");
                    $g->add(new Label($headerText[$i]));
                    $g->add(new Checkbox())
+                     ->setProp('SKYLIN_DYNAMIC_COL', $col)
                      ->setValueE('return $this->c("checkbox_value");')
                      ->setEditable(true)
                      ->setValueUpdateE('    $this->setContextParam("checkbox_value",$this->getCurrentValue());
-                                            $col = "'.$col.'";
+                                            $col = $this->c("SKYLIN_DYNAMIC_COL");
                                             $val = $this->getCurrentValue();
                                             eval($this->c("SKYLIN_TABLE")->getDynamicHeaderCheckboxChangedE());');//temp solution. implement better dynamic col functionality as discussed feb 2019
                 }
@@ -1580,7 +1624,11 @@ else if (isset($_POST['next']))
     $s = explode('x',$_POST['next'],4);
     //$s[3] for later use. grids inside iterators only partialy supported at this point.
     //Response::info($s[1].'-'.$s[2]);
-    Application::getApplication($s[1])->getComponent($s[2])->nextPage();
+    $table = Application::getApplication($s[1])->getComponent($s[2]);
+    if ($table->getRendered())
+    {
+        $table->nextPage();
+    }
     Response::send();
 }
 else if (isset($_POST['back']))
@@ -1589,7 +1637,11 @@ else if (isset($_POST['back']))
     $s = explode('x',$_POST['back'],4);
     //$s[3] for later use. grids inside iterators only partialy supported at this point.
     //Response::info($s[1].'-'.$s[2]);
-    Application::getApplication($s[1])->getComponent($s[2])->backPage();
+    $table = Application::getApplication($s[1])->getComponent($s[2]);
+    if ($table->getRendered())
+    {
+        $table->backPage();
+    }
     Response::send();
 }
 

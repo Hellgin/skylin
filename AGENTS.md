@@ -92,8 +92,8 @@ DOM updates.
 
 * `mvn test` runs the Java bridge tests.
 * `php php/tests/expression.php` and `php php/tests/response-framing.php` need only PHP with `mbstring`.
-* `php php/tests/application-name.php`, `php php/tests/loopback-address.php`, `php php/tests/components.php` and
-  `php php/tests/session-id.php` need only PHP.
+* `php php/tests/application-name.php`, `php php/tests/loopback-address.php`, `php php/tests/request-origin.php`,
+  `php php/tests/components.php` and `php php/tests/session-id.php` need only PHP.
 * `php php/tests/bridge-roundtrip.php` needs a running JVM.
 
 ## Working on this repository

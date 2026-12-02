@@ -1,0 +1,203 @@
+package com.distantmelody.framework.skylin.bridge;
+
+import javax.servlet.ServletContext;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.distantmelody.framework.skylin.server.Server;
+import com.distantmelody.framework.skylin.util.Util;
+
+/**
+ * Ends the bridge sessions nobody uses any more, and keeps their number bounded.
+ * <p>
+ * A session is used by every PHP request for it and by every message its pages send over the WebSocket, the replies
+ * to the server's ping included ({@link BridgeSession#touch()}). A page that stays open therefore keeps its session.
+ * A session unused for longer than {@code SESSION_TIMEOUT_MINUTES} (default 720, 12 hours) is ended by
+ * {@link #sweep()}, which {@link ContinuousLogic} runs every minute: its WebSockets are closed, it leaves
+ * {@link BridgeSession#sessions} and its PHP session file is deleted. A session that a request holds is left for the
+ * next sweep. Session files without a session (left by a restart) are deleted too.
+ * <p>
+ * Sessions are only created by {@link #create}, for an id PHP made or accepted, and never for a cookie
+ * {@code restless.php} receives ({@link #bindExisting}). At {@code SESSION_MAX} sessions (default 10000) the unused
+ * ones are ended first, then the one unused longest that has no WebSocket open; when every session has a page open, no
+ * session is created.
+ */
+public final class SessionExpiry
+{
+	private static final Logger LOG = LoggerFactory.getLogger(SessionExpiry.class);
+
+	public static final long DEFAULT_TIMEOUT_MINUTES = 720;
+	public static final int DEFAULT_MAX_SESSIONS = 10000;
+	/** How long a session file without a session is kept, for the request that is about to create its session. */
+	static final long ORPHAN_FILE_GRACE_MILLIS = 60_000;
+	private static final long WARNING_INTERVAL_MILLIS = 60_000;
+
+	private static long lastFullWarning;
+
+	private SessionExpiry()
+	{
+	}
+
+	/** SESSION_TIMEOUT_MINUTES in milliseconds. */
+	public static long timeoutMillis()
+	{
+		return positive("SESSION_TIMEOUT_MINUTES", DEFAULT_TIMEOUT_MINUTES) * 60_000L;
+	}
+
+	/** SESSION_MAX. */
+	public static int maxSessions()
+	{
+		return (int) Math.min(Integer.MAX_VALUE, positive("SESSION_MAX", DEFAULT_MAX_SESSIONS));
+	}
+
+	/** The framework param as a whole number of at least 1; the default when it is not set, a warning when it is not valid. */
+	static long positive(String name, long defaultValue)
+	{
+		String value = Util.getFrameworkParam(name);
+		if (value == null || value.isBlank())
+		{
+			return defaultValue;
+		}
+		try
+		{
+			long number = Long.parseLong(value.trim());
+			if (number > 0)
+			{
+				return number;
+			}
+		}
+		catch (NumberFormatException e)
+		{
+		}
+		LOG.warn("{} '{}' is not a whole number of at least 1; using {}", name, value, Long.valueOf(defaultValue));
+		return defaultValue;
+	}
+
+	/** Ends the sessions unused for longer than SESSION_TIMEOUT_MINUTES and deletes the session files nobody holds. */
+	public static void sweep()
+	{
+		sweep(System.currentTimeMillis(), timeoutMillis());
+	}
+
+	static void sweep(long now, long timeout)
+	{
+		int ended = endIdle(now, timeout);
+		if (ended > 0)
+		{
+			LOG.info("Ended {} session(s) unused for more than {} minutes; {} left", Integer.valueOf(ended),
+				Long.valueOf(timeout / 60_000), Integer.valueOf(BridgeSession.sessions.size()));
+		}
+		Server.bridgeSessionHandler.deleteOrphanFiles(now - ORPHAN_FILE_GRACE_MILLIS);
+	}
+
+	private static int endIdle(long now, long timeout)
+	{
+		int ended = 0;
+		for (BridgeSession session : BridgeSession.sessions.values())
+		{
+			if (now - session.lastActivity > timeout && end(session, now, timeout))
+			{
+				ended++;
+			}
+		}
+		return ended;
+	}
+
+	/**
+	 * Ends the session unless a request holds it or it was used again within the timeout (checked again once the lock is
+	 * taken, as a request touches the session before it waits for the lock).
+	 */
+	private static boolean end(BridgeSession session, long now, long timeout)
+	{
+		if (!session.tryLock())
+		{
+			return false;
+		}
+		try
+		{
+			if (now - session.lastActivity <= timeout)
+			{
+				return false;
+			}
+			session.destroy();
+			Server.bridgeSessionHandler.deleteSessionFile(session.getId());
+			return true;
+		}
+		finally
+		{
+			session.releaseLock();
+		}
+	}
+
+	/** The session the JVM holds for the id, marked as used; null when there is none. Never creates one. */
+	public static BridgeSession bindExisting(String id)
+	{
+		BridgeSession session = BridgeSession.isValidId(id) ? BridgeSession.sessions.get(id) : null;
+		if (session != null)
+		{
+			session.touch();
+		}
+		return session;
+	}
+
+	/**
+	 * The session of an id that PHP made or accepted (bridge command 8): the one the JVM holds, or a new one. Null when
+	 * SESSION_MAX sessions exist and every one of them has a page open.
+	 */
+	public static BridgeSession create(String id, ServletContext context)
+	{
+		return create(id, context, System.currentTimeMillis(), timeoutMillis(), maxSessions());
+	}
+
+	static synchronized BridgeSession create(String id, ServletContext context, long now, long timeout, int max)
+	{
+		BridgeSession session = bindExisting(id);
+		if (session != null)
+		{
+			return session;
+		}
+		if (BridgeSession.sessions.size() >= max)
+		{
+			endIdle(now, timeout);
+		}
+		if (BridgeSession.sessions.size() >= max)
+		{
+			endLeastRecentlyUsedWithoutSocket(now);
+		}
+		if (BridgeSession.sessions.size() >= max)
+		{
+			warnFull(now, "every session has a page open; no new session was created");
+			return null;
+		}
+		session = new BridgeSession(id, context);
+		BridgeSession.sessions.put(id, session);
+		return session;
+	}
+
+	private static void endLeastRecentlyUsedWithoutSocket(long now)
+	{
+		BridgeSession oldest = null;
+		for (BridgeSession session : BridgeSession.sessions.values())
+		{
+			if (!session.isLocked() && !session.hasOpenSocket() && (oldest == null || session.lastActivity < oldest.lastActivity))
+			{
+				oldest = session;
+			}
+		}
+		if (oldest != null && end(oldest, now, -1))
+		{
+			warnFull(now, "ended the session unused longest that had no page open");
+		}
+	}
+
+	/** At most one warning a minute, so that a flood of new sessions does not flood the log. */
+	private static void warnFull(long now, String what)
+	{
+		if (now - lastFullWarning >= WARNING_INTERVAL_MILLIS)
+		{
+			lastFullWarning = now;
+			LOG.warn("SESSION_MAX ({}) sessions reached: {}", Integer.valueOf(BridgeSession.sessions.size()), what);
+		}
+	}
+}

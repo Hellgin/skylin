@@ -1,7 +1,9 @@
 <?php
 /*
  * Checks the component features that need no backend: $this->name finding a component before the AM, setRendered,
- * TabStrip tabs that are not rendered, FileArea's markup and after-upload handler, escaping in ChoiceLov and the
+ * TabStrip tabs that are not rendered, disabled or not closeable, handlers ignoring an action on what is hidden,
+ * read-only or not drawn, Group headings, Date values and Template strings escaped unless noEscape(), setters without
+ * E keeping their argument as a value, FileArea's markup and after-upload handler, escaping in ChoiceLov and the
  * SearchLov popup, Label and Button text escaping (and noEscape), escaped attribute values, a Template's <skylin_channel> binding, finalInit running after the screen file, and the setters that return the component for chaining. Java objects are stand-ins, so no dev stack is needed.
  *
  *   php php/tests/components.php
@@ -36,6 +38,9 @@ require_once __DIR__.'/../skylin/Button.php';
 require_once __DIR__.'/../skylin/Image.php';
 require_once __DIR__.'/../skylin/IFrame.php';
 require_once __DIR__.'/../skylin/Progress.php';
+require_once __DIR__.'/../skylin/File.php';
+require_once __DIR__.'/../skylin/Date.php';
+require_once __DIR__.'/../skylin/Response.php';
 
 /** Stands in for a Java AM: a property is a view of that name, and finalInit is recorded. */
 class StubAM
@@ -198,6 +203,38 @@ check('changeTab ignores a tab that does not exist', getPrivate($tabs, 'TabStrip
 $tabs->setContextParam('showTwo', true);
 $tabs->changeTab('1');
 check('changeTab goes to a shown tab', getPrivate($tabs, 'TabStrip', 'currentTab')->getHeading() === 'Two');
+$tabs->changeTab('0');
+$tabs->setTabEditableE('Two', 'return false;');
+$tabs->changeTab('1');
+check('changeTab ignores a disabled tab', getPrivate($tabs, 'TabStrip', 'currentTab')->getHeading() === 'One');
+$tabs->setTabEditableE('Two', 'return true;');
+$tabs->setRendered('false');
+$tabs->changeTab('1');
+check('changeTab does nothing while the strip is not rendered', getPrivate($tabs, 'TabStrip', 'currentTab')->getHeading() === 'One');
+$tabs->setRendered('true');
+
+// ---- TabStrip: only a tab drawn with a close button closes
+$closing = new TabStrip();
+$closing->setTab('A', new StubText('a'));
+$closing->setTab('B', new StubText('b'));
+$closing->setTab('C', new StubText('c'));
+$closing->setId('closing');
+$closing->setContextParam('application', $app);
+$closing->getTabBySeq(0)->setCloseable(false);
+$closing->closeTab('0');
+check('closeTab ignores a tab that is not closeable', $closing->getTabBySeq(0) !== null);
+$closing->setTabRenderedE('B', 'return false;');
+$closing->closeTab('1');
+check('closeTab ignores a hidden tab', $closing->getTabBySeq(1) !== null);
+$closing->closeTab('9');
+check('closeTab ignores a tab that does not exist', $closing->getTabIndex('C') == 2);
+$closing->setRendered('false');
+$closing->closeTab('2');
+check('closeTab does nothing while the strip is not rendered', $closing->getTabBySeq(2) !== null);
+$closing->setRendered('true');
+$closing->setTabEditableE('C', 'return false;');
+$closing->closeTab('2');
+check('closeTab closes a disabled tab, which keeps its close button', $closing->getTabBySeq(2) === null && $closing->getTabIndex('C') == -1);
 
 // ---- FileArea
 $area = new FileArea('file', 'fileName');
@@ -313,7 +350,9 @@ class StubLovRow extends StubRow
 class StubLov
 {
 	private $rows;
+	public $asked = array();
 	function __construct($rows) { $this->rows = $rows; }
+	function getRowByLinkId($id) { $this->asked[] = $id; return $this->rows[$id] ?? null; }
 	function executeQueryOnOpen() { return false; }
 	function getRows() { return $this->rows; }
 	function getDisplayColumns() { return array(new StubLovColumn('city', '<i>City</i>')); }
@@ -334,6 +373,8 @@ class StubFormRow
 	function getCurrentValueValidation($col) { return $this->error; }
 	function isUpdateable($col) { return $this->editable; }
 	function getLinkId() { return 0; }
+	function getView() { return $this; }
+	function getRowByLinkId($id) { return $this; }
 }
 
 $evil = '<script>alert(1)</script>&';
@@ -479,6 +520,112 @@ setPrivate($numbered, 'Component', 'id', 5);
 $numbered->render();
 check('Template: a numbered template passes its number as a string', $am->channels === array(array('5')));
 
+// ---- Group heading, Date value and Template strings are escaped unless noEscape()
+$heading = new Group();
+$heading->setId('heading');
+$heading->setContextParam('application', $app);
+$heading->setText($evil);
+check('Group: the heading is escaped', strpos($heading->render(), '>'.$evilEscaped.'</div>') !== false && strpos($heading->render(), '<script>') === false);
+check('Group::noEscape returns the group', $heading->noEscape() === $heading);
+$heading->setText('<b>bold</b>');
+check('Group: noEscape() writes the heading as it is', strpos($heading->render(), '><b>bold</b></div>') !== false);
+
+$savedUtil = $_SESSION['UTIL'];
+$_SESSION['UTIL'] = new class { function dateToString($v, $format) { return $v; } };
+$date = new Date('city');
+$date->setId('date');
+$date->setTypeE('return "date";');
+$dateRow = new StubFormRow(null, '01-Jan-2026" onfocus="alert(1)');
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date: the editable value is escaped', strpos($html, 'value = "01-Jan-2026&quot; onfocus=&quot;alert(1)"') !== false);
+$dateRow = new StubFormRow(null, '<b>01-Jan-2026</b>');
+$dateRow->editable = false;
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date: the read-only value is escaped', strpos($html, '>&lt;b&gt;01-Jan-2026&lt;/b&gt;</div>') !== false);
+check('Date::noEscape returns the field', $date->noEscape() === $date);
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date: noEscape() writes the value as it is', strpos($html, '><b>01-Jan-2026</b></div>') !== false);
+$_SESSION['UTIL'] = $savedUtil;
+
+$strings = newTemplate($app, '<p title="<skylin_tip>"><skylin_text></p><script>var n = <skylin_json>;</script>', 'strings');
+$strings->setString('tip', '" onmouseover="alert(1)');
+$strings->setStringE('text', function () { return $GLOBALS['evil']; });
+$strings->setStringE('json', 'return json_encode("a\"b");');
+$GLOBALS['evil'] = $evil;
+$html = $strings->render();
+check('Template: setString is escaped', strpos($html, 'title="&quot; onmouseover=&quot;alert(1)"') !== false);
+check('Template: setStringE is escaped', strpos($html, '<p title="&quot; onmouseover=&quot;alert(1)">'.$evilEscaped.'</p>') === 0);
+check('Template::noEscape returns the template', $strings->noEscape('json') === $strings);
+$html = $strings->render();
+check('Template: noEscape(name) writes that binding as it is', strpos($html, 'var n = "a\"b";') !== false);
+check('Template: and still escapes the others', strpos($html, $evilEscaped) !== false && strpos($html, '<script>alert') === false);
+$strings->noEscape();
+check('Template: noEscape() writes every binding as it is', strpos($strings->render(), '<p title="" onmouseover="alert(1)">'.$evil.'</p>') === 0);
+check('Template: built-in bindings still work', newTemplate($app, '<i id="<skylin_comId>"><skylin_amId></i>', 'builtIn')->render() === '<i id="x1xbuiltInx0">57</i>');
+
+// ---- setters that take a value keep it as a value: it is never run as code
+$GLOBALS['ran'] = false;
+$code = '"; $GLOBALS["ran"] = true; return "';
+$valueButton = new Button();
+$valueButton->setId('valueButton');
+$valueButton->setContextParam('application', $app);
+$valueButton->setContextParam('row', $buttonRow);
+$valueButton->setText($code)->setTitle($code);
+$html = $valueButton->render();
+check('Button::setText and setTitle: text that looks like code is shown as text', $GLOBALS['ran'] === false
+	&& $valueButton->getText() === $code && $valueButton->getTitle() === $code && strpos($html, Component::escapeHtml($code)) !== false);
+$valueButton->setText('Cost: $5 \\ "net"');
+check('Button::setText keeps $, \\ and quotes', $valueButton->getText() === 'Cost: $5 \\ "net"');
+$valueButton->setText('')->setImage($code);
+check('Button::setImage keeps the path as it is', $valueButton->getImage() === $code && $GLOBALS['ran'] === false);
+$appWithDir = newApplication($am);
+setPrivate($appWithDir, 'Application', 'dir', 'applications/demo');
+$valueButton->setContextParam('application', $appWithDir);
+$valueButton->setImageRel('icons/a".png');
+check('Button::setImageRel puts the screen directory in front', $valueButton->getImage() === 'applications/demo/icons/a".png');
+$relImage = new Image();
+$relImage->setContextParam('application', $appWithDir);
+$relImage->setSourceRel('pics/'.$code);
+check('Image::setSourceRel keeps the path as it is', $relImage->getSource() === 'applications/demo/pics/'.$code && $GLOBALS['ran'] === false);
+$styled = new SearchLov('city');
+$styled->setContextParam('application', $app);
+$styled->setContextParam('row', $formRow);
+$styled->setTextStyle('width:36px;'.$code);
+check('SearchLov::setTextStyle keeps the style as it is', $styled->getStyle() === 'width:36px;'.$code && $GLOBALS['ran'] === false);
+$styled->setInListValidation(false);
+check('SearchLov::setInListValidation works', getPrivate($styled, 'SearchLov', 'doInListValidationE') === 'return false;');
+$address = new IFrame();
+$address->setId('address');
+$address->setContextParam('application', $app);
+check('IFrame::setUrl returns the frame', $address->setUrl('https://example.test/?a=1&b='.$code) === $address);
+check('IFrame::setUrl keeps the address as a value, escaped in the page', strpos($address->render(), 'src="https://example.test/?a=1&amp;b='.Component::escapeHtml($code).'"') !== false
+	&& $GLOBALS['ran'] === false);
+$address->setUrlE(function () { return 'https://example.test/e'; });
+check('IFrame::setUrlE takes an expression', strpos($address->render(), 'src="https://example.test/e"') !== false);
+
+/** True when $make throws InvalidArgumentException. */
+function refusesValue($make)
+{
+	try
+	{
+		$make();
+	}
+	catch (InvalidArgumentException $e)
+	{
+		return true;
+	}
+	return false;
+}
+$flagged = new TextField('city');
+check('setRendered and setEditable take true and false', !$flagged->setRendered('false')->getRendered() && (bool)$flagged->setRendered(true)->getRendered()
+	&& !$flagged->setEditable(false)->getEditable() && (bool)$flagged->setEditable('true')->getEditable());
+check('setRendered refuses code', refusesValue(function () { $GLOBALS['flagged']->setRendered('$GLOBALS["ran"] = true'); }) && $GLOBALS['ran'] === false);
+check('setEditable refuses code', refusesValue(function () { $GLOBALS['flagged']->setEditable('!$this->c("locked")'); }));
+check('setMinDec takes a whole number and refuses code', $flagged->setMinDec(2)->getMinDecE() === 2
+	&& refusesValue(function () { $GLOBALS['flagged']->setMinDec('2; $GLOBALS["ran"] = true'); }) && $GLOBALS['ran'] === false);
+check('Splitter::setClosed takes true and false', (bool)(new Splitter())->setClosed('true')->getClosed() && !(new Splitter())->setClosed(false)->getClosed());
+check('Table::setEnableUserRowSelection takes true and false', !(new Table())->setEnableUserRowSelection('false')->getEnableUserRowSelection());
+
 // ---- finalInit runs once for every AM, after the screen file
 $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'skylin-components-'.getmypid();
 mkdir("$root/applications", 0777, true);
@@ -496,6 +643,256 @@ check('finalInit runs once per AM', $GLOBALS['secondAm']->finalInits === 1);
 unlink("$root/applications/screen.php");
 rmdir("$root/applications");
 rmdir($root);
+
+// ---- handlers: an action posted for what the user cannot use (hidden, read-only, not drawn) does nothing
+/** The row a handler finds for the posted link id: itself. Values by column, and the files set on it. */
+class StubClickRow
+{
+	public $editable = true;
+	public $files = array();
+	private $values;
+	function __construct($values = array()) { $this->values = $values; }
+	function getView() { return $this; }
+	function getRowByLinkId($id) { return $this; }
+	function getLinkId() { return 0; }
+	function isUpdateable($col) { return $this->editable; }
+	function getValue($col) { return $this->values[$col]; }
+	function setFileFromFrontEnd($col, $location, $nameCol, $name) { $this->files[] = $name; return null; }
+}
+
+/** A file column's value: its size and download address. */
+class StubBlob
+{
+	private $size;
+	function __construct($size) { $this->size = $size; }
+	function size() { return $this->size; }
+	function getUrl($name) { return 'url-of-'.$name; }
+}
+
+function onRow($component, $id, $row)
+{
+	global $app;
+	$component->setId($id);
+	$component->setContextParam('application', $app);
+	$component->setContextParam('row', $row);
+	return $component;
+}
+
+function responses()
+{
+	return count($_SESSION['RESPONSE'] ?? array());
+}
+
+$clickRow = new StubClickRow(array('doc' => new StubBlob(3), 'docName' => 'a.pdf'));
+$GLOBALS['clicks'] = 0;
+
+$field = onRow((new TextField('doc'))->setActionE('$GLOBALS["clicks"]++;'), 'field', $clickRow);
+$field->click('0');
+check('TextField click: runs the action on an editable field', $GLOBALS['clicks'] == 1);
+$clickRow->editable = false;
+$field->click('0');
+check('TextField click: not on a read-only field', $GLOBALS['clicks'] == 1);
+$clickRow->editable = true;
+$field->setRendered('false');
+$field->click('0');
+check('TextField click: not on a hidden field', $GLOBALS['clicks'] == 1);
+
+$clickImage = onRow((new Image())->onClickE('$GLOBALS["clicks"]++;'), 'clickImage', $clickRow);
+$clickImage->click('0');
+check('Image click: runs onClick', $GLOBALS['clicks'] == 2);
+$clickImage->setRendered('false');
+$clickImage->click('0');
+check('Image click: not on a hidden image', $GLOBALS['clicks'] == 2);
+
+$group = onRow(new Group(), 'group', $clickRow);
+$group->click('0');
+check('Group click: nothing on a group that is not clickable', $GLOBALS['clicks'] == 2);
+$group->onClickE('$GLOBALS["clicks"]++;');
+$group->click('0');
+check('Group click: runs onClick', $GLOBALS['clicks'] == 3);
+$group->setRendered('false');
+$group->click('0');
+check('Group click: not on a hidden group', $GLOBALS['clicks'] == 3);
+
+$events = onRow(newTemplate($app, ''), 'events', $clickRow);
+$events->setEventE('go', '$GLOBALS["clicks"]++; $GLOBALS["eventData"] = $this->c("eventData");');
+$events->event('0', 'go', 'data');
+check('Template event: runs the event with its data', $GLOBALS['clicks'] == 4 && $GLOBALS['eventData'] === 'data');
+$events->event('0', 'other', 'data');
+check('Template event: nothing for an event it does not have', $GLOBALS['clicks'] == 4);
+$events->setRendered('false');
+$events->event('0', 'go', 'data');
+check('Template event: not on a hidden template', $GLOBALS['clicks'] == 4);
+
+/** A File that counts its refreshes instead of drawing itself. */
+class TestFile extends File
+{
+	public $refreshed = 0;
+	function refreshInRow($row) { $this->refreshed++; }
+}
+$_FILES['FILE_UPLOAD_FILE'] = array('tmp_name' => 'upload.tmp', 'name' => 'b.pdf');
+$file = onRow(new TestFile('doc', 'docName'), 'file', $clickRow);
+$file->fileChange('0', null, null);
+check('File upload: sets the file on an editable field', $clickRow->files === array('b.pdf') && $file->refreshed == 1);
+$clickRow->editable = false;
+$file->fileChange('0', null, null);
+check('File upload: not on a read-only field', count($clickRow->files) == 1);
+$clickRow->editable = true;
+$file->setUploadRendered('false');
+$file->fileChange('0', null, null);
+check('File upload: not without an upload button', count($clickRow->files) == 1);
+$file->setUploadRendered('true')->setRendered('false');
+$file->fileChange('0', null, null);
+check('File upload: not on a hidden field', count($clickRow->files) == 1 && $file->refreshed == 1);
+$file->setRendered('true');
+$before = responses();
+$file->download('0');
+check('File download: sends the address', responses() == $before + 1 && end($_SESSION['RESPONSE']) === 'setattr,x1xfilex0,urltodownload,url-of-a.pdf');
+$clickRow->editable = false;
+$file->download('0');
+check('File download: also on a read-only field', responses() == $before + 2);
+$clickRow->editable = true;
+$file->setDownloadRendered('false');
+$file->download('0');
+check('File download: not without a download button', responses() == $before + 2);
+$file->setDownloadRendered('true')->setRendered('false');
+$file->download('0');
+check('File download: not on a hidden field', responses() == $before + 2);
+
+$popup = onRow(new SearchLov('city'), 'popup', $formRow);
+$before = responses();
+$popup->searchLovClick('0');
+check('SearchLov: the button opens the popup', responses() == $before + 2);
+$formRow->editable = false;
+$popup->searchLovClick('0');
+check('SearchLov: not on a read-only field', responses() == $before + 2);
+$formRow->editable = true;
+$popup->setRendered('false');
+$popup->searchLovClick('0');
+check('SearchLov: not on a hidden field', responses() == $before + 2);
+
+$cities = $formRow->getLinkedView('city_lov');
+$pick = onRow(new ChoiceLov('city'), 'pick', $formRow);
+$formRow->editable = false;
+$pick->selectRow('0', '1');
+check('Lov selectRow: not on a read-only field', $cities->asked === array());
+$formRow->editable = true;
+$pick->setRendered('false');
+$pick->selectRow('0', '1');
+check('Lov selectRow: not on a hidden field', $cities->asked === array());
+$pick->setRendered('true');
+$pick->selectRow('0', '7');
+check('Lov selectRow: a list row that does not exist is ignored', $cities->asked === array('7'));
+
+/** A table row that records what is done to it. */
+class StubTableRow
+{
+	public $done = array();
+	public $draggable = true;
+	function moveTo($row) { $this->done[] = 'moved'; }
+	function moveToPage($page, $size) { $this->done[] = 'page '.$page; }
+	function toggleTreeExpanded() { $this->done[] = 'toggled'; }
+	function isSelectable() { return true; }
+}
+
+/** A table's view: rows by link id, the columns it sorts on, and the sorts and column moves asked of it. */
+class StubTableView
+{
+	public $rows;
+	public $sorts = array();
+	public $colMoves = array();
+	function __construct($rows) { $this->rows = $rows; }
+	function getRowByLinkId($id) { return $this->rows[$id] ?? null; }
+	function canSortOn($col) { return $col === 'city'; }
+	function setSort($col, $dir) { $this->sorts[] = $col.' '.$dir; }
+	function moveCol($from, $to) { $this->colMoves[] = $from.' '.$to; }
+}
+
+/** A Table that counts its refreshes instead of drawing itself. */
+class TestTable extends Table
+{
+	public $refreshed = 0;
+	function refresh() { $this->refreshed++; }
+}
+
+function newGrid($view)
+{
+	global $app;
+	$grid = new TestTable();
+	setPrivate($grid, 'Table', 'view', $view);
+	$grid->setId('grid');
+	$grid->setContextParam('application', $app);
+	return $grid;
+}
+
+$gridView = new StubTableView(array(new StubTableRow(), new StubTableRow()));
+$grid = newGrid($gridView);
+$first = $gridView->rows[0];
+$grid->dragRow('0', '1');
+$grid->dragRowToPage('0', 1);
+check('Table: rows do not move without setRowDraggableE', $first->done === array());
+$grid->setRowDraggableE('return $row->draggable;');
+$grid->dragRow('0', '1');
+check('Table: a draggable row moves onto another', $first->done === array('moved') && $grid->refreshed == 1);
+$grid->dragRowToPage('0', 2);
+check('Table: a draggable row moves to a page', $first->done === array('moved', 'page 2'));
+$grid->dragRowToPage('0', -1);
+$grid->dragRow('0', '9');
+$grid->dragRow('9', '1');
+$grid->dragRowToPage('9', 1);
+check('Table: no move to a negative page, onto a missing row or of a missing row', $first->done === array('moved', 'page 2') && $grid->refreshed == 2);
+$first->draggable = false;
+$grid->dragRow('0', '1');
+check('Table: the expression sees the dragged row', count($first->done) == 2);
+$first->draggable = true;
+$grid->setRendered('false');
+$grid->dragRow('0', '1');
+$grid->dragRowToPage('0', 1);
+$grid->toggleRow('0');
+check('Table: no drag or toggle in a hidden table', count($first->done) == 2);
+$grid->setRendered('true');
+$grid->toggleRow('9');
+$grid->toggleRow('0');
+check('Table: toggleRow ignores a missing row and toggles a present one', end($first->done) === 'toggled' && count($first->done) == 3);
+
+/** A column, as GridHeading asks it for the column it sorts on. */
+class StubGridColumn
+{
+	private $sortCol;
+	function __construct($sortCol) { $this->sortCol = $sortCol; }
+	function getSortCol() { return $this->sortCol; }
+}
+
+function newHeading($grid, $sortCol, $key)
+{
+	$heading = new GridHeading(new StubGridColumn($sortCol));
+	$heading->setKey($key);
+	$heading->setContextParam('SKYLIN_TABLE', $grid);
+	return $heading;
+}
+
+$cityHeading = newHeading($grid, 'city', 'city');
+$nameHeading = newHeading($grid, 'name', 'name');
+$cityHeading->sort('desc');
+check('GridHeading sort: sorts on a sortable column', $gridView->sorts === array('city desc'));
+$cityHeading->sort('sideways');
+check('GridHeading sort: only asc, desc or nosort', count($gridView->sorts) == 1);
+newHeading($grid, null, 'plain')->sort('asc');
+$nameHeading->sort('asc');
+check('GridHeading sort: not on a column without a sort column, or one the view does not sort on', count($gridView->sorts) == 1);
+$cityHeading->dragCol($nameHeading);
+check('GridHeading dragCol: not on a heading that is not draggable', $gridView->colMoves === array());
+$cityHeading->makeDraggable();
+$cityHeading->dragCol($nameHeading);
+check('GridHeading dragCol: a draggable heading moves', $gridView->colMoves === array('city name'));
+$cityHeading->dragCol(new StubText('not a heading'));
+$cityHeading->dragCol(newHeading(newGrid(new StubTableView(array())), 'name', 'name'));
+check('GridHeading dragCol: not onto something that is not a heading of the same table', count($gridView->colMoves) == 1);
+$grid->setRendered('false');
+$cityHeading->sort('asc');
+$cityHeading->dragCol($nameHeading);
+check('GridHeading: no sort or column move in a hidden table', count($gridView->sorts) == 1 && count($gridView->colMoves) == 1);
+$grid->setRendered('true');
 
 // ---- setters that return the component
 $splitter = new Splitter();

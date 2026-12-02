@@ -10,6 +10,7 @@
 		private $clickable;
 		private $noTag;
 		private $textStyle;
+		private $escape = true;
 		
 		private $otherContext;
 		
@@ -73,7 +74,8 @@
 					$textStyle = $textStyle.'style="'.$this->getTextStyle().'"';
 				}
 				
-				$ret = $ret.'<div class="group_heading" '.$textStyle.'>'.$this->text.'</div>';
+				$heading = $this->escape ? self::escapeHtml($this->text) : $this->text;
+				$ret = $ret.'<div class="group_heading" '.$textStyle.'>'.$heading.'</div>';
 			}
 			
 			foreach($this->children as $child)
@@ -132,6 +134,16 @@
 			$this->text = $t;
 			return $this;
 		}
+
+		/**
+		 * Turns the output escaping of the heading (setText) off, for a heading that is HTML written by the developer
+		 * (never for data from the database or from users). By default it is escaped with Component::escapeHtml.
+		 */
+		function noEscape()
+		{
+			$this->escape = false;
+			return $this;
+		}
 		
 		function setInnerMargin($m)
 		{
@@ -187,11 +199,16 @@
 		
 		function click($id)
 		{
-			if ($this->clickable)
+			if (!$this->clickable)
 			{
-				$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($id));
-				eval($this->afterClickE);
+				return;
 			}
+			$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($id));
+			if (!$this->getRendered())
+			{
+				return;
+			}
+			eval($this->afterClickE);
 		}
 		
 		function noTag()

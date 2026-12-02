@@ -22,6 +22,8 @@ public class ContinuousLogic implements  Runnable {
     		LOG.info("Minutes until scheduled shutdown: " + (timeTilShutdown()/1000/60));
     		shutdownAt = System.currentTimeMillis() + timeTilShutdown();
     	}
+		LOG.info("Sessions end after {} minutes without use; at most {} sessions",
+			Long.valueOf(SessionExpiry.timeoutMillis() / 60_000), Integer.valueOf(SessionExpiry.maxSessions()));
         thread = new Thread(this);
         thread.start();
     }
@@ -29,9 +31,22 @@ public class ContinuousLogic implements  Runnable {
 	public void run()
 	{
 		int c = 0;
+		int sweep = 0;
 		while (running)
 		{
 			if (c==10)c=0;
+			if (++sweep >= 60)
+			{
+				sweep = 0;
+				try
+				{
+					SessionExpiry.sweep();
+				}
+				catch (RuntimeException e)
+				{
+					LOG.error("Could not end the unused sessions", e);
+				}
+			}
 			for (BridgeSession session:BridgeSession.sessions.values())
 			{
 				session.updateActiveAMs();

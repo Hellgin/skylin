@@ -145,7 +145,7 @@ class Component
 
 	function setRendered($r)
 	{
-		$this->renderedE = 'return '.$r.';';
+		$this->renderedE = Expression::flag($r);
 		return $this;
 	}
 	
@@ -275,7 +275,7 @@ class Component
 	
 	function setTitle($t)
 	{
-		$this->titleE = 'return "'.$t.'";';
+		$this->titleE = Expression::literal($t);
 		return $this;
 	}
 	

@@ -367,7 +367,7 @@ public class BridgeConnection implements Runnable{
 		}
 		else if ("6".equals(command))
 		{
-			if (session != null)session.lastActivity = System.currentTimeMillis();
+			if (session != null)session.touch();
 			keepAlive = false;
 		}
 		else if ("7".equals(command))
@@ -386,17 +386,20 @@ public class BridgeConnection implements Runnable{
 				session = null;
 				return utf8("e");
 			}
-			session = BridgeSession.sessions.get(id);
-			if (session == null)
-			{
-				session = new BridgeSession(id,context);
-				BridgeSession.sessions.put(id, session);
-				return utf8("1");
-			}
-			else
+			//PHP made or accepted the id (session.use_strict_mode): 0 the session exists, 1 it is new, f no room (SESSION_MAX)
+			session = SessionExpiry.bindExisting(id);
+			if (session != null)
 			{
 				return utf8("0");
 			}
+			session = SessionExpiry.create(id, context);
+			return utf8(session == null ? "f" : "1");
+		}
+		else if ("h".equals(command))
+		{
+			//<session id>, from restless.php: binds the session only when the JVM holds it, never creates one; 1 bound, 0 none
+			session = SessionExpiry.bindExisting(in.string());
+			return utf8(session == null ? "0" : "1");
 		}
 		else if ("a".equals(command))
 		{

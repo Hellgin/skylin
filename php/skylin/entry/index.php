@@ -143,9 +143,9 @@
 <html>
 	<head>
 		<meta charset="utf-8">
-		<title><?php echo $_SESSION['STATIC_TITLE']; ?></title>
+		<title><?php echo htmlspecialchars((string) $_SESSION['STATIC_TITLE'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></title>
 		<?php echo $_SESSION['STATIC_HEAD']; ?>
-		<script type="text/javascript" src="skylin/jquery-3.2.1.min.js"></script>
+		<script type="text/javascript" src="skylin/jquery-3.7.1.min.js"></script>
 		<?php echo $webSocketPortOveride; echo $topAppId?>
 		<link rel="stylesheet" type="text/css" href="skylin/skylin.css?v=1"/>
 		<?php echo $mainCss; ?>

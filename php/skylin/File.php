@@ -52,6 +52,10 @@
 		function fileChange($linkId,$fileLocation,$fileName)
 		{
 			$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($linkId));
+			if (!$this->getRendered() || (!is_null($this->editableE) && !eval($this->editableE)) || !eval($this->uploadRenderedE))
+			{
+				return;
+			}
 
 			//Response::info($_FILES['FILE_UPLOAD_FILE']['tmp_name']);
 			//Response::info($_FILES['FILE_UPLOAD_FILE']['name']);
@@ -71,6 +75,10 @@
 		function download($linkId)
 		{
 			$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($linkId));
+			if (!$this->getRendered() || !eval($this->downloadRenderedE))
+			{
+				return;
+			}
 			Response::addMessage('setattr',$this->getFullId().",urltodownload,".$this->r()->getValue($this->c("col"))->getUrl($this->r()->getValue($this->c("col_name"))));
 		}
 		
@@ -95,7 +103,7 @@
 		
 		function setUploadRendered($v)
 		{
-			$this->uploadRenderedE = 'return '.$v.';';
+			$this->uploadRenderedE = Expression::flag($v);
 			return $this;
 		}
 		
@@ -107,7 +115,7 @@
 		
 		function setDownloadRendered($v)
 		{
-			$this->downloadRenderedE = 'return '.$v.';';
+			$this->downloadRenderedE = Expression::flag($v);
 			return $this;
 		}
 		

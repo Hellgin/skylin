@@ -92,7 +92,7 @@ class TextField extends Component
 	
 	function setEditable($value)
 	{
-		$this->editableE = 'return '.$value.';';
+		$this->editableE = Expression::flag($value);
 		return $this;
 	}
 	
@@ -120,7 +120,7 @@ class TextField extends Component
 	
 	function setMinDec($value)
 	{
-		$this->minDecE = 'return '.$value.';';
+		$this->minDecE = Expression::count($value);
 		return $this;
 	}
 	
@@ -161,7 +161,7 @@ class TextField extends Component
 	}
 
 	// The value as written into the markup: escaped, unless noEscape() was called.
-	private function markup($value)
+	protected function markup($value)
 	{
 		if (!$this->escape)
 		{
@@ -425,7 +425,7 @@ class TextField extends Component
 	function click($id)
 	{
 		$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($id));
-		if ($this->controlType == 1 && !$this->getEditable())
+		if (!$this->getEditable() || !$this->getRendered())
 		{
 			return;
 		}

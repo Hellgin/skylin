@@ -15,6 +15,8 @@
 	    http_response_code(405);
 	    exit(0);
 	}
+	require_once __DIR__.'/RequestOrigin.php';
+	RequestOrigin::enforce();
 	$skylinBackendConnection;
 	spl_autoload_register(function($className) 
 	{

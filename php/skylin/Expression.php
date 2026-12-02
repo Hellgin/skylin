@@ -28,6 +28,9 @@
  * Names in the body are not resolved: write class names the way they have to be read where the string is eval()'d (the
  * framework classes are global, so this is nothing to think about for them), and put no namespace or use import around the
  * closure that it depends on.
+ *
+ * The setters that take a value rather than code (setText, setRendered, ...) build their expression with literal(), flag()
+ * or count(), so the value they are given is never pasted into code.
  */
 class Expression
 {
@@ -51,6 +54,62 @@ class Expression
 			return self::sourceOf($value);
 		}
 		throw new InvalidArgumentException('An expression is a string or a closure, not '.get_debug_type($value));
+	}
+
+	/**
+	 * An expression that returns the value, for the setters that take a value rather than code (Button::setText,
+	 * Component::setTitle, ...). The value is written into it as a PHP literal, so it is never run as code.
+	 *
+	 * @param string|int|float|bool|null $value
+	 */
+	static function literal($value)
+	{
+		if (!is_null($value) && !is_scalar($value))
+		{
+			throw new InvalidArgumentException('A value is a string, number or boolean, not '.get_debug_type($value));
+		}
+		return 'return '.var_export($value, true).';';
+	}
+
+	/**
+	 * An expression that returns true or false, for the setters that take a flag (setRendered, setEditable, ...): true,
+	 * false, 1, 0, null (false), or the strings 'true', 'false', '1' and '0'. Anything else is refused: code goes to the
+	 * E variant of the setter.
+	 */
+	static function flag($value)
+	{
+		if (is_bool($value))
+		{
+			return $value ? 'return true;' : 'return false;';
+		}
+		if (is_null($value) || $value === 0 || $value === 1)
+		{
+			return $value ? 'return true;' : 'return false;';
+		}
+		if (is_string($value))
+		{
+			$text = strtolower(trim($value));
+			if ($text === 'true' || $text === '1')
+			{
+				return 'return true;';
+			}
+			if ($text === 'false' || $text === '0')
+			{
+				return 'return false;';
+			}
+		}
+		throw new InvalidArgumentException('A flag is true or false (or \'true\', \'false\', 1, 0), not '
+			.(is_string($value) ? 'another string' : get_debug_type($value)).'; an expression goes to the E variant of the setter');
+	}
+
+	/** An expression that returns a whole number of at least 0, for setters such as TextField::setMinDec. */
+	static function count($value)
+	{
+		if (is_int($value) ? $value < 0 : !(is_string($value) && ctype_digit($value)))
+		{
+			throw new InvalidArgumentException('A count is a whole number of at least 0; an expression goes to the E variant of the setter');
+		}
+		return 'return '.(int)$value.';';
 	}
 
 	/** The text of the body of the closure, checked as described above. */

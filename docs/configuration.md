@@ -65,6 +65,8 @@ classpath, not from `bin/`.
 |---|---|---|
 | `LOG_PATH` | a directory | Legacy. Standard output and standard error are still written to `backend_out <date time>.txt` and `backend_errors <date time>.txt` there, one pair per start. Each complete line is also passed to SLF4J (`skylin.stdout` at info, `skylin.stderr` at error). Framework messages themselves go through SLF4J |
 | `UPLOAD_TMP` | a directory | A bridge reply over 1 MB is written to a file there and PHP reads the file. Without it, large replies go inline |
+| `SESSION_TIMEOUT_MINUTES` | a whole number of at least 1 | A session nothing used for this long ends: its pages' WebSockets close, its AMs go, and its session file is deleted. Every request for the session and every WebSocket message from its pages counts as use, the ping replies included, so a page left open keeps its session. Checked every minute. Default 720 (12 hours); `session.gc_maxlifetime` is not used |
+| `SESSION_MAX` | a whole number of at least 1 | The most sessions the JVM holds. A new session beyond it first ends the sessions over `SESSION_TIMEOUT_MINUTES`, then the one unused longest that has no page open; when every session has a page open, the request gets 503 (logged once a minute). Default 10000 |
 | `SHUTDOWN_DAILY` | any value | The JVM exits at the next midnight (local time), for a supervisor to restart it |
 | `APACHE_EXEC` | path to `httpd.exe` | Windows only. The JVM ends any running `httpd.exe`, starts this one, and stops it at shutdown |
 | `PHP_LOG_PATH` | path to the PHP error log | With `APACHE_EXEC`: the log the JVM follows and echoes |

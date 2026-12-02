@@ -24,7 +24,7 @@ class Splitter extends Component
 	
 	function setClosed($c)
 	{
-		$this->closedE = 'return '.$c.';';
+		$this->closedE = Expression::flag($c);
 		return $this;
 	}
 	
@@ -170,7 +170,11 @@ if (isset($_POST['toggle']))
 	require "InitRequest.php"; 
 	$s = explode('x',$_POST['toggle'],5);
 	//$s[3] not used yet.
-	Application::getApplication($s[1])->getComponent($s[2])->toggle();
+	$splitter = Application::getApplication($s[1])->getComponent($s[2]);
+	if ($splitter->getRendered())
+	{
+		$splitter->toggle();
+	}
 	//Response::info(Application::getApplication($s[1])->getComponent($s[2])->getFullId());
 	Response::send();
 }

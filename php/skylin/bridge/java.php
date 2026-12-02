@@ -91,6 +91,15 @@ if ($res === 'e')
 	http_response_code(500);
 	exit();
 }
+if ($res === 'f')
+{
+	//SESSION_MAX sessions exist and every one has a page open: no new session, and no session file
+	error_log('Skylin: no room for a new session (SESSION_MAX)');
+	session_abort();
+	http_response_code(503);
+	header('Retry-After: 60');
+	exit();
+}
 if ($res == '1')
 {
 	session_unset();

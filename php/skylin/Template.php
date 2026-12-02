@@ -12,6 +12,8 @@ class Template extends Component
 
 	private $eventNames = array();
 	private $events = array();
+	/** The string bindings written without escaping: names as keys, or true for all of them (see noEscape()). */
+	private $unescaped = array();
 	
 	public function __construct($htmlPath = null)
 	{
@@ -48,6 +50,33 @@ class Template extends Component
 		return $this;
 	}
 	
+	/**
+	 * Turns the output escaping of string bindings (setString, setStringE) off: of the bindings named, or of all of them
+	 * when no name is given. For a value that is HTML written by the developer, or that goes into a script and is already
+	 * encoded for it (json_encode). By default a string binding is escaped with Component::escapeHtml, which is right for
+	 * text and attribute values. Components bound with setCom escape themselves.
+	 */
+	function noEscape(...$names)
+	{
+		if (count($names) == 0)
+		{
+			$this->unescaped = true;
+		}
+		else if ($this->unescaped !== true)
+		{
+			foreach ($names as $name)
+			{
+				$this->unescaped[$name] = true;
+			}
+		}
+		return $this;
+	}
+
+	private function escapes($name)
+	{
+		return $this->unescaped !== true && !isset($this->unescaped[$name]);
+	}
+
 	function setEventE($name,$e)
 	{
 	    array_push($this->eventNames,$name);
@@ -100,6 +129,10 @@ class Template extends Component
 			{
 				$f = eval($obj);
 			}
+			if ($t != 0 && $this->escapes($this->names[$i]))
+			{
+				$f = self::escapeHtml($f);
+			}
 			$ret = str_replace('<skylin_'.$this->names[$i].'>',$f,$ret);
 		}
 		/*
@@ -115,6 +148,10 @@ class Template extends Component
         if ($i !== false)
         {
             $this->setContextParam('row',$this->r()->getView()->getRowByLinkId($id));
+            if (!$this->getRendered())
+            {
+                return;
+            }
             $this->setContextParam('eventData',$data);
             eval($this->events[$i]);
         }

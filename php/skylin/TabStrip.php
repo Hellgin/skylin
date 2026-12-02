@@ -212,6 +212,20 @@
 			Response::addMessage('setprop',$this->getFullId().'x'.str_replace(" ","_",$this->currentTab->getSeqNo()).',checked,checked');
 		}
 		
+		/**
+		 * The tab's close button. Only a tab that is drawn with one closes: closeable and rendered, in a rendered strip.
+		 * A disabled tab keeps its close button, so it closes too. removeTabBySeq() closes any tab, for the screen's own use.
+		 */
+		function closeTab($seq)
+		{
+			$tab = $this->tabLookupBySeq[$seq] ?? null;
+			if ($tab == null || !$tab->getCloseable() || !$this->getRendered() || !eval($tab->getRenderedE()))
+			{
+				return;
+			}
+			$this->removeTabBySeq($seq);
+		}
+		
 		function getTabIndex($heading)
 		{
 			$i = 0;
@@ -259,7 +273,7 @@
 		function changeTab($seq)
 		{
 			$tab = $this->tabLookupBySeq[$seq] ?? null;
-			if ($tab == null || !eval($tab->getRenderedE()))
+			if ($tab == null || !$this->getRendered() || !eval($tab->getRenderedE()) || !eval($tab->getEditableE()))
 			{
 				return;
 			}
@@ -400,7 +414,7 @@ if (isset($_POST['close']))
 	$s = explode('x',$_POST['close'],6);
 	//$s[3] not used yet.
 	//Response::info($s[1]);
-	Application::getApplication($s[1])->getComponent($s[2])->removeTabBySeq(str_replace("_"," ",$s[4]));
+	Application::getApplication($s[1])->getComponent($s[2])->closeTab(str_replace("_"," ",$s[4]));
 	Response::send();
 }	
 

@@ -220,10 +220,11 @@ The rules:
   (a property set with `setProp` on this component or an ancestor), `$this->s()` the security context,
   `$this->com('id')` a component of the same application, also written `$this->id`. `com()` finds a component once it
   has been rendered.
-* **Text setters wrap their argument in a string.** `Button::setText`, `Component::setTitle` (tooltip),
-  `SearchLov::setTextStyle` and `Button::setImage` build `return "<argument>";`, and `TextField::setEditable`,
-  `setMinDec`, `Component::setRendered`, `FileArea::setEditable`, `File::setUploadRendered` and `Splitter::setClosed`
-  build `return <argument>;`. Pass developer constants only (no `"` or `$`), or use the `E` variant.
+* **Setters without `E` take a value, never code.** `Button::setText`, `Component::setTitle` (tooltip),
+  `SearchLov::setTextStyle`, `Button::setImage` and the other text setters keep the text as it is. `setRendered`,
+  `setEditable`, `Splitter::setClosed` and the other flag setters take `true` or `false` (also as `'true'`, `'false'`,
+  `1`, `0`) and throw on anything else; `setMinDec` takes a whole number. For a value that is worked out, use the
+  `E` variant.
 * `Application::register('name', 'code')` adds a function to an application, called as `$app->name(...)`. Its code is
   always a string, because it reads the call's arguments from `$arg`, which a closure cannot do.
 * Named functions do not belong in a screen file: the file runs once per screen instance, and a second instance would
@@ -867,8 +868,11 @@ $lines->add(new TextField('productName'));
 * `<skylin_comId>` (unique per template instance, row and application), `<skylin_amId>` and `<skylin_channel>` (see
   below) are built in. The template
   adds no id of its own: put `id="<skylin_comId>"` on the root element.
-* Binding points are replaced with `str_replace` and nothing is escaped. Show data through components (a `TextField`
-  escapes it); keep the string bindings for state the browser needs before any click, such as an initial class.
+* Binding points are replaced with `str_replace`. String bindings are escaped for HTML, which is right in text and
+  in attribute values. A string that is HTML written by the developer, or that goes into a `<script>` already encoded
+  (`var key = <skylin_apiKey>;` with `json_encode` in `setStringE`), needs `noEscape('apiKey')`; `noEscape()` with no
+  name covers every string binding. Show data through components (a `TextField` escapes it); keep the string bindings
+  for state the browser needs before any click, such as an initial class.
 * Inline `<script>` and `<style>` run and apply when the HTML is inserted. A look that belongs to one template (a
   dialog, a panel) can live in its own `<style>`, with every rule under the root element's class, so it comes and goes
   with the component and the shared stylesheet does not grow. Those rules may style the Skylin components inside the
@@ -881,7 +885,7 @@ $lines->add(new TextField('productName'));
   and its components neither render nor query. Inside a rendered template, a part that depends on the data is a `Group`
   with `setRenderedE` in its binding point, not a string binding that writes `display:none`. A single component keeps
   its own `setRenderedE` for a state of the data, such as a button that only applies when the data allows it
-  (`Button::click` ignores a button that is not rendered).
+  (the server ignores an action on a component that is not rendered).
 * `setEventE('name', code)` plus the JavaScript call `templateEvent('name', '<skylin_comId>', data)` sends an event to
   the server. In the handler, `$this->c('eventData')` is the data.
 * For messages that bypass the request cycle (server push, live updates, games), use the template's channel. The
@@ -956,13 +960,14 @@ $lines->add(new TextField('productName'));
   (`number-align`), and a null is drawn blank. Ids with leading zeros (codes, account numbers) stay text.
 * **Dates.** Use a date column (`View.date`, a `java.sql.Timestamp`) with `new Date('col')`. JDBC `java.sql.Date`,
   `LocalDateTime` and `LocalDate` columns are mapped to `Timestamp`. The component shows and parses `dd-MMM-yyyy`.
-* **Escaping.** `TextField` escapes its value (`htmlspecialchars`, `ENT_QUOTES | ENT_SUBSTITUTE`, UTF-8) wherever it
-  writes it, and `Label` and `Button` escape their text the same way. `noEscape()` on any of the three turns that off
-  for text that is HTML written by the developer, such as `(new Label('<ul>...</ul>'))->noEscape()`. `ChoiceLov`
-  options and read-only label and the `SearchLov` popup are escaped. Attribute values are always escaped, with no
-  opt-out: the `src` of `Image`, `IFrame` and a button image, `IFrame` `onload`, `TextField` `placeholder` and
-  `Progress` `value` and `max`. Style expressions are CSS written by the developer and are not escaped. `Date`,
-  `Group::setText` headings and `Template` strings are written as they are: show data through a `TextField`.
+* **Escaping.** `TextField` and `Date` escape their value (`htmlspecialchars`, `ENT_QUOTES | ENT_SUBSTITUTE`, UTF-8)
+  wherever they write it, and `Label` and `Button` text, `Group::setText` headings and `Template` string bindings are
+  escaped the same way. `noEscape()` on any of them turns that off for text that is HTML written by the developer,
+  such as `(new Label('<ul>...</ul>'))->noEscape()`; on a template, `noEscape('name', ...)` turns it off for those
+  bindings only. `ChoiceLov` options and read-only label, the `SearchLov` popup and the page title are escaped.
+  Attribute values are always escaped, with no opt-out: the `src` of `Image`, `IFrame` and a button image, `IFrame`
+  `onload`, `TextField` `placeholder` and `Progress` `value` and `max`. Style expressions are CSS written by the
+  developer and are not escaped.
 * **Read-only fields.** `TextField::setValue` and `setValueE` set the editable expression to false, and `setValueE` also
   replaces the type expression (number or text, from the value). A link that is not editable renders disabled and
   ignores clicks, so a clickable link is `setValueE(...)`, then `setEditable('true')`, then `link()` and

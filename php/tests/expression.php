@@ -2,7 +2,7 @@
 /*
  * Checks Expression::toExpression(): strings pass through, a closure becomes the text of its body (which, eval()'d on an
  * object, does what the closure does there), and every closure that would mean something else once it is a string is refused.
- * No dev stack is needed.
+ * Also literal(), flag() and count(), which turn a value into an expression without running it. No dev stack is needed.
  *
  *   php -c runtime\conf\php.ini framework\php\tests\expression.php
  *
@@ -143,6 +143,38 @@ $old = 'if (!$this->a()->getAM("am")->save())
         $this->com("page")->refresh();';
 $normalise = function ($s) { return preg_replace('/\s+/', '', $s); };
 check('the Terminal save closure has the code of the old string', $normalise(Expression::toExpression($save)) === $normalise($old));
+
+// ---- literal(), flag() and count(): a value is never run as code
+/** True when $make throws InvalidArgumentException. */
+function throws($make)
+{
+	try
+	{
+		$make();
+	}
+	catch (InvalidArgumentException $e)
+	{
+		return true;
+	}
+	return false;
+}
+
+$GLOBALS['ran'] = false;
+$code = '"; $GLOBALS["ran"] = true; return "';
+check('literal: a string that looks like code comes back as it is', eval(Expression::literal($code)) === $code && $GLOBALS['ran'] === false);
+check('literal: $, quotes and backslashes are kept', eval(Expression::literal('a $x \'b\' "c" \\n {$y}')) === 'a $x \'b\' "c" \\n {$y}');
+check('literal: numbers, booleans and null', eval(Expression::literal(3)) === 3 && eval(Expression::literal(false)) === false && eval(Expression::literal(null)) === null);
+check('literal: an array is refused', throws(function () { Expression::literal(array('a')); }));
+check('flag: true and false, as booleans and strings', eval(Expression::flag(true)) === true && eval(Expression::flag(false)) === false
+	&& eval(Expression::flag('true')) === true && eval(Expression::flag('false')) === false && eval(Expression::flag(' TRUE ')) === true);
+check('flag: 1, 0, \'1\', \'0\' and null', eval(Expression::flag(1)) === true && eval(Expression::flag(0)) === false
+	&& eval(Expression::flag('1')) === true && eval(Expression::flag('0')) === false && eval(Expression::flag(null)) === false);
+check('flag: code is refused', throws(function () { Expression::flag('$this->c("x")'); }) && throws(function () { Expression::flag('true; exit'); }));
+check('flag: other values are refused', throws(function () { Expression::flag(2); }) && throws(function () { Expression::flag('yes'); })
+	&& throws(function () { Expression::flag(array()); }));
+check('count: whole numbers', eval(Expression::count(2)) === 2 && eval(Expression::count('0')) === 0);
+check('count: code, negatives and fractions are refused', throws(function () { Expression::count('2; exit'); })
+	&& throws(function () { Expression::count(-1); }) && throws(function () { Expression::count(1.5); }));
 
 echo $failures == 0 ? "\nAll passed\n" : "\n$failures FAILED\n";
 exit($failures == 0 ? 0 : 1);

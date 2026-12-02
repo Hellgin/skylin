@@ -125,7 +125,7 @@ class Button extends Component
 	
 	function setText($t)
 	{
-		$this->textE = 'return "'.$t.'";';
+		$this->textE = Expression::literal($t);
 		return $this;
 	}
 	
@@ -162,15 +162,14 @@ class Button extends Component
 	function setImage($path)
 	{
 		$this->imageE1 = null;
-		//$this->imageE2 = 'return "'.$_SESSION['WEB_APP'].$path.'";';
-		$this->imageE2 = 'return "'.$path.'";';
+		$this->imageE2 = Expression::literal($path);
 		return $this;
 	}
 	
 	function setImageRel($path)
 	{
-		$this->imageE1 = null;
-		$this->imageE2 = 'return $this->a()->getDir()."/'.$path.'";';	
+		$this->imageE1 = 'return $this->a()->getDir()."/";';
+		$this->imageE2 = Expression::literal($path);
 		return $this;
 	}
 	

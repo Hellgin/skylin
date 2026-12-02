@@ -395,6 +395,21 @@ abstract class BridgeProtocolTestBase
 	}
 
 	@Test
+	void restlessBindsOnlyASessionTheJvmHolds() throws Exception
+	{
+		BridgeSession.sessions.get(SESSION).lastActivity = 0;
+		assertEquals("1", text(call(PhpWire.utf8("h," + SESSION))));
+		assertTrue(BridgeSession.sessions.get(SESSION).lastActivity > 0, "and marks it used");
+
+		String unknown = "restless-unknown-0123456789abcdef";
+		for (String id:List.of(unknown, "../../victim.txt", ""))
+		{
+			assertEquals("0", text(call(PhpWire.utf8("h," + id))), "bind " + id);
+			assertEquals(null, BridgeSession.sessions.get(id), "no session made for " + id);
+		}
+	}
+
+	@Test
 	void cookiesAreDecodedAsUtf8() throws Exception
 	{
 		call(PhpWire.utf8("d,name;" + MIXED + ";x,y"));

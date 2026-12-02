@@ -5,9 +5,22 @@ class IFrame extends Group
 	private $url;
 	private $onloadE;
 	
-	public function __construct($url)
+	/** $urlE is an expression that gives the address (a string of code or a closure); a fixed address goes to setUrl(). */
+	public function __construct($urlE = null)
 	{
-		$this->url = $url;
+		$this->url = is_null($urlE) ? Expression::literal('') : Expression::toExpression($urlE);
+	}
+
+	function setUrl($url)
+	{
+		$this->url = Expression::literal($url);
+		return $this;
+	}
+
+	function setUrlE($urlE)
+	{
+		$this->url = Expression::toExpression($urlE);
+		return $this;
 	}
 	
 	function setOnloadE($onloadE)

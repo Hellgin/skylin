@@ -58,7 +58,7 @@ public class SessionSocket {
 			if (session != null)
 			{
 				session.resetWebSocketUnavailableCount(appId);
-				session.lastActivity = System.currentTimeMillis();
+				session.touch();
 			}
 		}
 	}

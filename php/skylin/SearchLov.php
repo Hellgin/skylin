@@ -36,6 +36,10 @@
 		function searchLovClick($id)
 		{
 			$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($id));
+			if (!$this->getEditable() || !$this->getRendered())
+			{
+				return;
+			}
 			Response::addMessage('setdiv',$this->getFullId().'_'.'lov_popup-'.$this->renderPopup());
 			Response::addMessage('setprop',$this->getFullId().'_lov_dialog,class,modalDialog modalDialog-open');
 		}// modalDialog-open
@@ -170,7 +174,7 @@
 		
 		function setInListValidation($v)
 		{
-			$this->doInListValidationE = 'return ' || $v || ';';
+			$this->doInListValidationE = Expression::flag($v);
 			return $this;
 		}
 		
@@ -182,7 +186,7 @@
 
 		function setTextStyle($s)
 		{
-			$this->textStyleE = 'return "'.$s.'";';
+			$this->textStyleE = Expression::literal($s);
 			return $this;
 		}
 		function setTextStyleE($s)

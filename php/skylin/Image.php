@@ -27,7 +27,7 @@
 		
 		function setSourceRel($image)
 		{
-			$this->sourceE = 'return $this->a()->getDir()."/'.$image.'";';
+			$this->sourceE = 'return $this->a()->getDir()."/".'.var_export((string)$image, true).';';
 			return $this;
 		}
 		
@@ -107,6 +107,10 @@
 				return;
 			}
 			$this->setContextParam('row',$this->r()->getView()->getRowByLinkId($id));
+			if (!$this->getRendered())
+			{
+				return;
+			}
 			eval($this->onClick);
 		}
 	}

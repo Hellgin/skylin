@@ -69,6 +69,7 @@ public class BridgeSessionHandler
 		BridgeSession session = BridgeSession.sessions.get(id);
 		if (session != null)
 		{
+			session.touch();
 			session.getLock();
 		}
 		else
@@ -191,55 +192,76 @@ public class BridgeSessionHandler
 		return reply(BridgeSession.sessions.containsKey(id) || Files.exists(file) ? "true" : "false");
 	}
 
-	private byte[] gc(long max) {
-		
-		LOG.info("session gc initiated. Max = " + (max/1000f/60f/60f) + " minutes");
-		max = 3*60*60*1000;
-		LOG.info("Max Overidden to 180 minutes");
-		
-		if (savepath == null) return reply("true");
-		String[] list = new File(savepath).list();
-		if (list == null)return reply("true"); 
-		//max = max * 1000;
-		long time = System.currentTimeMillis() - max;
-		loop:
-		for (String f:list)
+	/** PHP's gc: nothing to do, the JVM ends sessions by their own activity (SessionExpiry), whatever gc_maxlifetime says. */
+	private byte[] gc() {
+		return reply("true");
+	}
+
+	/** Deletes the session file of the id, if there is one. */
+	void deleteSessionFile(String id)
+	{
+		Path file = savepath == null ? null : sessionFile(id);
+		if (file == null)
 		{
+			return;
+		}
+		try
+		{
+			Files.deleteIfExists(file);
+		}
+		catch (IOException e)
+		{
+			LOG.warn("Could not delete a session file", e);
+		}
+	}
+
+	/** Deletes the session files of sessions the JVM does not hold that were last written before the given time. */
+	void deleteOrphanFiles(long writtenBefore)
+	{
+		if (savepath == null)
+		{
+			return;
+		}
+		String[] names = new File(savepath).list();
+		if (names == null)
+		{
+			return;
+		}
+		int deleted = 0;
+		for (String name : names)
+		{
+			String id = name.startsWith("sess1_") ? name.substring(6) : null;
+			if (id == null || !BridgeSession.isValidId(id) || BridgeSession.sessions.containsKey(id))
+			{
+				continue;
+			}
+			Path file = sessionFile(id);
 			try
 			{
-				if (!f.startsWith("sess1_"))continue loop;
-				File file = new File(savepath+"/"+f);
-				//if (file.lastModified() > time) continue loop;
-				BridgeSession session = BridgeSession.sessions.get(f.substring(6));
-				if (session != null)
+				if (Files.getLastModifiedTime(file).toMillis() < writtenBefore && Files.deleteIfExists(file))
 				{
-					if (session.isLocked() || session.lastActivity > time)continue loop;
-					session.getLock();
+					deleted++;
 				}
-				LOG.info("dropping session");
-				file.delete();
-				if (session != null)
-				{
-					session.releaseLock();	
-					//BridgeSession.sessions.remove(f.substring(6));
-					session.destroy();
-				}	
 			}
-			catch (Exception e)
+			catch (NoSuchFileException e)
 			{
-				e.printStackTrace();
+			}
+			catch (IOException e)
+			{
+				LOG.warn("Could not delete a session file without a session", e);
 			}
 		}
-		return reply("true");
-		
-		//return "true".getBytes();
+		if (deleted > 0)
+		{
+			LOG.info("Deleted {} session file(s) without a session", Integer.valueOf(deleted));
+		}
 	}
 	
 	/**
 	 * Runs one session command. {@code d} is the data of the bridge command {@code b}: {@code <command>[,<data>]}.
 	 * Commands: 1 open ({@code <save path>,<session id>,<session name>}; an empty id when PHP makes a new one), 2 read ({@code <id>}), 3 write
 	 * ({@code <id>,<session data>}: everything after the comma is the data, byte-exact, commas and all), 4 close,
-	 * 5 destroy, 6 gc, 7 exists ({@code <id>}: {@code true} when the JVM holds the session or has its file).
+	 * 5 destroy, 6 gc (does nothing, see {@link SessionExpiry}), 7 exists ({@code <id>}: {@code true} when the JVM holds the session or has its file).
 	 */
 	public byte[] process(ByteReader d)
 	{
@@ -271,7 +293,7 @@ public class BridgeSessionHandler
 		}
 		else if ("6".equals(command))
 		{
-			return gc(Long.parseLong(d.string()));
+			return gc();
 		}
 		else if ("7".equals(command))
 		{

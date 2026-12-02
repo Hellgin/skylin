@@ -11,6 +11,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import javax.servlet.ServletContext;
@@ -53,8 +54,9 @@ public class BridgeSession
 	private int nextExposedBlobIdCounter;
 	private ConcurrentHashMap<Integer,SkylinBlobLink> exposedBlobs = new ConcurrentHashMap<Integer,SkylinBlobLink>();
 	
-	private boolean isLocked;
-	public long lastActivity;
+	private final AtomicBoolean locked = new AtomicBoolean();
+	/** When a request or a WebSocket message last used the session (see {@link #touch()} and {@link SessionExpiry}). */
+	public volatile long lastActivity = System.currentTimeMillis();
 	
 	public BridgeSession(String id, ServletContext context)
 	{
@@ -718,20 +720,46 @@ public class BridgeSession
 		return objects.get(id);
 	}
 
-	public synchronized void getLock() {
-		while (isLocked)
+	/** Waits for the lock that serializes the requests of the session. It is not reentrant. */
+	public void getLock() {
+		while (!locked.compareAndSet(false, true))
 		{
-			try{Thread.sleep(1);}catch (Exception e){e.printStackTrace();}
+			try{Thread.sleep(1);}catch (InterruptedException e){e.printStackTrace();}
 		}
-		isLocked = true;
+	}
+
+	/** Takes the lock when it is free; false, without waiting, when a request holds it. */
+	public boolean tryLock() {
+		return locked.compareAndSet(false, true);
 	}
 
 	public void releaseLock() {
-		isLocked = false;
+		locked.set(false);
 	}
 
 	public boolean isLocked() {
-		return isLocked;
+		return locked.get();
+	}
+
+	/** Marks the session as used now: a request for it, or a message from one of its WebSockets. */
+	public void touch() {
+		lastActivity = System.currentTimeMillis();
+	}
+
+	/** Whether a page of the session has a WebSocket open. */
+	public boolean hasOpenSocket()
+	{
+		synchronized (sessionSockets)
+		{
+			for (ArrayList<SessionSocket> list : sessionSockets.values())
+			{
+				if (!list.isEmpty())
+				{
+					return true;
+				}
+			}
+			return false;
+		}
 	}
 	
 	public void destroy()

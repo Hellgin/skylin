@@ -1,22 +1,16 @@
 <?php
+require_once 'skylin/RequestOrigin.php';
+RequestOrigin::enforce();
 require_once 'skylin/bridge/BridgeConnection.php';
 require_once 'skylin/bridge/BridgeSessionHandler.php';
 
 
-//a cookie that is not an id Skylin makes binds no session: the service sees BRIDGE_SESSION as null
+//binds the session of the cookie only when the JVM holds it; a service never creates a session, so without one
+//(no cookie, a made-up id, or a session that ended) it sees BRIDGE_SESSION as null
 $sessid = $_COOKIE["PHPSESSID"] ?? null;
-if ($sessid === null)
+if ($sessid !== null && BridgeSessionHandler::isValidId($sessid))
 {
-    //This will likely never be used. restless services will normaly (always?) be used on existing sessions.
-    
-    BridgeSessionHandler::install(jvmGetBridgeConnection());
-    session_start();
-    session_write_close();
-    jvmCall('8,'.session_id());
-}
-else if (BridgeSessionHandler::isValidId($sessid))
-{
-    jvmCall('8,'.$sessid);
+    jvmCall('h,'.$sessid);
 }
 
 

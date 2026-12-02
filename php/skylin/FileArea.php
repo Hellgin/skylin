@@ -49,7 +49,7 @@ class FileArea extends Component
 
 	function setEditable($e)
 	{
-		$this->editableE = 'return '.$e.';';
+		$this->editableE = Expression::flag($e);
 		return $this;
 	}
 

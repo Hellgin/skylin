@@ -31,7 +31,8 @@ Browser --HTTP--> web server + PHP 8 --Unix socket--> Skylin JVM (Java 21) --JDB
    (`skylin/bridge/java.php`): a call such as `$row->getValue('name')` is one round trip to the JVM.
 4. A click or a changed field is a POST to the component's own PHP file (`skylin/Button.php` with `click=<id>`,
    `skylin/TextField.php` with `change=<id>`, and so on, sent by `skylin/skylin-precontent.js`). The file looks up the
-   application and the component by id, runs the handler, and answers with a message list.
+   application and the component by id, runs the handler, and answers with a message list. Before any of that,
+   `InitRequest.php` refuses (403) a POST that another origin's page sent (`RequestOrigin`, see below).
 5. The browser applies the messages to the page.
 
 The answer to a POST is a list of messages. The framing is `count,len1,len2,...-` followed by the messages. The lengths
@@ -244,7 +245,34 @@ function registered with `register()`, then forwards to the first AM.
 * Java objects (AMs, views, rows) live in JVM memory, in a `BridgeSession` per PHP session id. When the JVM restarts,
   every browser session starts empty, under a new session id: the next page load builds the screens again, and a POST
   answers with a page reload.
-* gc drops sessions that have been inactive for 180 minutes, whatever `session.gc_maxlifetime` says.
+* The JVM ends sessions (`SessionExpiry`), not PHP's gc, which does nothing. Each session has a last-use time that
+  every request (bind, open, the end of the request) and every WebSocket message from its pages sets, the replies to
+  the server's ping every 10 seconds included. Every minute `ContinuousLogic` ends the sessions unused for longer than
+  `SESSION_TIMEOUT_MINUTES` (default 720): it closes their WebSockets, drops them from memory and deletes their file.
+  A session a request holds is left for the next minute; one that a request touched while the sweep waited is kept.
+  The sweep also deletes session files older than a minute that have no session, for example after a restart.
+* Only the session bind of `java.php` (command `8`, after strict mode accepted or made the id) creates a session.
+  At `SESSION_MAX` (default 10000) it first ends the sessions over the timeout, then the one unused longest with no
+  WebSocket open; when every session has one, it replies `f` and `java.php` answers 503. `restless.php` binds the
+  cookie's session only when the JVM holds it (command `h`) and never creates one.
+
+## Requests from other origins
+
+* A component POST acts on the session cookie alone. SameSite=Lax keeps the cookie off a POST from another site, but
+  every subdomain of the same registrable domain is the same site: a page on `www.example.com` still posts to
+  `app.example.com` with the user's cookie.
+* `RequestOrigin::enforce()` (`skylin/RequestOrigin.php`) refuses such a POST with 403, before a session is opened.
+  `InitRequest.php` calls it, so it covers every component endpoint and `index.php`, and `restless.php` calls it too.
+  `rest.php` has no session and is not checked.
+* The browser's `Sec-Fetch-Site` header decides: only `same-origin` passes, so `same-site`, `cross-site` and `none` are
+  refused. A browser that does not send it is judged by `Origin`: its host must be the request's `Host` (host names
+  only, case-insensitive; behind a TLS proxy the scheme differs). A POST with neither header passes: that is no current
+  browser (for example the JVM's call to `BackendEval.php`), and SameSite still applies to old browsers.
+* GET is not checked: it is a page load or a download, never a component action.
+* A page cannot set either header, but a proxy can drop or change them. The proxies in front of PHP must pass
+  `Sec-Fetch-Site` and `Origin`, and pass `Host` as the browser sent it; otherwise every POST from a browser without
+  `Sec-Fetch-Site` is refused. Each refusal is logged to PHP's error log with the URI and the three header values.
+* The WebSocket handshake is not covered (see the next section).
 
 ## WebSocket
 
@@ -294,8 +322,9 @@ function registered with `register()`, then forwards to the first AM.
   loaded and before its static initializer or constructor runs. The call fails, and the JVM logs one error line:
   `Cannot find servlet <name>`, or `Cannot call <name>: it is not a servlet (does not extend HttpServlet)`.
 * `restless.php` does the same, and also attaches the caller's Skylin session (from the `PHPSESSID` cookie) as the
-  request attribute `BRIDGE_SESSION`. A cookie that is not a valid session id attaches none (`BRIDGE_SESSION` is
-  null).
+  request attribute `BRIDGE_SESSION`. Because it acts as the caller's session, it refuses a POST from another origin
+  the way component POSTs do (`RequestOrigin`). Without the cookie of a session the JVM holds, it attaches none
+  (`BRIDGE_SESSION` is null) and creates none.
 * Built-in services (`com.distantmelody.framework.skylin.services.builtin`): `SessionBlob` (downloads, used by
   `SkylinBlob.getUrl()`; a link is single-use and expires after 10 seconds), `FileUpload` and `MessageAM`.
 * `MessageAM` (`messageChannel(channel, message)` in the page's JavaScript, the body

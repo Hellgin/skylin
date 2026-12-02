@@ -16,7 +16,7 @@ class Date extends TextField
 			$type = $this->getType($value);
 			return '<div id = "'.$id.'" class="DateContainer">
 					'.$this->getTipMarkup($id, $this->getValidationError()).'
-					<input id = "'.$id.'_field" type="text" class="DateField" sk_type="'.$type.'" name="fname" value = "'.$value.'" '.$this->getStyleFull().'>
+					<input id = "'.$id.'_field" type="text" class="DateField" sk_type="'.$type.'" name="fname" value = "'.$this->markup($value).'" '.$this->getStyleFull().'>
 
 					</div>
 							<button id="'.$id.'_calendarbutton" class="calendarButton"><img src="skylin/images/calendar.png"></button>
@@ -26,7 +26,7 @@ class Date extends TextField
 		else
 		{
 			$value = $this->getValue();
-			return '<div class = "RoTextField" id = "'.$id.'" '.$this->getStyleFull().'>'.$value.'</div>';
+			return '<div class = "RoTextField" id = "'.$id.'" '.$this->getStyleFull().'>'.$this->markup($value).'</div>';
 		}
 	}
 	

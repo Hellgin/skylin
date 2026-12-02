@@ -125,6 +125,7 @@ public class SocketServer extends WebSocketServer{
 			forceRefresh(websocketSession);
 			return;
 		}
+		bs.touch();
     	
 		if ("AM".equals(m[0]) && m.length == 2)
 		{
@@ -159,6 +160,8 @@ public class SocketServer extends WebSocketServer{
     			forceRefresh(websocketSession);
     			return;
     		}
+    		//every message counts as activity, the PING replies included, so an open page keeps its session (SessionExpiry)
+    		bs.touch();
     		
     		if ("AM".equals(m[0]))
     		{

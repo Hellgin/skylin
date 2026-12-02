@@ -9,17 +9,19 @@ checked against the code in this repository.
 
 * **Handlers are static code strings.** See [building-a-screen.md](building-a-screen.md#handlers) for the rules and
   for what a closure may contain.
-* **Text setters build code.** `Button::setText`, `Component::setTitle`, `SearchLov::setTextStyle` and
-  `Button::setImage` store `return "<text>";`. `TextField::setEditable`, `TextField::setMinDec`,
-  `Component::setRendered`, `FileArea::setEditable`, `File::setUploadRendered`, `File::setDownloadRendered` and
-  `Splitter::setClosed` store `return <value>;`. Pass developer constants only, or use the `E` variant.
-* **`SearchLov::setInListValidation($v)` does not work.** It combines its strings with `||`, which yields `true`, and
-  the next value change fails with a `ParseError`. Use `setInListValidationE('return false;')`.
+* **Setters without `E` take a value, never code.** Text setters (`Button::setText`, `setImage`, `setImageRel`,
+  `Component::setTitle`, `SearchLov::setTextStyle`, `Image::setSourceRel`, `IFrame::setUrl`) keep the text as it is,
+  `$`, quotes and backslashes included. Flag setters (`setRendered`, `TextField::setEditable`, `FileArea::setEditable`,
+  `File::setUploadRendered`, `File::setDownloadRendered`, `Splitter::setClosed`,
+  `Table::setEnableUserRowSelection`, `SearchLov::setInListValidation`) take `true`, `false`, `'true'`, `'false'`,
+  `1` or `0` and throw on anything else; `TextField::setMinDec` takes a whole number. Code goes to the `E` variant.
+  The `IFrame` constructor takes an expression, like `setUrlE`.
 * **`TextField::setValue` and `setValueE` make the field read-only** (editable expression `return false;`).
   `setValueE` also replaces the type expression. A link that is not editable renders disabled and ignores clicks.
-* **Not escaped:** `Date` (value and read-only text), `Group::setText` headings, `Template` string bindings, style
-  expressions, and the page title. Show data through `TextField`, which escapes by default. `Label` and `Button` text
-  escape too, unless `noEscape()` is called.
+* **Escaped by default:** `TextField` and `Date` values, `Label` and `Button` text, `Group::setText` headings and
+  `Template` string bindings, each with `noEscape()` (on a template, `noEscape('name', ...)` for some bindings).
+  A template string that goes into a `<script>` already encoded (`json_encode`) needs `noEscape` for its name.
+  Not escaped: style expressions, which are CSS written by the developer.
 * **Component ids** must not contain `x`, `X` or `$`; `setId` throws.
 * **`com('id')` finds a component once it has been rendered** (components register with their application when they
   first render), and only within the same application. `$this->id` is the same lookup.
@@ -44,9 +46,10 @@ checked against the code in this repository.
   Refresh the component that lists the files, not the area.
 * **A `FileArea` that is not editable or not rendered withdraws its token when it renders.** One inside a container
   that is hidden is not rendered at all, so it keeps the token of its last render until it renders again.
-* **A tab hidden with `setTabRenderedE`** is left out when the whole strip renders, and `changeTab` ignores it. A tab
-  added with `setTab` is drawn at once without that check, and a hidden tab that is the current one leaves no tab
-  selected.
+* **A tab hidden with `setTabRenderedE`** is left out when the whole strip renders, and `changeTab` and `closeTab` ignore
+  it. A tab added with `setTab` is drawn at once without that check, and a hidden tab that is the current one leaves no
+  tab selected. `changeTab` also ignores a disabled tab (`setTabEditableE`); a disabled tab keeps its close button, so
+  `closeTab` still closes it. `removeTabBySeq` closes any tab, for the screen's own use.
 * **`getTopApplication()` compares applications with `==`**, which compares the objects property by property through the
   whole tree. Pass the application you need in a context property instead.
 * **Page title, icon, stylesheet and head** (`setTitle`, `setIcon`, `setCss`, `setHead` on an application) are taken from
@@ -55,8 +58,11 @@ checked against the code in this repository.
 * **`Template`** has no `add()`. The HTML file is read when the template is created, binding points are replaced with
   `str_replace`, and nothing is escaped. The template adds no id to its root element.
 * **`ModalPanel`** renders closed after a refresh, unless `open()` follows the refresh.
-* **Button permission checks run on the server.** `Button::click` does nothing while `setEditableE` is false or the
-  button is not rendered.
+* **Permission checks run on the server.** A component handler does nothing for a component that is not rendered, and
+  one that changes data or runs the component's action does nothing while it is not editable: `Button::click`, a
+  `TextField`'s action, value changes (`TextField`, `Checkbox`, `Date`, list choices), the `SearchLov` button, and
+  `File` upload. `File` download needs the download button to be drawn, a table row drag needs `setRowDraggableE` true
+  for that row, a column drag needs `makeDraggable`, and a sort needs a column the view sorts on.
 * **`Label` takes its caption in the constructor** (`new Label('text')`). It has no `setValueE`. A method it does not
   have is forwarded to the application, so calling `setValueE` on a label does not store text. A note whose text
   changes is a `TextField`.
@@ -137,8 +143,12 @@ checked against the code in this repository.
   answers with a reload.
 * **The session id from a cookie is used only when the JVM knows the session** (`session.use_strict_mode`). Any other
   id, and any id that is not 22 to 128 letters, digits and `-`, is replaced with a new one.
-* **Sessions expire after 180 minutes without activity** when PHP's session gc runs, whatever
-  `session.gc_maxlifetime` says.
+* **A session ends after `SESSION_TIMEOUT_MINUTES` without use** (default 720, 12 hours), checked every minute by the
+  JVM, whatever `session.gc_maxlifetime` says. Requests and WebSocket messages count as use, the ping replies
+  included, so a page left open keeps its session; a closed laptop does not. At `SESSION_MAX` sessions (default 10000)
+  the one unused longest without an open page ends; when every session has a page open, a new visitor gets 503.
+* **`restless.php` never creates a session.** A service called without the cookie of a session the JVM holds sees
+  `BRIDGE_SESSION` as null.
 * **Download links** (`SkylinBlob.getUrl`) are single-use and expire after 10 seconds.
 * **`AM.eval(code)` outside a bridge request posts to `http://localhost/skylin/websocket/BackendEval.php`**, which
   needs a web server answering there with a free worker. The body starts with a random token the JVM makes at start.
@@ -202,6 +212,33 @@ checked against the code in this repository.
   A stylesheet rule that expects the `<select>` as a direct child of its container needs the tip in between.
   `refresh()` of an editable `TextField` or `ChoiceLov` replaces the tip with the new markup instead of nesting a
   second tip inside it.
+* Since 1.1.4 a POST to a component endpoint or `restless.php` that another origin's page sent is refused with 403
+  (`RequestOrigin`; the browser's `Sec-Fetch-Site` must be `same-origin`, else the host of `Origin` must be the request's
+  `Host`). A page of a sibling subdomain, or one that embeds Skylin components from another host, can no longer post to
+  them. The proxies in front of PHP must pass those headers through.
+* Since 1.1.4 `Group::setText` headings, the `Date` value and `Template` string bindings (`setString`, `setStringE`)
+  are escaped, each with `noEscape()`, and so is the page title. A template string that holds HTML, or that a script
+  reads as JSON or code, shows escaped until the template calls `noEscape('name')` (or `noEscape()` for all of its
+  strings); one the screen escaped itself (`htmlspecialchars`) is escaped twice until that call is removed.
+* Since 1.1.4 the setters without `E` take a value, never code (see "Setters without `E` take a value" above).
+  `setText('Cost: $5')` shows the `$`, where it used to be read as a PHP variable. A flag setter given code, such as
+  `setRendered('$this->c("x")')`, throws; use `setRenderedE`. `SearchLov::setInListValidation` works. New:
+  `IFrame::setUrl` and `setUrlE`; the column name of a dynamic table column's header checkbox is a property.
+* Since 1.1.4 the bundled jQuery is 3.7.1 (`skylin/jquery-3.7.1.min.js`, was 3.2.1). Since 3.5, HTML given to
+  `.html()`, `.append()` and the like is no longer rewritten: a self-closing tag that is not a void element
+  (`<div/>`) is no longer expanded to `<div></div>`, so a page script must write the closing tag.
+* Since 1.1.4 every component handler checks what `Button::click` checked: a posted action for a component that is not
+  rendered, or not editable where that matters, does nothing (see "Permission checks run on the server" above). New:
+  `TabStrip::closeTab` (the close button) and `Table::getRowDraggable`. A screen that relied on a hidden or read-only
+  component still taking an action, a `TextField` link, a `SearchLov` button, a tab change, has to make it rendered
+  and editable.
+* Since 1.1.4 the JVM ends sessions itself: after `SESSION_TIMEOUT_MINUTES` without a request or a WebSocket message
+  (default 720; it was 180 minutes, and only when a PHP request happened to run gc), with at most `SESSION_MAX`
+  sessions (default 10000; see [configuration.md](configuration.md#runtime)). WebSocket messages count as use, so a
+  page left open no longer loses its session. Sessions that only had a JVM side, and session files without a session,
+  are cleaned up too. `restless.php` no longer creates a session, for a missing cookie or for a made-up id (bridge
+  command `h`, new, binds only a session the JVM holds); a new session beyond `SESSION_MAX` gets 503 from `java.php`
+  (command `8` replies `f`).
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
