@@ -143,6 +143,7 @@
 <html>
 	<head>
 		<meta charset="utf-8">
+		<meta name="generator" content="Skylin <?php echo SKYLIN_VERSION; ?>">
 		<title><?php echo htmlspecialchars((string) $_SESSION['STATIC_TITLE'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></title>
 		<?php echo $_SESSION['STATIC_HEAD']; ?>
 		<script type="text/javascript" src="skylin/jquery-3.7.1.min.js"></script>

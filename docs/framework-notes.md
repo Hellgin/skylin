@@ -250,6 +250,7 @@ checked against the code in this repository.
 * Since 1.1.5 `index.php` loads `skylin.css`, `skylin-precontent.js` and `skylin-postcontent.js` with the Skylin
   version as `?v=` (`SKYLIN_VERSION` in `skylin/Version.php`, defined on every request), so browsers fetch them again
   after an upgrade. A release bumps `SKYLIN_VERSION` with the poms; `php/tests/version.php` fails when they differ.
+* Since 1.1.5 every page has `<meta name="generator" content="Skylin 1.1.5">` (the `SKYLIN_VERSION`) in its head.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
