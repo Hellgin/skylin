@@ -2,7 +2,7 @@
 /*
  * Checks the component features that need no backend: $this->name finding a component before the AM, setRendered,
  * TabStrip tabs that are not rendered, disabled or not closeable, handlers ignoring an action on what is hidden,
- * read-only or not drawn, Group headings, Date values and Template strings escaped unless noEscape(), setters without
+ * read-only or not drawn, Group headings, TipGroup's tooltip markup, Date values and Template strings escaped unless noEscape(), setters without
  * E keeping their argument as a value, FileArea's markup and after-upload handler, escaping in ChoiceLov and the
  * SearchLov popup, Label and Button text escaping (and noEscape), escaped attribute values, a Template's <skylin_channel> binding, finalInit running after the screen file, and the setters that return the component for chaining. Java objects are stand-ins, so no dev stack is needed.
  *
@@ -41,6 +41,7 @@ require_once __DIR__.'/../skylin/Progress.php';
 require_once __DIR__.'/../skylin/File.php';
 require_once __DIR__.'/../skylin/Date.php';
 require_once __DIR__.'/../skylin/Response.php';
+require_once __DIR__.'/../skylin/ClassLoader.php';
 
 /** Stands in for a Java AM: a property is a view of that name, and finalInit is recorded. */
 class StubAM
@@ -529,6 +530,116 @@ check('Group: the heading is escaped', strpos($heading->render(), '>'.$evilEscap
 check('Group::noEscape returns the group', $heading->noEscape() === $heading);
 $heading->setText('<b>bold</b>');
 check('Group: noEscape() writes the heading as it is', strpos($heading->render(), '><b>bold</b></div>') !== false);
+
+// ---- TipGroup: the children as a Group draws them, then the tooltip hidden in its own wrapper
+/** Records the context it is drawn in. */
+class ContextProbe extends Component
+{
+	public $seen;
+	function render()
+	{
+		$this->seen = $this->getContext();
+		return '<i>probe</i>';
+	}
+}
+ClassLoader::load('TipGroup');
+check('TipGroup: the class loader knows it', class_exists('TipGroup', false));
+$tipGroup = new TipGroup();
+$tipGroup->setId('tg');
+$tipGroup->setContextParam('application', $app);
+$tipRow = new class { function getLinkId() { return 'L7'; } };
+$tipGroup->setContextParam('row', $tipRow);
+$tipGroup->add(new StubText('<b>child</b>'));
+$html = $tipGroup->render();
+check('TipGroup: without a tooltip it draws as a Group with the TipGroup class',
+	strpos($html, 'class="group TipGroup" id="'.$tipGroup->getFullId().'"') !== false && strpos($html, '<b>child</b>') !== false
+	&& strpos($html, 'TipGroup_tip') === false);
+$probe = new ContextProbe();
+$probe->setId('probe');
+check('TipGroup::setTooltip returns the group', $tipGroup->setTooltip($probe) === $tipGroup && $tipGroup->getTooltip() === $probe);
+$html = $tipGroup->render();
+$wrapper = '<div class="TipGroup_tip" id="'.$tipGroup->getFullId().'_tip"><i>probe</i></div>';
+check('TipGroup: the tooltip follows the children in its wrapper, inside the group',
+	strpos($html, '<b>child</b>'.$wrapper.'</div>') !== false);
+check('TipGroup: the tooltip is drawn on the group\'s row, with the group as its parent',
+	$probe->seen['row'] === $tipRow && $probe->seen['parent'] === $tipGroup);
+$probe->setRendered('false');
+check('TipGroup: a tooltip that is not rendered leaves its placeholder for refresh()',
+	strpos($tipGroup->render(), '<div class="TipGroup_tip" id="'.$tipGroup->getFullId().'_tip"><div id="'.$probe->getFullId().'" style="display:none"></div></div>') !== false);
+$tipGroup->setTooltip(null)->addClass('wide');
+check('TipGroup: setTooltip(null) removes the tooltip; added classes stay',
+	strpos($tipGroup->render(), 'TipGroup_tip') === false && strpos($tipGroup->render(), 'class="group TipGroup wide"') !== false);
+try
+{
+	$tipGroup->noTag();
+	check('TipGroup: noTag() is refused', false);
+}
+catch (LogicException $e)
+{
+	check('TipGroup: noTag() is refused', true);
+}
+
+// ---- TipGroup deferTooltip: the tooltip is rendered on the server when the pointer rests on the group
+/** A row that its view finds again by link id 7 only. */
+class TipStubRow
+{
+	function getView() { return $this; }
+	function getRowByLinkId($id) { return $id === '7' ? $this : null; }
+	function getLinkId() { return 7; }
+}
+$deferRow = new TipStubRow();
+$deferProbe = new ContextProbe();
+$deferProbe->setId('deferprobe');
+$deferred = new TipGroup();
+$deferred->setId('dg');
+$deferred->setContextParam('application', $app);
+$deferred->setContextParam('row', $deferRow);
+check('TipGroup::deferTooltip returns the group', $deferred->setTooltip($deferProbe)->deferTooltip() === $deferred && $deferred->isDeferred());
+$html = $deferred->render();
+$tipId = $deferred->getFullId().'_tip';
+check('TipGroup deferred: the box holds "Loading..." and an empty body, and the tooltip is not rendered',
+	strpos($html, '<div class="TipGroup_tip" id="'.$tipId.'" data-defer="once"><div class="TipGroup_loading">Loading...</div><div class="TipGroup_body" id="'.$tipId.'body"></div></div>') !== false
+	&& $deferProbe->seen === null);
+$GLOBALS['deferredRow'] = null;
+check('TipGroup::setOnDeferredRenderE returns the group', $deferred->setOnDeferredRenderE('$GLOBALS["deferredRow"] = $this->r();') === $deferred);
+$before = responses();
+$deferred->deferredRender('7');
+check('TipGroup deferredRender: runs the handler on the row, then renders the tooltip on it into the body',
+	responses() == $before + 1 && $GLOBALS['deferredRow'] === $deferRow && $deferProbe->seen['row'] === $deferRow
+	&& end($_SESSION['RESPONSE']) === 'setdiv,'.$tipId.'body-<div class="TipGroup_body" id="'.$tipId.'body"><i>probe</i></div>');
+$GLOBALS['deferredRow'] = null;
+$deferred->deferredRender('8');
+check('TipGroup deferredRender: a row that is gone gets an empty body, without the handler',
+	end($_SESSION['RESPONSE']) === 'setdiv,x1xdgx8_tipbody-<div class="TipGroup_body" id="x1xdgx8_tipbody"></div>' && $GLOBALS['deferredRow'] === null);
+$deferred->deferredRender('7');
+check('TipGroup deferredRender: the next hover finds its row again', $GLOBALS['deferredRow'] === $deferRow);
+$GLOBALS['deferredRow'] = null;
+$deferred->setRendered('false');
+$deferred->deferredRender('7');
+check('TipGroup deferredRender: a group that is not rendered gets an empty body, without the handler',
+	end($_SESSION['RESPONSE']) === 'setdiv,'.$tipId.'body-<div class="TipGroup_body" id="'.$tipId.'body"></div>' && $GLOBALS['deferredRow'] === null);
+$deferred->setRendered('true');
+check('TipGroup::alwaysReload defers and asks again on every hover',
+	$deferred->alwaysReload() === $deferred && strpos($deferred->render(), 'data-defer="always"') !== false);
+$offRowProbe = new ContextProbe();
+$offRow = new TipGroup();
+$offRow->setId('og');
+$offRow->setContextParam('application', $app);
+$offRow->setTooltip($offRowProbe)->deferTooltip();
+$offRow->render();
+$offRow->deferredRender('0');
+check('TipGroup deferredRender: a group off the rows renders without a row lookup',
+	end($_SESSION['RESPONSE']) === 'setdiv,x1xogx0_tipbody-<div class="TipGroup_body" id="x1xogx0_tipbody"><i>probe</i></div>');
+$plain = new TipGroup();
+$plain->setId('pg');
+$plain->setContextParam('application', $app);
+$plainProbe = new ContextProbe();
+$plain->setTooltip($plainProbe);
+$plain->render();
+$plainProbe->seen = null;
+$plain->deferredRender('0');
+check('TipGroup deferredRender: a tooltip that is not deferred is not rendered again',
+	end($_SESSION['RESPONSE']) === 'setdiv,x1xpgx0_tipbody-<div class="TipGroup_body" id="x1xpgx0_tipbody"></div>' && $plainProbe->seen === null);
 
 $savedUtil = $_SESSION['UTIL'];
 $_SESSION['UTIL'] = new class { function dateToString($v, $format) { return $v; } };

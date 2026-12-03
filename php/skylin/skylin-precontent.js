@@ -402,6 +402,11 @@ function processMessage(type,message)
 		//var id = "#"+message.substring(0,seperator);
 		var id = message.substring(0,seperator);
 		var el = document.getElementById(id);
+		// not on the page (a deferred TipGroup tooltip that has not loaded): the rest of the response still applies
+		if (el == null)
+		{
+			return;
+		}
 		if (el.className == 'table_frozen')
 		{
 			if (el.childNodes.item(1) != null 

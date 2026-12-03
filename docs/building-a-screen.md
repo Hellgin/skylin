@@ -709,6 +709,57 @@ $table->setContent('value', $value, 300, new Label('Value'));
 * `getHtmlInputType(col)` answers `number` for a `View.number` column and `text` otherwise, so the same `TextField` is
   a number field on one row and a text field on another when the row class overrides it.
 
+### Details on hover (TipGroup)
+
+A `TipGroup` is a `Group` with a tooltip made of components. While the pointer is over the group, the tooltip shows
+next to the pointer in the same black box as the other tooltips, and follows it; it hides when the pointer leaves.
+
+```php
+$details = new Group();
+$details->add(new Label('Last payment'));
+$details->add(new TextField('lastPaymentDate'))->setEditable('false');
+$details->add(new TextField('lastPaymentAmount'))->setEditable('false');
+
+$cell = new TipGroup();
+$cell->add(new TextField('merchantName'));
+$cell->setTooltip($details);
+$table->setContent('merchant', $cell, 200, new Label('Merchant'));
+```
+
+* The tooltip renders with the group, on the group's row, so in a table each row shows its own values. It stays on the
+  page (hidden) and is a live component: `refresh()` it, or the `TipGroup`, when its data changes.
+* The box ignores the pointer, so what it holds is for reading; put buttons and links in the group, not the tooltip.
+* Components in the box keep the size they have elsewhere. While the box shows, a cut-off read-only field in the group
+  does not also show its text in the plain hover box.
+* Over nested `TipGroup`s the innermost one with a tooltip to show wins. A tooltip that is not rendered
+  (`setRenderedE`) shows nothing, so it can depend on the row.
+* `setTooltip(null)` removes the tooltip. A `TipGroup` cannot be `noTag()`: the pointer hovers its element.
+
+#### Rendering the tooltip on hover
+
+A tooltip whose data is costly to load for every row can wait until someone looks at it. `deferTooltip()` leaves the
+tooltip out of the page; when the pointer rests on the group (200 ms), the box shows "Loading..." and the browser asks
+the server to render it on that row (a POST of `tipGroup=<group id>` to `skylin/TipGroup.php`).
+
+```php
+$cell = new TipGroup();
+$cell->add(new TextField('cardNo'));
+$cell->setTooltip($binDetails)->deferTooltip();
+$cell->setOnDeferredRenderE(function () { $this->r()->loadBinDetails(); });
+```
+
+* `setOnDeferredRenderE` runs on the server just before each deferred render, with the group's row in its context like
+  any handler. Load what the tooltip shows there, or in the getters the tooltip calls; data the list query or the AM
+  already loads for every row gains nothing from deferring.
+* The rendered tooltip stays in the box until the group is drawn again (`refresh()` of the group, or of the table it is
+  in); hovering again shows it without asking. `alwaysReload()` asks on every hover instead (and defers the tooltip,
+  so it needs no `deferTooltip()`).
+* A group that is not rendered by then, or whose row is gone, gets an empty box, so nothing shows.
+* Refresh the `TipGroup` rather than its tooltip: a tooltip that has not loaded is not on the page, so its `refresh()`
+  renders it (and loads its data) for nothing.
+* Each hover that asks is a request, and one request per session runs at a time: a slow tooltip holds up a click made
+  just after it. Keep the query behind it quick.
+
 ### Moving a row to another view
 
 Move a row with `ViewRow.transfer(View to)`. It keeps every value and linked view, removes the row from its old view,

@@ -59,7 +59,7 @@
 			}
 			else 
 			{
-				$ret = '<'.$this->type.' class="'.$this->getClasses('group').'" id="'.$this->getRenderId().'" '.$extra.$clickable.'>';
+				$ret = '<'.$this->type.' class="'.$this->groupClasses().'" id="'.$this->getRenderId().'" '.$extra.$clickable.'>';
 			}
 			
 			if (!is_null($this->innerMargin))
@@ -82,6 +82,7 @@
 			{
 				$ret = $ret.$child->renderInContext($context);
 			}
+			$ret = $ret.$this->renderAfterChildren($context);
 			if (!is_null($this->innerMargin))
 			{
 				$ret = $ret.'</div>';
@@ -92,6 +93,18 @@
 				$ret = $ret.'</'.$this->type.'>';
 			}
 			return $ret;
+		}
+		
+		/** The class attribute of the group's element. A subclass adds its own class here. */
+		protected function groupClasses()
+		{
+			return $this->getClasses('group');
+		}
+
+		/** Markup a subclass writes inside the group's element, after the children. */
+		protected function renderAfterChildren($context)
+		{
+			return '';
 		}
 		
 		function getRenderId()

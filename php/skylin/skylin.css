@@ -1031,7 +1031,7 @@ height:100%;
 	padding: 0;
 }
 
-#hover_info
+#hover_info, .TipGroup_tip
 {
 	position:absolute;
 	background-color:black;
@@ -1040,6 +1040,36 @@ height:100%;
 	font-size:0.7em;
 	padding:7px;
 	border-radius: 4px;
+}
+
+/* The tooltip of a TipGroup (TipGroup::setTooltip): hidden until skylin-postcontent.js shows it at the pointer. Fixed,
+   so an ancestor's overflow does not clip it; it ignores the pointer, so it never takes the hover from the TipGroup.
+   It holds components, which size their own text (0.7em), so the box keeps the surrounding size instead of #hover_info's. */
+.TipGroup_tip
+{
+	font-size: inherit;
+	display: none;
+	position: fixed;
+	z-index: 1000;
+	pointer-events: none;
+	left: 0;
+	top: 0;
+}
+
+/* A deferred TipGroup tooltip (TipGroup::deferTooltip): "Loading..." while the server renders it into the body. */
+.TipGroup_loading
+{
+	display: none;
+	font-size: 0.7em;
+	white-space: nowrap;
+}
+.TipGroup_tip[data-state="loading"] > .TipGroup_loading
+{
+	display: block;
+}
+.TipGroup_tip[data-state="loading"] > .TipGroup_body
+{
+	display: none;
 }
 
 .nav {

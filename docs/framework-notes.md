@@ -239,6 +239,15 @@ checked against the code in this repository.
   are cleaned up too. `restless.php` no longer creates a session, for a missing cookie or for a made-up id (bridge
   command `h`, new, binds only a session the JVM holds); a new session beyond `SESSION_MAX` gets 503 from `java.php`
   (command `8` replies `f`).
+* Since 1.1.5 `TipGroup`, new: a `Group` whose `setTooltip($com)` component shows in the black tooltip box at the
+  pointer while the pointer is over the group (see "Details on hover (TipGroup)" in
+  [building-a-screen.md](building-a-screen.md#details-on-hover-tipgroup)). `deferTooltip()` renders it on the server
+  only when the pointer rests on the group (`alwaysReload()`, `setOnDeferredRenderE`). `Group` has two protected hooks
+  for subclasses, `groupClasses()` and `renderAfterChildren($context)`; a subclass that already had a method of either
+  name now overrides it.
+* Since 1.1.5 a `setdiv` response for an element that is not on the page is skipped, where it used to stop the rest of
+  the response with a script error. `index.php` versions `skylin.css`, `skylin-precontent.js` and
+  `skylin-postcontent.js` by their modification time (it used fixed numbers), so browsers load a new Skylin's files.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
