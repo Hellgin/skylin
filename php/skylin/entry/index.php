@@ -136,10 +136,6 @@
 	}
 	$iconFile = $_SERVER['DOCUMENT_ROOT'].'/'.$iconHref;
 	$iconHref = htmlspecialchars($iconHref, ENT_QUOTES).'?v='.(is_file($iconFile) ? filemtime($iconFile) : 1);
-	// Skylin's own files, next to this page, change with each Skylin version; browsers fetch them again when they do
-	$skylinCssVersion = is_file(__DIR__.'/skylin/skylin.css') ? filemtime(__DIR__.'/skylin/skylin.css') : 1;
-	$skylinPreVersion = is_file(__DIR__.'/skylin/skylin-precontent.js') ? filemtime(__DIR__.'/skylin/skylin-precontent.js') : 1;
-	$skylinPostVersion = is_file(__DIR__.'/skylin/skylin-postcontent.js') ? filemtime(__DIR__.'/skylin/skylin-postcontent.js') : 1;
 	//BridgeConnection.jvmCall('6');
 
 	
@@ -151,19 +147,19 @@
 		<?php echo $_SESSION['STATIC_HEAD']; ?>
 		<script type="text/javascript" src="skylin/jquery-3.7.1.min.js"></script>
 		<?php echo $webSocketPortOveride; echo $topAppId?>
-		<link rel="stylesheet" type="text/css" href="skylin/skylin.css?v=<?php echo $skylinCssVersion; ?>"/>
+		<link rel="stylesheet" type="text/css" href="skylin/skylin.css?v=2"/>
 		<?php echo $mainCss; ?>
 		<link rel="shortcut icon" href="<?php echo $iconHref; ?>">
 		<link rel="stylesheet" href="skylin/dependencies/pickaday/pikaday.css">
 	    <script src="skylin/dependencies/pickaday/moment.min.js"></script>
         <script src="skylin/dependencies/pickaday/pikaday.js"></script>
-        <script type="text/javascript" src="skylin/skylin-precontent.js?v=<?php echo $skylinPreVersion; ?>" charset="UTF-8"></script>
+        <script type="text/javascript" src="skylin/skylin-precontent.js?v=8" charset="UTF-8"></script>
         <?php echo $extraJS; ?>
 	</head>
 	<body style="overscroll-behavior: contain">
 		<?php echo $content; ?>
 		<div id = "hover_info" style="z-index: 1000;"></div>
 		<iframe id="download_iframe" style="display:none;"></iframe>
-		<script type="text/javascript" src="skylin/skylin-postcontent.js?v=<?php echo $skylinPostVersion; ?>" charset="UTF-8"></script>
+		<script type="text/javascript" src="skylin/skylin-postcontent.js?v=2" charset="UTF-8"></script>
 	</body>
 </html>

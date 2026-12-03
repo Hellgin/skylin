@@ -246,8 +246,9 @@ checked against the code in this repository.
   for subclasses, `groupClasses()` and `renderAfterChildren($context)`; a subclass that already had a method of either
   name now overrides it.
 * Since 1.1.5 a `setdiv` response for an element that is not on the page is skipped, where it used to stop the rest of
-  the response with a script error. `index.php` versions `skylin.css`, `skylin-precontent.js` and
-  `skylin-postcontent.js` by their modification time (it used fixed numbers), so browsers load a new Skylin's files.
+  the response with a script error.
+* `index.php` loads `skylin.css`, `skylin-precontent.js` and `skylin-postcontent.js` with a fixed `?v=` number. A
+  release that changes one of them increments its number, so browsers fetch the new file.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
