@@ -369,7 +369,7 @@ class Table extends Component
                 $leftWidth = $leftWidth + 17;
             }
             
-            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="table_frozen">'.$toolbar.'<div style="display: table-row"><div style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'">'.$right.'</div></div></div>';
+            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('table_frozen').'">'.$toolbar.'<div style="display: table-row"><div style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'">'.$right.'</div></div></div>';
         }
         else
         {

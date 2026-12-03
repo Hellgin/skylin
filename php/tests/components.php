@@ -1012,5 +1012,14 @@ check('Splitter::setClosedE returns the splitter', $splitter->setClosedE('return
 $table = new Table();
 check('Table::setHeight returns the table', $table->setHeight(300) === $table);
 
+// ---- a frozen table keeps its classes
+$frozen = new Table();
+$frozen->setId('frozen');
+$frozen->setContextParam('application', $app);
+$frozen->addClass('dark-table');
+check('Table: a table renders skylin-table and its classes', strpos($frozen->render(), 'class="skylin-table dark-table"') !== false);
+$frozen->setFrozen(1);
+check('Table: a frozen table renders table_frozen and its classes', strpos($frozen->render(), 'class="table_frozen dark-table"') !== false);
+
 echo $failures == 0 ? "\nAll passed\n" : "\n$failures FAILED\n";
 exit($failures == 0 ? 0 : 1);

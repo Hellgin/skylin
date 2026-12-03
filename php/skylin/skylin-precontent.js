@@ -380,7 +380,7 @@ function resizeTable(table)
 	$(table).find(".nav").css({"width":navLength});
 
 
-	if (frozenTableScroll != -1 && table.className == 'table_frozen')
+	if (frozenTableScroll != -1 && table.classList.contains('table_frozen'))
 	{
 		table.childNodes.item(1).childNodes.item(1).scrollLeft = frozenTableScroll;
 		frozenTableScroll = -1;
@@ -407,7 +407,7 @@ function processMessage(type,message)
 		{
 			return;
 		}
-		if (el.className == 'table_frozen')
+		if (el.classList.contains('table_frozen'))
 		{
 			if (el.childNodes.item(1) != null 
 					&& el.childNodes.item(1).childNodes.item(1) != null 

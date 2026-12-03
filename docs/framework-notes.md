@@ -251,6 +251,9 @@ checked against the code in this repository.
   version as `?v=` (`SKYLIN_VERSION` in `skylin/Version.php`, defined on every request), so browsers fetch them again
   after an upgrade. A release bumps `SKYLIN_VERSION` with the poms; `php/tests/version.php` fails when they differ.
 * Since 1.1.5 every page has `<meta name="generator" content="Skylin 1.1.5">` (the `SKYLIN_VERSION`) in its head.
+* Since 1.1.6 a frozen `Table` (`setFrozen`) keeps the classes added with `addClass`, after its `table_frozen` class;
+  it used to render `table_frozen` only. A page script that compared `className` with `'table_frozen'` has to test
+  `classList.contains('table_frozen')`.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
