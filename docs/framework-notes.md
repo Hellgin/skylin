@@ -254,6 +254,18 @@ checked against the code in this repository.
 * Since 1.1.6 a frozen `Table` (`setFrozen`) keeps the classes added with `addClass`, after its `table_frozen` class;
   it used to render `table_frozen` only. A page script that compared `className` with `'table_frozen'` has to test
   `classList.contains('table_frozen')`.
+* Since 1.1.6 `Table::fillHeight($minHeight = 150)`, new, gives the rows the height left on the page, measured by
+  `skylin-precontent.js` (see "A table that scrolls inside itself" in
+  [building-a-screen.md](building-a-screen.md#a-table-that-scrolls-inside-itself)). `setHeight` takes any CSS height
+  as well as pixels (a number still means pixels), and `setHeight(null)` takes the height away. The rows of a table
+  that is not frozen now scroll past that height; they used to be cut off there.
+* Since 1.1.6 a frozen table with a height (`setHeight`, `fillHeight`) works: both halves scroll with one vertical
+  scrollbar, `table_frozen_vscroll`, right of the half that scrolls sideways, and with the mouse wheel over either
+  half. The vertical scrollbar of a table with a height used to be on the left (`direction: rtl` with a 16 pixel
+  spacer heading); there is no spacer heading any more. A frozen table's body is now in `table_frozen_body`, its left
+  half in `table_frozen_left`, and both tables with a height have `data-scroll` (`data-fill` with `fillHeight`).
+* Since 1.1.6 a refresh keeps the scroll position of every frozen table, and of every table with a height, in what it
+  replaces, down and sideways. Before, only the sideways position of a frozen table that was itself replaced was kept.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

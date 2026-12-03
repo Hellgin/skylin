@@ -370,6 +370,24 @@ $table->setPageSize(25);
 * Report a problem from Java with `info(message)`, `warn`, `error` or `fatal` on the AM. The message box appears when
   the request ends. The message is plain text, never HTML (`<br>` shows as written); `\n` starts a new line.
 
+### A table that scrolls inside itself
+
+By default a table is as tall as its rows, and the page scrolls. A table with a height scrolls its rows inside itself
+instead, under headings that stay in place:
+
+```php
+$table->setFrozen(6);       // the first six columns stay put when the rest scroll sideways
+$table->fillHeight();       // the rows take the height left on the page, at least 150 pixels (fillHeight(300): 300)
+// or a fixed height: setHeight(400) for pixels, or any CSS height, setHeight('60vh'), setHeight('calc(100vh - 220px)')
+```
+
+* `fillHeight` measures from where the rows start to the bottom of the window, or of the nearest scrolling element
+  around the table (above its bottom padding), less the table's paging. It is measured again when the window is resized.
+* A frozen table with a height has one vertical scrollbar, right of the columns that scroll sideways; both halves
+  follow it, and the mouse wheel over either half scrolls them. Its sideways scrollbar stays in view under the rows,
+  where without a height it is at the bottom of the whole table.
+* A refresh keeps where the table was scrolled to, down and sideways.
+
 ## 4. Lists: ChoiceLov and SearchLov
 
 `ChoiceLov` (a drop-down) and `SearchLov` (a key field with a popup) read a linked view of the row named `<column>_lov`.

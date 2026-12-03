@@ -306,6 +306,24 @@ pointer-events: none;
  	overflow-y:hidden;
  }
  
+ /* The scrollbar of a frozen table with setHeight or fillHeight, right of the sideways scrolling half. The page script
+    sets its width, puts it level with the rows and gives its inner div the rows' height. */
+ .table_frozen_bar
+ {
+ 	display:table-cell;
+ 	vertical-align:top;
+ }
+ .table_frozen_vscroll
+ {
+ 	width:17px;
+ 	overflow-x:hidden;
+ 	overflow-y:auto;
+ }
+ .table_frozen_vscroll > div
+ {
+ 	width:1px;
+ }
+ 
   .search_lov_col{ 
 	display:table-cell;
  	border: 1px solid #CCC;

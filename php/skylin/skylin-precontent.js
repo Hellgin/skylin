@@ -341,23 +341,239 @@ function decimalFormatInternal(numberString,amount)
 	return numberString;
 }
 
+/** Tables the page script sizes: frozen ones, and ones whose rows scroll inside them (setHeight, fillHeight). */
+var SIZED_TABLES = '.table_frozen, .skylin-table[data-scroll]';
+
 function resizeTables(com)
 {
-	$.each(com.find(".table_frozen").addBack(".table_frozen"), function( i, table ) 
+	$.each(com.find(SIZED_TABLES).addBack(SIZED_TABLES), function( i, table ) 
 	{		
 		resizeTable(table);
 	});
 }
+
 function resizeTable(table)
 {
-	/*
-	var width = $(table).width();
-	var oldDisplay = table.style.display;
-	table.style.display = 'none';
-	var width = Math.min(width,$(table).parent().width());
-	table.style.display = oldDisplay;
-	*/
+	var parts = null;
+	if (table.classList.contains('table_frozen'))
+	{
+		parts = frozenParts(table);
+		resizeFrozenTable(table, parts);
+	}
+	if (table.hasAttribute('data-fill'))
+	{
+		fillTableHeight(table);
+	}
+	if (parts != null && parts.bar != null)
+	{
+		placeFrozenBar(parts);
+	}
+	restoreTableScroll(table);
+}
 
+/**
+ * The parts of a frozen table: the rows areas of its two halves (left, rightCol), the sideways scrolling half (right)
+ * and the scrollbar both halves' rows follow (bar, only with setHeight or fillHeight). Null for other markup.
+ */
+function frozenParts(table)
+{
+	var body = $(table).children('.table_frozen_body');
+	if (body.length == 0)
+	{
+		return null;
+	}
+	var right = body.children('.table_frozen_row');
+	return {
+		left: body.children('.table_frozen_left').children('.container').children('.table-col')[0] || null,
+		right: right[0] || null,
+		rightCol: right.children('.container').children('.table-col')[0] || null,
+		bar: body.children('.table_frozen_bar').children('.table_frozen_vscroll')[0] || null
+	};
+}
+
+/** The rows areas of a table: one, or the two halves of a frozen table. */
+function tableCols(table)
+{
+	if (table.classList.contains('table_frozen'))
+	{
+		var parts = frozenParts(table);
+		return parts == null ? [] : [parts.left, parts.rightCol].filter(function(col) { return col != null; });
+	}
+	return $(table).children('.container').children('.table-col').toArray();
+}
+
+var skylinScrollbarWidth = null;
+
+/** The width of a scrollbar, at least 12 pixels so an overlay scrollbar (which takes none) can still be grabbed. */
+function scrollbarWidth()
+{
+	if (skylinScrollbarWidth == null)
+	{
+		var probe = document.createElement('div');
+		probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll';
+		document.body.appendChild(probe);
+		skylinScrollbarWidth = probe.offsetWidth - probe.clientWidth;
+		document.body.removeChild(probe);
+	}
+	return Math.max(skylinScrollbarWidth, 12);
+}
+
+/** The nearest ancestor that scrolls vertically, or null for the window. */
+function scrollingAncestor(el)
+{
+	for (var p = el.parentElement; p != null && p !== document.body && p !== document.documentElement; p = p.parentElement)
+	{
+		var overflow = window.getComputedStyle(p).overflowY;
+		if (overflow == 'auto' || overflow == 'scroll')
+		{
+			return p;
+		}
+	}
+	return null;
+}
+
+/**
+ * fillHeight: the rows take the visible height of the page area (the scrolling ancestor, or the window) from where
+ * they start, less what the table has below them (paging, the sideways scrollbar), but at least data-fill pixels. It is
+ * measured from the top of the page area's content, so it comes out the same however far the page is scrolled.
+ */
+function fillTableHeight(table)
+{
+	var cols = tableCols(table);
+	if (cols.length == 0 || table.getClientRects().length == 0)
+	{
+		return;
+	}
+	var scroller = scrollingAncestor(table);
+	var viewTop = 0;
+	// pages without a doctype are in quirks mode, where the body, not the html element, reports the window's height
+	var viewHeight = (document.compatMode == 'BackCompat' ? document.body : document.documentElement).clientHeight;
+	var scrolled = window.pageYOffset;
+	if (scroller != null)
+	{
+		viewTop = scroller.getBoundingClientRect().top + scroller.clientTop;
+		// stopping above its bottom padding keeps the element from scrolling a little for that padding
+		viewHeight = scroller.clientHeight - (parseFloat(window.getComputedStyle(scroller).paddingBottom) || 0);
+		scrolled = scroller.scrollTop;
+	}
+	var colsBottom = 0;
+	for (var i = 0; i < cols.length; i++)
+	{
+		colsBottom = Math.max(colsBottom, cols[i].getBoundingClientRect().bottom);
+	}
+	var top = cols[0].getBoundingClientRect().top - viewTop + scrolled;
+	var below = table.getBoundingClientRect().bottom - colsBottom;
+	var height = Math.max(parseInt(table.getAttribute('data-fill'), 10) || 0, Math.floor(viewHeight - top - below - 4));
+	for (var i = 0; i < cols.length; i++)
+	{
+		cols[i].style.maxHeight = height + 'px';
+	}
+}
+
+/** Lines the frozen table's scrollbar up with the rows (below the headings) and gives it the rows' full height to scroll. */
+function placeFrozenBar(parts)
+{
+	var col = parts.rightCol || parts.left;
+	if (col == null)
+	{
+		return;
+	}
+	var bar = parts.bar;
+	bar.style.marginTop = Math.max(0, col.getBoundingClientRect().top - bar.parentNode.getBoundingClientRect().top) + 'px';
+	bar.style.height = col.clientHeight + 'px';
+	bar.firstChild.style.height = Math.max(parts.left ? parts.left.scrollHeight : 0, parts.rightCol ? parts.rightCol.scrollHeight : 0) + 'px';
+	syncFrozenRows(parts, bar.scrollTop);
+}
+
+/** Scrolls the rows of both halves of a frozen table to top. */
+function syncFrozenRows(parts, top)
+{
+	if (parts.left != null)
+	{
+		parts.left.scrollTop = top;
+	}
+	if (parts.rightCol != null)
+	{
+		parts.rightCol.scrollTop = top;
+	}
+}
+
+/** Where the tables in el (el itself included) are scrolled to, so a table rendered again in its place starts there. */
+var tableScrolls = {};
+function saveTableScrolls(el)
+{
+	$(el).find(SIZED_TABLES).addBack(SIZED_TABLES).each(function(i, table)
+	{
+		if (table.id == '')
+		{
+			return;
+		}
+		var scroll = {left: 0, top: 0};
+		if (table.classList.contains('table_frozen'))
+		{
+			var parts = frozenParts(table);
+			if (parts == null)
+			{
+				return;
+			}
+			scroll.left = parts.right != null ? parts.right.scrollLeft : 0;
+			scroll.top = parts.bar != null ? parts.bar.scrollTop : 0;
+		}
+		else
+		{
+			var col = tableCols(table)[0];
+			scroll.top = col != null ? col.scrollTop : 0;
+		}
+		if (scroll.left > 0 || scroll.top > 0)
+		{
+			tableScrolls[table.id] = scroll;
+		}
+	});
+}
+
+function restoreTableScroll(table)
+{
+	var scroll = tableScrolls[table.id];
+	if (scroll == null)
+	{
+		return;
+	}
+	delete tableScrolls[table.id];
+	if (table.classList.contains('table_frozen'))
+	{
+		var parts = frozenParts(table);
+		if (parts == null)
+		{
+			return;
+		}
+		if (parts.right != null)
+		{
+			parts.right.scrollLeft = scroll.left;
+		}
+		if (parts.bar != null)
+		{
+			parts.bar.scrollTop = scroll.top;
+			syncFrozenRows(parts, parts.bar.scrollTop);
+		}
+	}
+	else
+	{
+		var col = tableCols(table)[0];
+		if (col != null)
+		{
+			col.scrollTop = scroll.top;
+		}
+	}
+}
+
+function resizeFrozenTable(table, parts)
+{
+	var barWidth = 0;
+	if (parts != null && parts.bar != null)
+	{
+		parts.bar.style.width = scrollbarWidth() + 'px';
+		barWidth = parts.bar.parentNode.offsetWidth;
+	}
 	var width = $(table).width();
 	var heightPlaceHolder = document.createElement('div');
 	table.parentNode.insertBefore(heightPlaceHolder, table);
@@ -369,22 +585,15 @@ function resizeTable(table)
 	table.style.display = oldDisplay;
 
 	
-	width = width - 2;//prevents extra horizontal scrollbar from forming in certian setups. Not sure why. 
+	width = width - 2 - barWidth;//-2 prevents extra horizontal scrollbar from forming in certian setups. Not sure why. 
 	var totalwidth = $(table).attr("totalwidth");
 	var leftwidth = $(table).attr("leftwidth");
 	totalwidth = Math.min(width,totalwidth);
 	var newRightwidth = Math.max($(table).attr("minrightwidth"),totalwidth-leftwidth);
-	var navLength = parseInt(leftwidth) + parseInt(newRightwidth);
+	var navLength = parseInt(leftwidth) + parseInt(newRightwidth) + barWidth;
 	newRightwidth = newRightwidth - $(table).attr("paddingRight");
 	$(table).find(".table_frozen_row").css({"width":newRightwidth});
 	$(table).find(".nav").css({"width":navLength});
-
-
-	if (frozenTableScroll != -1 && table.classList.contains('table_frozen'))
-	{
-		table.childNodes.item(1).childNodes.item(1).scrollLeft = frozenTableScroll;
-		frozenTableScroll = -1;
-	}
 }
 
 function download(link)
@@ -392,7 +601,6 @@ function download(link)
 	document.getElementById('download_iframe').src = link;
 }
 
-var frozenTableScroll = -1;
 var test = false;
 function processMessage(type,message)
 {
@@ -407,13 +615,7 @@ function processMessage(type,message)
 		{
 			return;
 		}
-		if (el.classList.contains('table_frozen'))
-		{
-			if (el.childNodes.item(1) != null 
-					&& el.childNodes.item(1).childNodes.item(1) != null 
-					&& el.childNodes.item(1).childNodes.item(1).scrollLeft != null)
-			frozenTableScroll = el.childNodes.item(1).childNodes.item(1).scrollLeft;
-		}
+		saveTableScrolls(el);
 		var value = message.substring(seperator+1,message.length);
 		var newCom = $(value);
 		// an editable field (TextField, ChoiceLov) renders inside its own tip, which the new markup brings again
@@ -427,6 +629,7 @@ function processMessage(type,message)
 		var id = "#"+message.substring(0,seperator);
 		var value = message.substring(seperator+1,message.length);
 		var newCom = $(value);
+		saveTableScrolls($(id).parent());
 		$(id).parent().replaceWith(newCom);
 		refreshListeners(newCom);
 	}
@@ -1185,10 +1388,63 @@ eventHandlers['.table_frozen']['resize'] = function(event)
 	*/
 }
 
+/** The parts of the frozen table whose rows area col is, when that table has a scrollbar; otherwise null. */
+function frozenPartsOfCol(col)
+{
+	var table = $(col).closest('.table_frozen')[0];
+	var parts = table == null ? null : frozenParts(table);
+	if (parts == null || parts.bar == null || (col !== parts.left && col !== parts.rightCol))
+	{
+		return null;
+	}
+	return parts;
+}
+
+eventHandlers['.table_frozen_vscroll'] = {};
+eventHandlers['.table_frozen_vscroll']['scroll'] = function(event)
+{
+	var parts = frozenParts($(this).closest('.table_frozen')[0]);
+	if (parts != null)
+	{
+		syncFrozenRows(parts, this.scrollTop);
+	}
+}
+
 eventHandlers['.table-col'] = {};
+// the browser scrolled a half itself (focus moved to a row out of view): the scrollbar, and so the other half, follow
 eventHandlers['.table-col']['scroll'] = function(event)
 {
-	this.parentElement.parentElement.parentElement.children.item(1).children.item(0).children.item(1).scrollTop = this.scrollTop;
+	var parts = frozenPartsOfCol(this);
+	if (parts == null || parts.bar.scrollTop == this.scrollTop)
+	{
+		return;
+	}
+	// a half with less to scroll than the scrollbar stops early; it does not hold the other half back
+	if (this.scrollTop < parts.bar.scrollTop && this.scrollTop + this.clientHeight >= this.scrollHeight - 1)
+	{
+		return;
+	}
+	parts.bar.scrollTop = this.scrollTop;
+}
+// the wheel over either half scrolls the rows; sideways (shift, a trackpad swipe) stays with the browser
+eventHandlers['.table-col']['wheel'] = function(event)
+{
+	var e = event.originalEvent;
+	if (e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
+	{
+		return;
+	}
+	var parts = frozenPartsOfCol(this);
+	if (parts == null)
+	{
+		return;
+	}
+	var before = parts.bar.scrollTop;
+	parts.bar.scrollTop = before + e.deltaY * (e.deltaMode == 1 ? 16 : (e.deltaMode == 2 ? parts.bar.clientHeight : 1));
+	if (parts.bar.scrollTop != before)
+	{
+		event.preventDefault();
+	}
 }
 
 /**

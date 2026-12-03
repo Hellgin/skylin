@@ -1021,5 +1021,41 @@ check('Table: a table renders skylin-table and its classes', strpos($frozen->ren
 $frozen->setFrozen(1);
 check('Table: a frozen table renders table_frozen and its classes', strpos($frozen->render(), 'class="table_frozen dark-table"') !== false);
 
+// ---- rows that scroll inside the table: setHeight and fillHeight
+function newSizedTable($frozenCols)
+{
+	global $app;
+	$table = new Table();
+	$table->setId('sized');
+	$table->setContextParam('application', $app);
+	if ($frozenCols > 0)
+	{
+		$table->setFrozen($frozenCols);
+	}
+	return $table;
+}
+$html = newSizedTable(0)->render();
+check('Table: without a height the rows do not scroll and there is no scrollbar of its own',
+	strpos($html, 'data-scroll') === false && strpos($html, 'overflow-y') === false && strpos($html, 'table_frozen_vscroll') === false);
+$html = newSizedTable(0)->setHeight(300)->render();
+check('Table: setHeight in pixels caps the rows, which scroll themselves', strpos($html, 'style="max-height:300px;overflow-x:hidden;overflow-y:auto"') !== false
+	&& strpos($html, 'data-scroll="1"') !== false && strpos($html, 'data-fill') === false);
+$html = newSizedTable(0)->setHeight('calc(100vh - 200px)')->render();
+check('Table: setHeight takes a CSS height', strpos($html, 'max-height:calc(100vh - 200px);') !== false);
+$html = newSizedTable(0)->setHeight('10px;background:url(x)')->render();
+check('Table: setHeight cannot end the style declaration', strpos($html, 'max-height:10pxbackgroundurl(x);') !== false);
+$html = newSizedTable(0)->setHeight(300)->setHeight(null)->render();
+check('Table: setHeight(null) takes the height away', strpos($html, 'data-scroll') === false);
+$html = newSizedTable(0)->fillHeight(200)->render();
+check('Table: fillHeight leaves the height to the page script, with its minimum',
+	strpos($html, 'data-scroll="1" data-fill="200"') !== false && strpos($html, 'style="overflow-x:hidden;overflow-y:auto"') !== false);
+check('Table: fillHeight returns the table', ($sized = newSizedTable(0)) && $sized->fillHeight() === $sized && strpos($sized->render(), 'data-fill="150"') !== false);
+$html = newSizedTable(1)->setHeight(300)->render();
+check('Table: both halves of a frozen table follow one scrollbar right of the scrolling half',
+	substr_count($html, 'style="max-height:300px;overflow-x:hidden;overflow-y:hidden"') == 2
+	&& preg_match('/<div class="table_frozen_row"[^>]*>.*<\/div><div class="table_frozen_bar"><div class="table_frozen_vscroll"><div><\/div><\/div><\/div><\/div><\/div>$/s', $html) === 1);
+$html = newSizedTable(1)->render();
+check('Table: a frozen table without a height has no scrollbar of its own', strpos($html, 'table_frozen_bar') === false && strpos($html, 'overflow-y') === false);
+
 echo $failures == 0 ? "\nAll passed\n" : "\n$failures FAILED\n";
 exit($failures == 0 ? 0 : 1);

@@ -28,6 +28,7 @@ class Table extends Component
     private $dynamicHeaderCheckboxChangedE;
     
     private $height;
+    private $fillMinHeight;
     
     private $headerCheckBoxInDynamicCheckboxCols = false;
     private $name = 'unnamed';
@@ -363,17 +364,14 @@ class Table extends Component
                 $totalWidth = $this->frozenWidth;
             }
             $rightWidth = $totalWidth - $leftWidth;
-            if ($this->height != null)
-            {
-                $totalWidth = $totalWidth + 17;
-                $leftWidth = $leftWidth + 17;
-            }
+            // the rows of both halves follow this scrollbar, which sits right of the sideways scrolling half
+            $bar = $this->isScrolling() ? '<div class="table_frozen_bar"><div class="table_frozen_vscroll"><div></div></div></div>' : '';
             
-            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('table_frozen').'">'.$toolbar.'<div style="display: table-row"><div style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'">'.$right.'</div></div></div>';
+            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('table_frozen').'"'.$this->scrollAttributes().'>'.$toolbar.'<div class="table_frozen_body" style="display: table-row"><div class="table_frozen_left" style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'">'.$right.'</div>'.$bar.'</div></div>';
         }
         else
         {
-            return '<div id="'.$this->getFullId().'" class="'.$this->getClasses('skylin-table').'">'.$toolbar.$this->renderCollsInRange($rows,$rowCount,0,10000,false).$pageControls.'</div>';
+            return '<div id="'.$this->getFullId().'" class="'.$this->getClasses('skylin-table').'"'.$this->scrollAttributes().'>'.$toolbar.$this->renderCollsInRange($rows,$rowCount,0,10000,false).$pageControls.'</div>';
         }
         
         
@@ -402,17 +400,13 @@ class Table extends Component
 				</div>';
         }
         
-        if ($this->height != null)
+        $tableColStyle = '';
+        if ($this->isScrolling())
         {
-            if ($renderFrozenLine)
-            {
-                $tableColStyle = 'style="max-height:'.$this->height.'px;overflow-y:scroll;direction: rtl"';
-                $rowData =  '<div style="direction: ltr">'.$rowData.'</div>';
-            }
-            else
-            {
-                $tableColStyle = 'style="max-height:'.$this->height.';overflow-y:hidden"';
-            }
+            // a frozen table's halves scroll with its table_frozen_vscroll bar; fillHeight's height is set by the page script.
+            // The rows never scroll sideways themselves: a pixel of overflow would give them a scrollbar of their own.
+            $tableColStyle = 'style="'.($this->height != null ? 'max-height:'.$this->height.';' : '')
+                .'overflow-x:hidden;overflow-y:'.($this->frozenCols > 0 ? 'hidden' : 'auto').'"';
         }
 
         return '
@@ -640,11 +634,6 @@ class Table extends Component
             //$headerData = $headerData.'</div>';
             //$headerData = $headerData.'</div>';
         }
-        
-        if ($renderFrozenLine && $this->height != null)
-        {
-            $headerData = '<div class="heading-col" style="min-width:16px;max-width:16px"></div>'.$headerData;
-		}
         return $headerData;
     }
     
@@ -897,11 +886,51 @@ class Table extends Component
         return $this;
     }
     
+    /**
+     * The most the rows take before they scroll inside the table, under headings that stay in place: pixels as a number,
+     * or a CSS height ('60vh', 'calc(100vh - 200px)'). Null takes it away.
+     */
     function setHeight($h)
     {
-        $this->height = $h;
+        if ($h === null || $h === '')
+        {
+            $this->height = null;
+        }
+        else if (is_numeric($h))
+        {
+            $this->height = (0 + $h).'px';
+        }
+        else
+        {
+            $this->height = preg_replace('/[^A-Za-z0-9%.()+\-*\/ ]/', '', (string) $h);
+        }
         return $this;
-    }	
+    }
+    
+    /**
+     * The rows take the visible height from where they start down to the bottom of the page area (the scrolling element
+     * the table is in, or the window), at least $minHeight pixels, and scroll inside the table under headings that stay
+     * in place. The page script works it out again when the window is resized and when the table is rendered.
+     */
+    function fillHeight($minHeight = 150)
+    {
+        $this->fillMinHeight = max(0, (int) $minHeight);
+        return $this;
+    }
+    
+    private function isScrolling()
+    {
+        return $this->height != null || $this->fillMinHeight !== null;
+    }
+    
+    private function scrollAttributes()
+    {
+        if (!$this->isScrolling())
+        {
+            return '';
+        }
+        return ' data-scroll="1"'.($this->fillMinHeight !== null ? ' data-fill="'.$this->fillMinHeight.'"' : '');
+    }
     
     function enableHeaderCheckBoxInDynamicCheckBoxCols()
     {
