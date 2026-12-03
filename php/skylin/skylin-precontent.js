@@ -354,6 +354,12 @@ function resizeTables(com)
 
 function resizeTable(table)
 {
+	table = $(table)[0];
+	// a table replaced before its resize ran (the browser holds frames back while the tab is in the background) is off the page
+	if (table == null || !table.isConnected)
+	{
+		return;
+	}
 	var parts = null;
 	if (table.classList.contains('table_frozen'))
 	{

@@ -266,6 +266,11 @@ checked against the code in this repository.
   half in `table_frozen_left`, and both tables with a height have `data-scroll` (`data-fill` with `fillHeight`).
 * Since 1.1.6 a refresh keeps the scroll position of every frozen table, and of every table with a height, in what it
   replaces, down and sideways. Before, only the sideways position of a frozen table that was itself replaced was kept.
+* Since 1.1.7 the page script skips the resize of a table that a refresh has already replaced. While the browser tab
+  was in the background, refreshes (a screen that polls) replaced frozen tables whose resize was still waiting for a
+  frame, and each of those resizes failed with "Cannot read properties of null (reading 'insertBefore')"; a table with
+  a height lost its scroll position the same way. The paging buttons of a table no longer fail in 1.1.6's
+  `resizeTable` after a page change.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
