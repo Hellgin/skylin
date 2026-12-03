@@ -386,6 +386,10 @@ $table->fillHeight();       // the rows take the height left on the page, at lea
 * A frozen table with a height has one vertical scrollbar, right of the columns that scroll sideways; both halves
   follow it, and the mouse wheel over either half scrolls them. Its sideways scrollbar stays in view under the rows,
   where without a height it is at the bottom of the whole table.
+* A table that is not frozen scrolls its rows with the browser's own scrollbar, at the end of its columns. When the
+  table is wider than the page, that scrollbar is out of view until the columns are scrolled sideways to the end; the
+  mouse wheel over the rows still scrolls them. Freeze the first columns, or keep the table narrower than the page, to
+  keep the vertical scrollbar in view.
 * A refresh keeps where the table was scrolled to, down and sideways.
 
 ## 4. Lists: ChoiceLov and SearchLov
