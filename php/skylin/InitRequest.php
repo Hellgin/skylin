@@ -17,6 +17,7 @@
 	}
 	require_once __DIR__.'/RequestOrigin.php';
 	RequestOrigin::enforce();
+	require_once __DIR__.'/Version.php';
 	$skylinBackendConnection;
 	spl_autoload_register(function($className) 
 	{

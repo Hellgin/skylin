@@ -247,8 +247,9 @@ checked against the code in this repository.
   name now overrides it.
 * Since 1.1.5 a `setdiv` response for an element that is not on the page is skipped, where it used to stop the rest of
   the response with a script error.
-* `index.php` loads `skylin.css`, `skylin-precontent.js` and `skylin-postcontent.js` with a fixed `?v=` number. A
-  release that changes one of them increments its number, so browsers fetch the new file.
+* Since 1.1.5 `index.php` loads `skylin.css`, `skylin-precontent.js` and `skylin-postcontent.js` with the Skylin
+  version as `?v=` (`SKYLIN_VERSION` in `skylin/Version.php`, defined on every request), so browsers fetch them again
+  after an upgrade. A release bumps `SKYLIN_VERSION` with the poms; `php/tests/version.php` fails when they differ.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

@@ -94,6 +94,8 @@ DOM updates.
 * `php php/tests/expression.php` and `php php/tests/response-framing.php` need only PHP with `mbstring`.
 * `php php/tests/application-name.php`, `php php/tests/loopback-address.php`, `php php/tests/request-origin.php`,
   `php php/tests/components.php` and `php php/tests/session-id.php` need only PHP.
+* `php php/tests/version.php` needs PHP with `simplexml`. It checks that `SKYLIN_VERSION` in `php/skylin/Version.php`
+  is the pom version; a release bumps both.
 * `php php/tests/bridge-roundtrip.php` needs a running JVM.
 
 ## Working on this repository
