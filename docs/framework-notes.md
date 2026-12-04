@@ -271,6 +271,12 @@ checked against the code in this repository.
   frame, and each of those resizes failed with "Cannot read properties of null (reading 'insertBefore')"; a table with
   a height lost its scroll position the same way. The paging buttons of a table no longer fail in 1.1.6's
   `resizeTable` after a page change.
+* Since 1.1.7 `resizeTable` leaves a table as it is when nothing it is sized by has changed since it last sized it:
+  the width of its parent and of the window, the height of the window, the full height of its rows, and with
+  `fillHeight` the height of the page area and where the rows start in it (`tableFit`). Showing a tab or opening a
+  splitter resizes the tables in it, and sizing a large frozen table again took two extra layouts of all its rows (it
+  hides the table to measure its parent) for the same sizes. A table that is replaced, or not displayed, is sized as
+  before.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

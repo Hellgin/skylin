@@ -360,6 +360,14 @@ function resizeTable(table)
 	{
 		return;
 	}
+	// shown again (a tab, a splitter) where nothing it is sized by has changed: sizing it again only lays it out again
+	var fit = tableFit(table);
+	if (fit != null && fit === table.skylinFit)
+	{
+		restoreTableScroll(table);
+		return;
+	}
+	table.skylinFit = fit;
 	var parts = null;
 	if (table.classList.contains('table_frozen'))
 	{
@@ -375,6 +383,33 @@ function resizeTable(table)
 		placeFrozenBar(parts);
 	}
 	restoreTableScroll(table);
+}
+
+/**
+ * What resizeTable sizes a table by, as one string: the width of its parent and of the window, the height of the
+ * window, the full height of its rows, and with fillHeight the height of the page area and where the rows start in it.
+ * Only reads, so it costs no layout beyond the one the browser does anyway. Null while the table is not displayed.
+ */
+function tableFit(table)
+{
+	if (table.getClientRects().length == 0)
+	{
+		return null;
+	}
+	var fit = [table.parentNode.getBoundingClientRect().width, window.innerWidth, window.innerHeight];
+	var cols = tableCols(table);
+	for (var i = 0; i < cols.length; i++)
+	{
+		fit.push(cols[i].scrollHeight);
+	}
+	if (table.hasAttribute('data-fill') && cols.length > 0)
+	{
+		var scroller = scrollingAncestor(table);
+		var view = scroller != null ? scroller : (document.compatMode == 'BackCompat' ? document.body : document.documentElement);
+		var scrolled = scroller != null ? scroller.scrollTop - scroller.getBoundingClientRect().top : window.pageYOffset;
+		fit.push(view.clientHeight, Math.round(cols[0].getBoundingClientRect().top + scrolled));
+	}
+	return fit.join(' ');
 }
 
 /**
