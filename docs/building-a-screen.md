@@ -220,7 +220,8 @@ The rules:
   (a property set with `setProp` on this component or an ancestor), `$this->s()` the security context,
   `$this->com('id')` a component of the same application, also written `$this->id`. `com()` finds a component once it
   has been rendered.
-* **Setters without `E` take a value, never code.** `Button::setText`, `Component::setTitle` (tooltip),
+* **Setters without `E` take a value, never code.** `Button::setText`, `Component::setTitle` (the tooltip of a
+  `Button` or an `Image`; other components do not draw it),
   `SearchLov::setTextStyle`, `Button::setImage` and the other text setters keep the text as it is. `setRendered`,
   `setEditable`, `Splitter::setClosed` and the other flag setters take `true` or `false` (also as `'true'`, `'false'`,
   `1`, `0`) and throw on anything else; `setMinDec` takes a whole number. For a value that is worked out, use the
@@ -369,6 +370,31 @@ $table->setPageSize(25);
   `setEnableUserRowSelectionE('return false;')` turns selection off.
 * Report a problem from Java with `info(message)`, `warn`, `error` or `fatal` on the AM. The message box appears when
   the request ends. The message is plain text, never HTML (`<br>` shows as written); `\n` starts a new line.
+* Without `setPageSize` the table shows every row on one page (the default is 0).
+
+### Totals, hidden columns and row colours
+
+```php
+$total = $table->setFooter('amount', new TextField());
+$total->setValueE(function () { return $this->a()->getAM('am')->getTotal(); });   // setValueE makes it read-only
+
+$table->setColRenderedE('branch', function () { return $this->a()->getAM('am')->showsBranches(); });
+
+$table->setRowStyleE(function () { return $this->r()->getStatus() == 'F' ? 'color:#b00000' : ''; });
+$table->setCellStyleE(function () {
+    return $this->c('col') == 'amount' && $this->r()->getAmount() < 0 ? 'color:#b00000' : '';
+});
+```
+
+* `setFooter(name, component)` adds a line under the rows with the component in that column, and returns the
+  component. It renders in the table's context, with no row, so a total comes from Java or from a value the handler
+  works out. Refresh the table after a change that moves the total.
+* `setColRenderedE(name, code)` hides a whole column, heading, cells and footer. It runs once per render, with no row.
+* `setRowStyleE` runs for each row, with the row as `$this->r()`, and goes on the row as an inline style. Use the text
+  colour or a border: the selected and hover colours are a background on the same element, and a background in the
+  row style hides them. The handler has no row number; alternate colours from a value of the row (for example
+  `row_number() over (order by ...)` in the query).
+* `setCellStyleE` runs for each cell, with the row as `$this->r()` and the column name as `$this->c('col')`.
 
 ### A table that scrolls inside itself
 
@@ -391,6 +417,8 @@ $table->fillHeight();       // the rows take the height left on the page, at lea
   mouse wheel over the rows still scrolls them. Freeze the first columns, or keep the table narrower than the page, to
   keep the vertical scrollbar in view.
 * A refresh keeps where the table was scrolled to, down and sideways.
+* The two halves of a frozen table lay out their rows separately. A cell whose text wraps makes its row taller in its
+  own half only, and the rows no longer line up; keep the cells of a frozen table to one line.
 
 ## 4. Lists: ChoiceLov and SearchLov
 
@@ -414,8 +442,14 @@ public class CityLov extends Lov
 }
 ```
 
-* `View.setLov("city", CityLov.class)` on the form view registers the list for the column `city`.
+* `View.setLov("city", CityLov.class)` on the form view registers the list for the column `city`. Arguments after the
+  class are not read, so a list cannot be mapped to a column of another name.
 * The list's key column has the same name as the form column (`city`). Choosing a row stores that key.
+* `row.getLov("city")` in Java returns the row's list, and creates and runs it the first time.
+* An editable `ChoiceLov` shows an empty option only while the value matches none of its rows; once the user picks a
+  row, there is no way back to empty. When "any" is a choice, make it a row of the list
+  (`select '*' as city, 'All' as city_country from dual union all select city, country_name from cities`), start the
+  form row on `'*'`, and have the search read `'*'` as no filter.
 * **Choosing a row also copies every other column the two share.** `Lov.selectRowSetOtherValues` copies each column of
   the chosen list row onto the form row where the names match. Use it for a description beside an id. Name such columns
   for the list (`cityCountry`), not something generic like `description`, so two lists on one row do not write into
@@ -864,6 +898,64 @@ $table->setContent('File', new TextField('fileName'), 200);
   saved. `FileUpload` fills them with `setValue`, which does not call `validate`, so check the name and size of each
   file in the save. Each file passes through PHP and the JVM whole, in memory.
 
+### A file on a row (File)
+
+`File` puts one file into a blob column of the row and its name into a name column, with an upload and a download
+button:
+
+```php
+$form->add(new File('upload', 'uploadName'));   // blob column, name column
+```
+
+* The upload button is disabled, and the server refuses an upload, unless the row says the blob column is updateable
+  (`isUpdateable`). On a form view that limits its editable columns, list the blob column in `setEditableColumns`.
+  `setEditableE` replaces the check.
+* An upload calls the row's `validate` for the name and then the blob (a `SkylinBlob`), shows a refusal as an error
+  message, and otherwise sets both columns, then runs `afterValueChangeE`.
+* The download button shows while the blob has bytes (`setDownloadRenderedE` changes that). `setUploadText`,
+  `setDownloadText` and `setUploadRenderedE` change the buttons.
+
+### Sending a file to the browser
+
+Java makes a link to the bytes and sends it to the page, which loads it in a hidden frame, so the browser saves the
+file:
+
+```java
+public void exportCsv()
+{
+    byte[] csv = buildCsv();
+    sendMessage("download", new SkylinBlob(this, csv).getUrl("customers.csv"));
+}
+```
+
+* `Response::download($link)` does the same from PHP.
+* The link works once, and is dropped when it is older than ten seconds. It belongs to the user's session.
+* The name goes into `Content-Disposition: attachment; filename="..."` as it is: keep `"` and line breaks out of it.
+  No content type is sent.
+
+### Rows that open into rows (tree rows)
+
+A `Table` draws child rows under a row whose class returns them from `getTreeLinkedRows`:
+
+```java
+@Override
+public List<ViewRow> getTreeLinkedRows(String layoutName)
+{
+    return getLinkedView(OrderLines.class, "orderId", "orderId").getRows();
+}
+```
+
+* A row with child rows gets a toggle in the first column; a click on it calls `toggleTreeExpanded()` and refreshes
+  the table. Each level is indented 20 pixels in the first column. `setTreeExpanded(true)` opens a row from Java.
+* `isTreeExpandable` asks `getTreeLinkedRows` for every row at every render, to know whether to draw the toggle. Keep
+  it cheap; a linked view runs its query again only when its bind values change.
+* Child rows are drawn with the table's columns; the layout name is always `"unnamed"`. For child rows with columns of
+  their own, return one holder row instead (its class says it is one). On that row the first column draws a wide
+  `Group` holding a nested `Table` of the holder's lines, and the other columns are hidden with `setRenderedE`. The
+  nested table is one component for all the rows it is drawn on:
+  give it no page size and no sortable columns, and refresh the outer table (see
+  [framework-notes.md](framework-notes.md)).
+
 ## 8. Templates: layout, look and client-side behaviour
 
 A `Template` is an HTML file with binding points plus your own `<style>` and `<script>`. Use it for a layout and look
@@ -1032,7 +1124,9 @@ $lines->add(new TextField('productName'));
 * **Leave column types alone.** Select a number as a number: the field becomes a number field, right-aligned
   (`number-align`), and a null is drawn blank. Ids with leading zeros (codes, account numbers) stay text.
 * **Dates.** Use a date column (`View.date`, a `java.sql.Timestamp`) with `new Date('col')`. JDBC `java.sql.Date`,
-  `LocalDateTime` and `LocalDate` columns are mapped to `Timestamp`. The component shows and parses `dd-MMM-yyyy`.
+  `LocalDateTime` and `LocalDate` columns are mapped to `Timestamp`. The component shows and parses `dd-MMM-yyyy`,
+  and its picker cannot limit or mark days. On MySQL, bind a date as text unless the JVM runs in UTC (see
+  [configuration.md](configuration.md#datasourcejson)).
 * **Escaping.** `TextField` and `Date` escape their value (`htmlspecialchars`, `ENT_QUOTES | ENT_SUBSTITUTE`, UTF-8)
   wherever they write it, and `Label` and `Button` text, `Group::setText` headings and `Template` string bindings are
   escaped the same way. `noEscape()` on any of them turns that off for text that is HTML written by the developer,

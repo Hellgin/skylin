@@ -26,8 +26,9 @@ DOM updates.
   from request input or database values. Read data when the handler runs: `$this->r()` (row), `$this->c('name')`
   (context), `$this->a()` (application), `$this->s()` (security), `$this->com('id')` or `$this->id` (component; a
   component id hides a view of the same name, which stays reachable as `$this->getAM()->ViewName`).
-* **Text setters wrap their argument in code.** `Button::setText`, `setTitle`, `TextField::setEditable` and similar
-  build `return "...";` or `return ...;`. Pass constants only, or use the `E` variant.
+* **Setters without `E` take a value, never code.** `Button::setText` and `setTitle` keep the text as it is;
+  `setRendered`, `TextField::setEditable` and the other flag setters take `true` or `false` (or `'true'`, `'false'`,
+  `1`, `0`) and throw on anything else. A value worked out when the component renders goes to the `E` variant.
 * **Bind fields to columns.** `new TextField('col')` reads and writes `col` of the context row, takes its editability
   from `ViewRow.isUpdateable` and its input type from the column type. Set the row with `setProp('row', $row)` on a
   container, or use `Iter` / `Table`, which set it per row. A row that is replaced is `setPropE('row', ...)`: it is
@@ -38,9 +39,10 @@ DOM updates.
 * **Fill a `Template` with components.** Data fields, inputs, buttons and every part that shows or hides (a `Group`
   with `setRenderedE`) go into binding points as Skylin components. The HTML keeps only fixed layout, text, style and
   script. A template for one screen writes its fixed values into the HTML instead of binding them.
-* **Escape through the components.** `TextField`, `Label` and `Button` text escape by default; `noEscape()` turns that
-  off for HTML written by the developer. `ChoiceLov` and `SearchLov` escape, and attribute values (`src`, `onload`,
-  `placeholder`, `value`) are always escaped. `Date`, `Group::setText` headings and `Template` strings do not escape.
+* **Escape through the components.** `TextField` and `Date` values, `Label` and `Button` text, `Group::setText`
+  headings and `Template` string bindings escape by default; `noEscape()` turns that off for HTML written by the
+  developer. `ChoiceLov` and `SearchLov` escape, and attribute values (`src`, `onload`, `placeholder`, `value`) are
+  always escaped.
 * **SQL uses named binds** (`:snake_case` in the query, `setBindVar("camelCase", ...)`). Never concatenate input into
   SQL. A colon outside single quotes always starts a bind.
 * **Columns are camelCase** (`customer_id` is `customerId`). Number columns are `BigDecimal`, dates are `Timestamp`.
@@ -61,6 +63,14 @@ DOM updates.
 * **`TabStrip` identifies tabs by heading.** Put a record id in the heading for one tab per record.
 * **Java classes under `APPLICATION_PACKAGES` load from `bin/`** in the JVM working directory and reload for new screen
   instances when their `.class` files change. Everything else needs a JVM restart.
+* **Each AM class has its own class loader.** Two AM classes each load their own copy of the application classes, so
+  static fields are not shared between them and an object made under one is not an instance of the same class under
+  the other. A class with static fields that every AM must share goes in a package outside `APPLICATION_PACKAGES`,
+  so the JVM's own class loader loads it once; it then needs a JVM restart to change and must not use application
+  classes.
+* **On MySQL, bind a date as text** (`setBindVar("from", String.class, day.toString())`) unless the JVM runs in UTC.
+  The connection is forced to UTC, so a `Timestamp` bind is moved by the JVM's offset; reading a date column keeps
+  the stored wall-clock time.
 * **One request per session runs at a time**, in no guaranteed order. A JVM restart resets every session.
 
 ## Where the reference code is

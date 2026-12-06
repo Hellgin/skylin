@@ -114,6 +114,12 @@ Your application's own settings, in the same format. Skylin does not interpret t
   | `postgresql` | `jdbc:postgresql://<server>:<port>/<database>` |
 
   Check the full parameter list in `DatabaseConnector` against what your database server requires.
+* **MySQL sessions run in UTC** (`connectionTimeZone=UTC`, `forceConnectionTimeZoneToSession=true`). A view reads a
+  `DATETIME` or `DATE` column as the wall-clock time stored, whatever the JVM's time zone. A `Timestamp` bind is
+  converted from the JVM's time zone to UTC, so when the JVM does not run in UTC it is moved by the JVM's offset: in
+  UTC+2, a bind of midnight on 5 December compares as 22:00 on 4 December, so a range of days takes in the last two
+  hours of the day before it and misses the last two hours of its own last day. Bind dates as text
+  (`setBindVar("startDate", String.class, "2026-12-05")`), or run the JVM in UTC (`-Duser.timezone=UTC`).
 * `min` connections are opened and kept; the pool shrinks back to `max`. Connections are checked one per second. When
   the database cannot be reached, the pool retries once a minute and logs each attempt.
 * JDBC drivers are not bundled. Put the driver jar for your database on the JVM's classpath.

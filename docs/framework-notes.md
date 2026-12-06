@@ -22,6 +22,9 @@ checked against the code in this repository.
   `Template` string bindings, each with `noEscape()` (on a template, `noEscape('name', ...)` for some bindings).
   A template string that goes into a `<script>` already encoded (`json_encode`) needs `noEscape` for its name.
   Not escaped: style expressions, which are CSS written by the developer.
+* **`setTitle` and `setTitleE` are drawn by `Button` and `Image` only.** Every component has them, but only those two
+  write the `title` attribute; on a `TextField`, `Label` or `Group` the text is not shown. A read-only `TextField`
+  shows its whole text in a tooltip when it is clipped, without a title.
 * **Component ids** must not contain `x`, `X` or `$`; `setId` throws.
 * **`com('id')` finds a component once it has been rendered** (components register with their application when they
   first render), and only within the same application. `$this->id` is the same lookup.
@@ -30,6 +33,24 @@ checked against the code in this repository.
 * **`Group::add(&$com)` takes its argument by reference.** `add(new X())` works and raises a notice that the framework's
   error level hides.
 * **`Grid(x, y)`** renders exactly `x * y` cells. Fewer children leave empty cells; extra children are not rendered.
+* **`Table::setPageSize` defaults to 0, every row on one page.** Paging counts the root rows; the expanded child rows of
+  a root row on the page come with it.
+* **Row and cell styles.** `setRowStyleE` runs with the row as the context row and writes an inline `style` on the row
+  element (on both halves of a frozen table), and again on the old and the new row when the selection changes. The
+  selected and hover colours are classes on that element, so a `background` in the row style hides them. The context
+  has no row number: alternate colours from a value of the row, such as `row_number() over (...)` in the query.
+  `setCellStyleE` runs once per cell with the row and the column key (`$this->c('col')`) and styles the cell element.
+* **The two halves of a frozen table lay out their rows separately.** A cell whose text wraps makes its row taller in
+  its own half only, and the rows of the halves no longer line up. Keep the cells of a frozen table to one line, or give
+  them a fixed height in both halves.
+* **Tree rows use the table's columns.** A row class that overrides `getTreeLinkedRows($layoutName)` gets the toggle
+  and an indent of 20 pixels per level in the first column, and `isTreeExpandable` asks it for every row at every
+  render. Every level is drawn with the same columns: `setName` names the layout for the root rows only, and child rows
+  are always asked for `"unnamed"`. A level with columns of its own goes in one child row that holds a `Table` (see
+  [building-a-screen.md](building-a-screen.md#rows-that-open-into-rows-tree-rows)).
+* **A `Table` inside a table row is one component.** It is drawn once per row, but its page, its sort and what its own
+  `refresh()` draws belong to the copy it drew last: a click on the sort or the paging of one copy sorts or pages the
+  view of the copy drawn last. Give such a table no page size and no sortable columns, and refresh the outer table.
 * **An `Iter` or a `Group` with `noTag()`** has no element of its own. `refresh()` on it has nothing to replace;
   refresh its parent.
 * **`Template` renders every `setCom` component** each time it renders, whatever the HTML around the binding point
@@ -37,6 +58,22 @@ checked against the code in this repository.
   components.
 * **`ModalPanel::setStyle`** goes on the inner div and overrides the `.modalDialog > div` rule of `skylin.css` (400px,
   margin, padding, rounded corners, gradient).
+* **`ModalPanel::open` leaves other panels open.** Every panel is `position: fixed` at `z-index: 9998`, so of two open
+  panels the one later in the page is on top, and each adds its own dimming. Close the first panel, or place a
+  confirmation panel after the panels it confirms.
+* **An editable `ChoiceLov` has an empty option only while its value matches none of its rows.** Once a row is chosen
+  the empty option is gone, so the user cannot go back to no value. A choice that means "all" or "none" is a row of the
+  list, such as `select '0' as status, 'All' as status_desc union all select ...`.
+* **`Date` cannot limit or mark days.** The page script creates the picker (Pikaday) without `minDate`, `maxDate` or
+  `disableDayFn`, and the component has no setting for them. Check a range on the server.
+* **`File` takes uploads into an updateable column only.** `new File('blobCol', 'nameCol')` draws its upload button
+  disabled, and refuses an upload, while the row says the blob column is not updateable (left out of
+  `setEditableColumns`, `setReadOnly`, view mode). The name column is written either way.
+* **Download file names are not escaped.** `SkylinBlob.getUrl($name)` puts the name into
+  `Content-Disposition: attachment; filename="..."` as it is; keep `"` and line breaks out of it.
+* **Pages render in quirks mode.** `index.php` writes no `<!DOCTYPE html>`, so `document.documentElement.clientHeight`
+  is the height of the whole document, not of the window. A page script that needs the window's height reads
+  `window.innerHeight`.
 * **`TabStrip` identifies tabs by heading.** Two screens opened with the same heading share one tab: the second replaces
   the first. `setCloseable($heading, $closeable)` looks the tab up by position as if it were the sequence number, so call
   it right after `setTab`, before any tab has been closed. `setTabRenderedE` and `setTabEditableE` find the tab by
@@ -122,6 +159,20 @@ checked against the code in this repository.
 * **Sorting** compares `BigDecimal` columns as numbers and every other column by its text (`10` before `2`).
 * **Linked views run again when a linked value changes.** The comparison is by reference, so a value replaced by an
   equal copy runs the query again too.
+* **A linked view without binds runs once.** `getLinkedView(ViewClass.class, 'name')` with no column and bind pairs runs
+  `executeQuery()` when it creates the view, and never again by itself, because no linked value can change. The view
+  reads its owner row through its `owner` field.
+* **`setLov` ignores its mapping arguments.** `setLov(column, LovClass, String... extraMappingOverides)` registers the
+  list and never reads the extra arguments. The list's key column must have the form column's name, and choosing a
+  row copies only the columns whose names match.
+* **`ViewRow.getLov(column)`** returns the row's list of a column registered with `setLov`, created and queried the
+  first time it is asked for. `View` has no `getLov`.
+* **`setFilterSql(sql, values)`** runs the query at once as `select * from (<query>) where 1 = 1 <sql>`, with `values`
+  bound to the `?` after the named binds. The derived table has no alias, which MySQL (and PostgreSQL before 16)
+  refuses.
+* **On MySQL a `Timestamp` bind moves by the JVM's offset from UTC.** The connection runs in UTC; reading a date column
+  keeps the stored wall-clock time, binding a `Timestamp` does not. Bind dates as text, or run the JVM in UTC (see
+  [configuration.md](configuration.md#datasourcejson)).
 * **Move rows with `ViewRow.transfer`.** It fixes the link id and the cached ids; moving a row by hand does not.
 * **Bridge types.** `Long`, `Timestamp` and other objects reach PHP as proxies (`strlen` on one is not its text). A
   `BigDecimal` reaches PHP as a 64-bit float.
@@ -177,6 +228,10 @@ checked against the code in this repository.
   `session.cookie_samesite`.
 * **Classes under `APPLICATION_PACKAGES` must be in `bin/`.** A class that is missing there does not load, even when it
   is on the classpath. Entries of `APPLICATION_PACKAGES` are not trimmed.
+* **Each AM class has a class loader of its own** for the classes under `APPLICATION_PACKAGES`. Static fields of a
+  helper class are not shared between two AM classes, and an object made under one is not an instance of the class
+  the other sees. Static state that every AM shares goes in a class outside `APPLICATION_PACKAGES` (see
+  [architecture.md](architecture.md#class-loading-and-hot-reload)).
 * **`SecurityContext.login(user, domain)` and `login(user, options)` without `LoginPassword` do not check a password.**
   They collect roles only.
 * **`SecurityContext.getUsername()` answers `TEST`** while nobody is logged in.

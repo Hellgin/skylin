@@ -141,6 +141,16 @@ with `$this` being the component.
 * `AMContainer.load(className)` keeps the loader that defined an AM. When a screen adds an AM, the container checks the
   `.class` files that loader read. If one is newer, a new loader defines the classes again for the new instance.
   Instances created earlier keep the classes they were created with.
+* **One loader per AM class.** The container keeps a loader for each AM class name, and that loader defines every
+  application class the AM reaches itself, without asking another AM's loader. Two AM classes that use the same
+  helper class each have their own copy of it: its static fields are separate, and an object made under one AM is not
+  an instance of the class as the other AM sees it (a cast fails with `ClassCastException`). Instances of the same AM
+  class share one loader until its classes change.
+* **Put static state in a package outside `APPLICATION_PACKAGES`.** A class whose static methods use static fields
+  (a cache, a counter, a registry) is loaded once by the JVM's own class loader from the classpath, and every AM sees
+  the same fields. Such a class does not hot-reload: a change to it needs a JVM restart. It must not use classes under
+  `APPLICATION_PACKAGES`, because from the classpath it would get copies other than the ones the AMs use; pass it
+  plain Java types instead. State that must outlive a restart belongs in the database.
 * Services called through `rest.php` / `restless.php` follow the same rule (`ServiceContainer`, `ServiceClassLoader`).
 * Classes named in `SECURITY_PROVIDERS`, `STARTUP_THREAD` and `CONFIG_CLASS` are loaded with `Class.forName` from the
   classpath. A change to them needs a JVM restart.
