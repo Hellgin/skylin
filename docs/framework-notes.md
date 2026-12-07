@@ -336,14 +336,15 @@ checked against the code in this repository.
 * Since 1.2.0 the `Date` calendar is Vanilla Calendar Pro 3.4.2 (MIT, `skylin/dependencies/vanilla-calendar-pro`),
   in place of Pikaday and moment.js (`skylin/dependencies/pickaday` is gone). It opens from the calendar button only,
   in a popup on the page body above a `ModalPanel`, starts on the field's date, and sends the field's change once when
-  it closes. Escape closes it and puts the value back. A page script or stylesheet that used `Pikaday`, `moment` or
+  it closes. Escape closes it and puts the value back. `index.php` loads its script and stylesheet with the same `?v=`
+  as the Skylin files, the stylesheet before `skylin.css`. A page script or stylesheet that used `Pikaday`, `moment` or
   the `.pika-*` classes has to drop them.
 * Since 1.2.0 `Date::includeTime($precision = 0)`, new, shows and takes a time after the date in the same `Timestamp`
   column: `dd-MMM-yyyy HH:mm` (0) or `dd-MMM-yyyy HH:mm:ss` (1), and the calendar picks the time as well. Skylin adds
   the seconds box and slider with 1, and an up and a down arrow on each time box that step it by one (round from the
-  end to the start, without carrying into the next unit). Precision 2
-  (milliseconds) is reserved and throws. A value it cannot parse is refused with "Invalid Date and Time Format". On
-  the Java side it is `Util.stringToDateTime(s, precision)`.
+  end to the start, without carrying into the next unit). Precision 2 (milliseconds) is reserved and throws. A value
+  it cannot parse is refused with "Invalid Date and Time Format". On the Java side it is
+  `Util.stringToDateTime(s, precision)`.
 * Since 1.2.0 the message dialog (`Response::info`, `warn`, `error`, `fatal`, and the errors the backend reports) shows a
   message once while it is open: one with the same type and text as a message it already lists is left out, so an error
   repeated for every row of a table is one line.
