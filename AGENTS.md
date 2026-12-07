@@ -46,7 +46,8 @@ DOM updates.
 * **SQL uses named binds** (`:snake_case` in the query, `setBindVar("camelCase", ...)`). Never concatenate input into
   SQL. A colon outside single quotes always starts a bind.
 * **Columns are camelCase** (`customer_id` is `customerId`). Number columns are `BigDecimal`, dates are `Timestamp`.
-  Leave a number a number; use `new Date('col')` for dates.
+  Leave a number a number; use `new Date('col')` for dates, with `->includeTime()` (hh:mm) or `->includeTime(1)`
+  (hh:mm:ss) for a date and time.
 * **Validation lives in the row**: `ViewRow.validate(name, value, serverValue)` calls `validationError(sentence)`. After
   a failed save, call PHP `validate()` and refresh: the fields draw their own errors.
 * **A query does not call `setValue`.** It writes the columns directly. An override of `setValue` runs for a user edit

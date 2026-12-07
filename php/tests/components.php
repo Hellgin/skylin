@@ -656,6 +656,31 @@ check('Date: the read-only value is escaped', strpos($html, '>&lt;b&gt;01-Jan-20
 check('Date::noEscape returns the field', $date->noEscape() === $date);
 $html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
 check('Date: noEscape() writes the value as it is', strpos($html, '><b>01-Jan-2026</b></div>') !== false);
+$_SESSION['UTIL'] = new class { function dateToString($v, $format) { return $format; } };
+$dateRow = new StubFormRow(null, 'ts');
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date: without includeTime the value is dd-MMM-yyyy and the field has no sk_time',
+	strpos($html, 'value = "dd-MMM-yyyy"') !== false && strpos($html, 'sk_time') === false);
+check('Date::includeTime returns the field', $date->includeTime() === $date);
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date::includeTime(): hh:mm, and sk_time="0" for the calendar',
+	strpos($html, 'value = "dd-MMM-yyyy HH:mm"') !== false && strpos($html, 'sk_time="0"') !== false);
+$date->includeTime('1');
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date::includeTime(1): hh:mm:ss, and sk_time="1" for the calendar',
+	strpos($html, 'value = "dd-MMM-yyyy HH:mm:ss"') !== false && strpos($html, 'sk_time="1"') !== false);
+$dateRow->editable = false;
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date::includeTime(1): the read-only value has the time too', strpos($html, '>dd-MMM-yyyy HH:mm:ss</div>') !== false);
+foreach (array(2, 3, -1, 'x', null) as $bad)
+{
+	$thrown = null;
+	try { $date->includeTime($bad); } catch (Exception $e) { $thrown = $e->getMessage(); }
+	check('Date::includeTime('.var_export($bad, true).') throws'.($bad === 2 ? ' (milliseconds are not implemented yet)' : ''),
+		$thrown !== null && ($bad !== 2 || strpos($thrown, 'not implemented') !== false));
+}
+$html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
+check('Date::includeTime: a refused precision keeps the one before', strpos($html, '>dd-MMM-yyyy HH:mm:ss</div>') !== false);
 $_SESSION['UTIL'] = $savedUtil;
 
 $strings = newTemplate($app, '<p title="<skylin_tip>"><skylin_text></p><script>var n = <skylin_json>;</script>', 'strings');

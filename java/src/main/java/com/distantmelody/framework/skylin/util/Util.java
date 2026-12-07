@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.distantmelody.framework.skylin.server.Server;
@@ -114,6 +115,43 @@ public class Util
 		
 		return new Timestamp(date.getTime());
 	}
+
+	/**
+	 * Parses the value of a Date field with includeTime: a date as stringToDate takes it, then a space or a T and the
+	 * time as H:mm (precision 0) or H:mm[:ss] (precision 1). A date without a time is midnight. Null when the date or
+	 * the time is not valid, or when the time has seconds and the precision is 0.
+	 */
+	public static Timestamp stringToDateTime(String s, int precision)
+	{
+		if (s == null || precision < 0 || precision > 1)
+		{
+			return null;
+		}
+		Matcher m = DATE_TIME.matcher(s.trim());
+		if (!m.matches())
+		{
+			return stringToDate(s);
+		}
+		if (m.group(4) != null && precision == 0)
+		{
+			return null;
+		}
+		Timestamp date = stringToDate(m.group(1));
+		if (date == null)
+		{
+			return null;
+		}
+		int hour = Integer.parseInt(m.group(2));
+		int minute = Integer.parseInt(m.group(3));
+		int second = m.group(4) == null ? 0 : Integer.parseInt(m.group(4));
+		if (hour > 23 || minute > 59 || second > 59)
+		{
+			return null;
+		}
+		return Timestamp.valueOf(date.toLocalDateTime().toLocalDate().atTime(hour, minute, second));
+	}
+
+	private static final Pattern DATE_TIME = Pattern.compile("(.*?\\S)[\\sT]+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?");
 	
     private static SecureRandom random = new SecureRandom();
     final private static char[] hexArray = "0123456789ABCDEF".toCharArray();

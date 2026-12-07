@@ -171,25 +171,6 @@ function uuidv4() {
 
 function refreshListeners(com)
 {
-	var dateFields = com.find(".DateField").addBack(".DateField");
-	var suffixLen = "_field".length;
-	for (var i = 0; i < dateFields.length; i++) 
-	{
-		
-	    var picker = new Pikaday(
-	    	    {
-	    	        field: dateFields[i],
-	    	        trigger : $("#"+dateFields[i].id.substr(0,dateFields[i].id.length-suffixLen)+"_calendarbutton")[0],
-	    	        firstDay: 1,
-	    	       // minDate: new Date(2000, 0, 1),
-	    	       // maxDate: new Date(2020, 12, 31),
-	    	       // yearRange: [2000,2020],
-	    	        yearRange: 9,
-	    			format : 'DD-MMM-YYYY',
-	    	    });
-	    
-	}
-	
 	for (var c in eventHandlers) 
 	{
 		if (eventHandlers.hasOwnProperty(c)) 
@@ -762,12 +743,25 @@ function processMessage(type,message)
 		if (['info', 'warn', 'error', 'fatal'].indexOf(type) < 0)
 			type = 'error';
 
-		// The message is text, never markup; a line break in it starts a new line.
-		var row = $('<tr>');
-		$('<td>').append($('<img>', { src: 'skylin/images/' + type + '.png', height: 16, width: 16, alt: type })).appendTo(row);
-		$('<td>').css({ 'max-width': '380px', 'word-wrap': 'break-word', 'white-space': 'pre-line' })
-			.text('\u00a0' + value).appendTo(row);
-		$("#sk_message_list").append(row);
+		// A message with the same type and text as one the open dialog already shows is not shown again.
+		var list = $("#sk_message_list");
+		var shown = list.data('shown');
+		if (shown == null)
+		{
+			shown = {};
+			list.data('shown', shown);
+		}
+		var key = type + ',' + value;
+		if (!Object.prototype.hasOwnProperty.call(shown, key))
+		{
+			shown[key] = true;
+			// The message is text, never markup; a line break in it starts a new line.
+			var row = $('<tr>');
+			$('<td>').append($('<img>', { src: 'skylin/images/' + type + '.png', height: 16, width: 16, alt: type })).appendTo(row);
+			$('<td>').css({ 'max-width': '380px', 'word-wrap': 'break-word', 'white-space': 'pre-line' })
+				.text('\u00a0' + value).appendTo(row);
+			list.append(row);
+		}
 	}
 	else if (type == 'openwindow')
 	{
@@ -1055,6 +1049,351 @@ eventHandlers['.DateField']['change'] = function(event)
 	$(this).parent().prop('class','TextField_tip_disabled');
     $.post(ajaxurl, data,response);
 };
+
+eventHandlers['.calendarButton'] = {};
+eventHandlers['.calendarButton']['click'] = function(event)
+{
+	event.preventDefault();
+	var field = document.getElementById(this.id.substr(0, this.id.length - '_calendarbutton'.length) + '_field');
+	if (datePicker != null && datePicker.field === field)
+	{
+		closeDatePicker(true);
+		return;
+	}
+	openDatePicker(field, this);
+};
+
+/*
+ * The calendar of a Date field (Vanilla Calendar Pro), opened by its calendar button only. It lives in a popup on the
+ * body, so a table cell cannot clip it, and is destroyed when it closes. The text field holds the value: the calendar
+ * starts from it, writes the picked date (and time) into it, and on closing sends one change, as typing does. With
+ * sk_time="1" Skylin adds a seconds box and slider next to the calendar's hour and minute controls.
+ */
+var datePicker = null;
+var DATE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function datePad(n)
+{
+	return (n < 10 ? '0' : '') + n;
+}
+
+/* 'dd-MMM-yyyy', with ' HH:mm' or ' HH:mm:ss' after it, as Date.php writes the field; null for anything else. */
+function parseDateValue(text)
+{
+	var m = /^\s*(\d{1,2})-([A-Za-z]{3})-(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/.exec(text || '');
+	if (m == null)
+	{
+		return null;
+	}
+	var month = -1;
+	for (var i = 0; i < 12; i++)
+	{
+		if (DATE_MONTHS[i].toLowerCase() == m[2].toLowerCase())
+		{
+			month = i;
+		}
+	}
+	if (month < 0)
+	{
+		return null;
+	}
+	return {year: +m[3], month: month, day: +m[1], hours: m[4] == null ? 0 : +m[4], minutes: m[5] == null ? 0 : +m[5],
+		seconds: m[6] == null ? 0 : +m[6]};
+}
+
+function formatDateValue(v, precision)
+{
+	var text = datePad(v.day) + '-' + DATE_MONTHS[v.month] + '-' + v.year;
+	if (precision >= 0)
+	{
+		text += ' ' + datePad(v.hours) + ':' + datePad(v.minutes);
+	}
+	if (precision >= 1)
+	{
+		text += ':' + datePad(v.seconds);
+	}
+	return text;
+}
+
+function openDatePicker(field, button)
+{
+	closeDatePicker(true);
+	if (field == null || field.disabled || field.readOnly)
+	{
+		return;
+	}
+	var precision = field.hasAttribute('sk_time') ? parseInt(field.getAttribute('sk_time'), 10) : -1;
+	var value = parseDateValue(field.value);
+	var popup = document.createElement('div');
+	popup.setAttribute('data-skylin-date-picker', '');
+	document.body.appendChild(popup);
+	var picker = {field: field, button: button, popup: popup, precision: precision, original: field.value,
+		value: value || {year: null, month: 0, day: 1, hours: 0, minutes: 0, seconds: 0}};
+	var options = {
+		firstWeekday: 1,
+		selectedTheme: 'light',
+		dateMin: '1900-01-01',
+		enableDateToggle: false,
+		onClickDate: function(self)
+		{
+			var day = self.context.selectedDates[0];
+			if (day == null)
+			{
+				return;
+			}
+			var parts = day.split('-');
+			picker.value.year = +parts[0];
+			picker.value.month = +parts[1] - 1;
+			picker.value.day = +parts[2];
+			writeDatePicker(picker);
+			if (precision < 0)
+			{
+				setTimeout(function() { if (datePicker === picker) closeDatePicker(true); }, 0);
+			}
+		}
+	};
+	if (value != null)
+	{
+		options.selectedDates = [value.year + '-' + datePad(value.month + 1) + '-' + datePad(value.day)];
+		options.selectedMonth = value.month;
+		options.selectedYear = value.year;
+	}
+	if (precision >= 0)
+	{
+		options.selectionTimeMode = 24;
+		options.selectedTime = datePad(picker.value.hours) + ':' + datePad(picker.value.minutes);
+		options.onChangeTime = function(self, event, isError)
+		{
+			if (isError)
+			{
+				return;
+			}
+			picker.value.hours = +self.context.selectedHours;
+			picker.value.minutes = +self.context.selectedMinutes;
+			writeDatePicker(picker);
+		};
+	}
+	picker.calendar = new VanillaCalendarPro.Calendar(popup, options);
+	picker.calendar.init();
+	if (precision >= 0)
+	{
+		decorateDatePickerTime(picker);
+		picker.observer = new MutationObserver(function() { decorateDatePickerTime(picker); });
+		picker.observer.observe(popup, {childList: true, subtree: true});
+	}
+	datePicker = picker;
+	placeDatePicker();
+	document.addEventListener('mousedown', datePickerOutside, true);
+	document.addEventListener('keydown', datePickerKey, true);
+	document.addEventListener('scroll', placeDatePicker, true);
+	window.addEventListener('resize', placeDatePicker);
+}
+
+/* Until a day is picked the field keeps its text; the time picked so far goes in with the day. */
+function writeDatePicker(picker)
+{
+	if (picker.value.year != null)
+	{
+		picker.field.value = formatDateValue(picker.value, picker.precision);
+	}
+}
+
+/* What Skylin adds to the calendar's time part: the seconds (includeTime(1)) and an up and a down arrow on each box. The
+   calendar redraws its time part now and then, so this runs again whenever the popup changes and adds only what is
+   missing. */
+function decorateDatePickerTime(picker)
+{
+	if (picker.precision >= 1)
+	{
+		addDatePickerSeconds(picker);
+	}
+	var boxes = picker.popup.querySelectorAll('[data-vc-time="content"] [data-vc-time-input]');
+	for (var i = 0; i < boxes.length; i++)
+	{
+		var input = boxes[i].querySelector('input');
+		if (input != null && boxes[i].querySelector('[data-skylin-step]') == null)
+		{
+			var unit = boxes[i].getAttribute('data-vc-time-input');
+			boxes[i].insertBefore(datePickerStepButton(picker, unit, 1), input);
+			boxes[i].appendChild(datePickerStepButton(picker, unit, -1));
+		}
+	}
+}
+
+/* Moves the unit's slider one up or down, round from the end to the start, and lets the slider's own handler take it. */
+function datePickerStepButton(picker, unit, step)
+{
+	var button = document.createElement('button');
+	button.type = 'button';
+	button.tabIndex = -1;
+	button.setAttribute('data-skylin-step', String(step));
+	button.setAttribute('aria-label', (step > 0 ? 'Increase ' : 'Decrease ') + unit + 's');
+	button.addEventListener('click', function(event)
+	{
+		event.preventDefault();
+		var range = picker.popup.querySelector('[data-vc-time-range="' + unit + '"] input');
+		if (range == null || range.disabled)
+		{
+			return;
+		}
+		var min = +range.min;
+		var max = +range.max;
+		var next = +range.value + step;
+		range.value = String(next > max ? min : next < min ? max : next);
+		range.dispatchEvent(new Event('input', {bubbles: true}));
+	});
+	return button;
+}
+
+/* The seconds box and slider, made like the calendar's own minute controls. */
+function addDatePickerSeconds(picker)
+{
+	var content = picker.popup.querySelector('[data-vc-time="content"]');
+	var ranges = picker.popup.querySelector('[data-vc-time="ranges"]');
+	var minute = content == null ? null : content.querySelector('[data-vc-time-input="minute"]');
+	if (minute == null || ranges == null)
+	{
+		return;
+	}
+	var oldBox = content.querySelector('[data-vc-time-input="second"]');
+	var oldRange = ranges.querySelector('[data-vc-time-range="second"]');
+	if (oldBox != null && oldRange != null)
+	{
+		return;
+	}
+	if (oldBox != null)
+	{
+		oldBox.parentNode.removeChild(oldBox);
+	}
+	if (oldRange != null)
+	{
+		oldRange.parentNode.removeChild(oldRange);
+	}
+	content.parentNode.setAttribute('data-skylin-seconds', '');
+	var box = document.createElement('div');
+	box.className = minute.className;
+	box.setAttribute('data-vc-time-input', 'second');
+	var input = document.createElement('input');
+	input.type = 'text';
+	input.name = 'second';
+	input.maxLength = 2;
+	input.setAttribute('aria-label', 'Seconds');
+	input.value = datePad(picker.value.seconds);
+	box.appendChild(input);
+	minute.parentNode.insertBefore(box, minute.nextSibling);
+	var minuteRange = ranges.querySelector('[data-vc-time-range="minute"]');
+	var rangeBox = document.createElement('div');
+	rangeBox.className = minuteRange == null ? '' : minuteRange.className;
+	rangeBox.setAttribute('data-vc-time-range', 'second');
+	var range = document.createElement('input');
+	range.type = 'range';
+	range.min = '0';
+	range.max = '59';
+	range.step = '1';
+	range.setAttribute('aria-label', 'Seconds');
+	range.value = String(picker.value.seconds);
+	rangeBox.appendChild(range);
+	ranges.appendChild(rangeBox);
+	range.addEventListener('input', function()
+	{
+		picker.value.seconds = +range.value;
+		input.value = datePad(picker.value.seconds);
+		writeDatePicker(picker);
+	});
+	input.addEventListener('input', function()
+	{
+		input.value = input.value.replace(/\D/g, '');
+		var s = input.value === '' ? NaN : +input.value;
+		if (s >= 0 && s <= 59)
+		{
+			picker.value.seconds = s;
+			range.value = String(s);
+			writeDatePicker(picker);
+		}
+	});
+	input.addEventListener('blur', function() { input.value = datePad(picker.value.seconds); });
+}
+
+/* Under the field, or above it when there is no room below; a picker whose field a refresh replaced closes. */
+function placeDatePicker()
+{
+	var picker = datePicker;
+	if (picker == null)
+	{
+		return;
+	}
+	if (!document.body.contains(picker.field))
+	{
+		closeDatePicker(false);
+		return;
+	}
+	var r = picker.field.getBoundingClientRect();
+	var height = picker.popup.offsetHeight;
+	var width = picker.popup.offsetWidth;
+	var top = r.bottom + 2;
+	if (top + height > window.innerHeight && r.top - height - 2 >= 0)
+	{
+		top = r.top - height - 2;
+	}
+	var left = Math.max(0, Math.min(r.left, window.innerWidth - width));
+	picker.popup.style.top = (top + window.pageYOffset) + 'px';
+	picker.popup.style.left = (left + window.pageXOffset) + 'px';
+}
+
+function datePickerOutside(event)
+{
+	var picker = datePicker;
+	if (picker != null && !picker.popup.contains(event.target) && !picker.button.contains(event.target))
+	{
+		closeDatePicker(true);
+	}
+}
+
+/* Escape puts the value back as it was and closes the calendar without a change. */
+function datePickerKey(event)
+{
+	if (datePicker != null && event.key === 'Escape')
+	{
+		event.preventDefault();
+		event.stopPropagation();
+		var field = datePicker.field;
+		field.value = datePicker.original;
+		closeDatePicker(false);
+		field.focus();
+	}
+}
+
+/* With send, a field the calendar changed sends its change, as typing does. */
+function closeDatePicker(send)
+{
+	var picker = datePicker;
+	if (picker == null)
+	{
+		return;
+	}
+	datePicker = null;
+	document.removeEventListener('mousedown', datePickerOutside, true);
+	document.removeEventListener('keydown', datePickerKey, true);
+	document.removeEventListener('scroll', placeDatePicker, true);
+	window.removeEventListener('resize', placeDatePicker);
+	if (picker.observer != null)
+	{
+		picker.observer.disconnect();
+	}
+	// destroy() puts a copy of the popup, as it was before init(), in its place
+	picker.calendar.destroy();
+	[picker.popup, picker.calendar.context.mainElement].forEach(function(el)
+	{
+		if (el != null && el.parentNode != null)
+		{
+			el.parentNode.removeChild(el);
+		}
+	});
+	if (send && picker.field.value !== picker.original && document.body.contains(picker.field))
+	{
+		picker.field.dispatchEvent(new Event('change', {bubbles: true}));
+	}
+}
 
 eventHandlers['.TextField']['keydown'] = function(e)
 {

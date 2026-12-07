@@ -6,7 +6,7 @@ Unpack `skylin-web` at the document root. That puts `index.php`, `rest.php`, and
 
 - Java sources: `java/src/main/java`
 - Web sources: `php/`
-- CSS: `php/skylin/skylin.css` and `php/skylin/dependencies/pickaday/pikaday.css`
+- CSS: `php/skylin/skylin.css` and `php/skylin/dependencies/vanilla-calendar-pro/styles/index.css`
 
 Files under `php/skylin/dependencies` are third-party libraries and keep their own licenses. The web zip leaves out `php/tests`.
 

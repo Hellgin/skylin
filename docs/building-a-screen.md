@@ -492,7 +492,8 @@ Put business rules in the second call, so a bad but storable value is still on t
 first call only for what the column cannot hold.
 
 `Date` parses `dd-MMM-yyyy` itself; a value it cannot parse is refused with "Invalid Date Format" and never reaches the
-row.
+row. With `includeTime()` it parses the date and `HH:mm` (`HH:mm:ss` with `includeTime(1)`), and refuses with
+"Invalid Date and Time Format".
 
 ### A choice that does not change its column
 
@@ -1125,7 +1126,11 @@ $lines->add(new TextField('productName'));
   (`number-align`), and a null is drawn blank. Ids with leading zeros (codes, account numbers) stay text.
 * **Dates.** Use a date column (`View.date`, a `java.sql.Timestamp`) with `new Date('col')`. JDBC `java.sql.Date`,
   `LocalDateTime` and `LocalDate` columns are mapped to `Timestamp`. The component shows and parses `dd-MMM-yyyy`,
-  and its picker cannot limit or mark days. On MySQL, bind a date as text unless the JVM runs in UTC (see
+  and its calendar cannot limit or mark days. For a date and time, `(new Date('col'))->includeTime()` shows and parses
+  `dd-MMM-yyyy HH:mm`, and `includeTime(1)` `dd-MMM-yyyy HH:mm:ss`; the calendar then picks the time too (hour and
+  minute, and a seconds box and slider with 1), each with a box to type in, arrows above and below it that step it by
+  one, and a slider. The column is the same `Timestamp`; a value typed without a time is
+  midnight. On MySQL, bind a date as text unless the JVM runs in UTC (see
   [configuration.md](configuration.md#datasourcejson)).
 * **Escaping.** `TextField` and `Date` escape their value (`htmlspecialchars`, `ENT_QUOTES | ENT_SUBSTITUTE`, UTF-8)
   wherever they write it, and `Label` and `Button` text, `Group::setText` headings and `Template` string bindings are

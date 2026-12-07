@@ -612,6 +612,102 @@ pointer-events: none;
 	top: 2px;
 }
 
+/* the Date calendar (Vanilla Calendar Pro), above a ModalPanel */
+div[data-skylin-date-picker]
+{
+	position: absolute;
+	z-index: 10001;
+	box-shadow: 0 9px 20px rgba(0,0,0,.15);
+}
+
+/* the seconds Skylin adds after the calendar's minute box (Date::includeTime(1)) */
+[data-skylin-seconds] [data-vc-time-input=minute]
+{
+	position: relative;
+	margin-right: .35rem;
+}
+
+[data-skylin-seconds] [data-vc-time-input=minute]:after
+{
+	position: absolute;
+	right: -.3125rem;
+	top: 50%;
+	margin-top: calc(-50% + 1px);
+	display: block;
+	--tw-content: ":";
+	content: var(--tw-content);
+}
+
+[data-vc-time-input=second]
+{
+	width: 1.75rem;
+}
+
+[data-vc-time-input=second] input
+{
+	position: relative;
+	margin: 0;
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	user-select: text;
+	border-radius: .25rem;
+	border-width: 0;
+	padding: .125rem;
+	text-align: center;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.125rem;
+}
+
+[data-vc-time-input=second] input:focus-visible
+{
+	outline-style: solid;
+	outline-width: 1px;
+}
+
+/* the up and down arrow Skylin adds on each time box of the Date calendar */
+[data-vc-time-input] [data-skylin-step]
+{
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 1rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: .25rem;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	opacity: .55;
+}
+
+[data-vc-time-input] [data-skylin-step]:hover
+{
+	opacity: 1;
+	background-color: var(--vc-time-input-bg-hover, #ffedd5);
+}
+
+[data-vc-time-input] [data-skylin-step]::before
+{
+	content: "";
+	border-left: 5px solid transparent;
+	border-right: 5px solid transparent;
+}
+
+[data-vc-time-input] [data-skylin-step="1"]::before
+{
+	border-bottom: 5px solid currentColor;
+}
+
+[data-vc-time-input] [data-skylin-step="-1"]::before
+{
+	border-top: 5px solid currentColor;
+}
+
  .error{  
 	 display: inline-block;
 	 outline: 3px solid red;

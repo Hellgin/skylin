@@ -2,6 +2,28 @@
 require_once "TextField.php";
 class Date extends TextField
 {
+	// -1: date only; 0: hh:mm; 1: hh:mm:ss
+	private $timePrecision = -1;
+
+	/**
+	 * Shows and takes a time after the date: precision 0 is hh:mm, 1 is hh:mm:ss. The column stays a Timestamp, and
+	 * the calendar button also picks the time. Precision 2 (milliseconds) is reserved and not implemented.
+	 */
+	function includeTime($precision = 0)
+	{
+		$p = is_string($precision) ? trim($precision) : $precision;
+		if ($p === 2 || $p === '2')
+		{
+			throw new Exception('Date::includeTime(2), milliseconds, is not implemented');
+		}
+		if ($p !== 0 && $p !== 1 && $p !== '0' && $p !== '1')
+		{
+			throw new Exception('Date::includeTime takes 0 (hh:mm) or 1 (hh:mm:ss)');
+		}
+		$this->timePrecision = (int) $p;
+		return $this;
+	}
+
 	function render()
 	{
 		$this->autoDetermineTableCol();
@@ -14,9 +36,10 @@ class Date extends TextField
 		{
 			$value = $this->getValue();
 			$type = $this->getType($value);
+			$time = $this->timePrecision < 0 ? '' : ' sk_time="'.$this->timePrecision.'"';
 			return '<div id = "'.$id.'" class="DateContainer">
 					'.$this->getTipMarkup($id, $this->getValidationError()).'
-					<input id = "'.$id.'_field" type="text" class="DateField" sk_type="'.$type.'" name="fname" value = "'.$this->markup($value).'" '.$this->getStyleFull().'>
+					<input id = "'.$id.'_field" type="text" class="DateField" sk_type="'.$type.'"'.$time.' name="fname" value = "'.$this->markup($value).'" '.$this->getStyleFull().'>
 
 					</div>
 							<button id="'.$id.'_calendarbutton" class="calendarButton"><img src="skylin/images/calendar.png"></button>
@@ -37,7 +60,16 @@ class Date extends TextField
 		{
 			return null;
 		}
-		return $_SESSION['UTIL']->dateToString($v,'dd-MMM-yyyy');
+		return $_SESSION['UTIL']->dateToString($v,$this->getFormat());
+	}
+
+	private function getFormat()
+	{
+		if ($this->timePrecision == 1)
+		{
+			return 'dd-MMM-yyyy HH:mm:ss';
+		}
+		return $this->timePrecision == 0 ? 'dd-MMM-yyyy HH:mm' : 'dd-MMM-yyyy';
 	}
 	
 	function valueChange($linkId,$value)
@@ -47,11 +79,18 @@ class Date extends TextField
 			parent::valueChange($linkId,null);
 			return;
 		}
-		$v = $_SESSION['UTIL']->stringToDate($value);
+		if ($this->timePrecision < 0)
+		{
+			$v = $_SESSION['UTIL']->stringToDate($value);
+		}
+		else
+		{
+			$v = $_SESSION['UTIL']->stringToDateTime($value, $this->timePrecision);
+		}
 		if (java_is_null($v))
 		{
 			$this->setRow($linkId);
-			$this->setError("Invalid Date Format",$this->getFullId());
+			$this->setError($this->timePrecision < 0 ? "Invalid Date Format" : "Invalid Date and Time Format",$this->getFullId());
 			return;
 		}
 		parent::valueChange($linkId,$v);

@@ -148,12 +148,11 @@
 		<?php echo $_SESSION['STATIC_HEAD']; ?>
 		<script type="text/javascript" src="skylin/jquery-3.7.1.min.js"></script>
 		<?php echo $webSocketPortOveride; echo $topAppId?>
+		<link rel="stylesheet" href="skylin/dependencies/vanilla-calendar-pro/styles/index.css?v=<?php echo SKYLIN_VERSION; ?>">
 		<link rel="stylesheet" type="text/css" href="skylin/skylin.css?v=<?php echo SKYLIN_VERSION; ?>"/>
 		<?php echo $mainCss; ?>
 		<link rel="shortcut icon" href="<?php echo $iconHref; ?>">
-		<link rel="stylesheet" href="skylin/dependencies/pickaday/pikaday.css">
-	    <script src="skylin/dependencies/pickaday/moment.min.js"></script>
-        <script src="skylin/dependencies/pickaday/pikaday.js"></script>
+        <script src="skylin/dependencies/vanilla-calendar-pro/index.js?v=<?php echo SKYLIN_VERSION; ?>"></script>
         <script type="text/javascript" src="skylin/skylin-precontent.js?v=<?php echo SKYLIN_VERSION; ?>" charset="UTF-8"></script>
         <?php echo $extraJS; ?>
 	</head>
