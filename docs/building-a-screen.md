@@ -1130,7 +1130,8 @@ $lines->add(new TextField('productName'));
   `dd-MMM-yyyy HH:mm`, and `includeTime(1)` `dd-MMM-yyyy HH:mm:ss`; the calendar then picks the time too (hour and
   minute, and a seconds box and slider with 1), each with a box to type in, arrows above and below it that step it by
   one, and a slider. The column is the same `Timestamp`; a value typed without a time is
-  midnight. On MySQL, bind a date as text unless the JVM runs in UTC (see
+  midnight. `setActionE` on a `Date` runs on Enter, after the value is read, as on a `TextField`, and not when the
+  text is not a date. On MySQL, bind a date as text unless the JVM runs in UTC (see
   [configuration.md](configuration.md#datasourcejson)).
 * **Escaping.** `TextField` and `Date` escape their value (`htmlspecialchars`, `ENT_QUOTES | ENT_SUBSTITUTE`, UTF-8)
   wherever they write it, and `Label` and `Button` text, `Group::setText` headings and `Template` string bindings are

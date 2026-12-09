@@ -348,6 +348,11 @@ checked against the code in this repository.
 * Since 1.2.0 the message dialog (`Response::info`, `warn`, `error`, `fatal`, and the errors the backend reports) shows a
   message once while it is open: one with the same type and text as a message it already lists is left out, so an error
   repeated for every row of a table is one line.
+* Since 1.2.1 Enter in a `Date` field sends its value and then runs its `setActionE`, as Enter in a `TextField` does;
+  the field had no Enter handler, so its action never ran. Text that is not a date is refused as before and the
+  action does not run. Enter while the field's calendar is open closes it and sends the field's text. `Date.php`
+  takes the request as `changeDate` with `dateEnter`, because `TextField.php`'s `linkClick` would run the action
+  before the date was read.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

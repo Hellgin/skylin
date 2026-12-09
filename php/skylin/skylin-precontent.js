@@ -1049,6 +1049,32 @@ eventHandlers['.DateField']['change'] = function(event)
 	$(this).parent().prop('class','TextField_tip_disabled');
     $.post(ajaxurl, data,response);
 };
+/* Enter sends the value and runs the action (setActionE), as in a TextField. */
+eventHandlers['.DateField']['keydown'] = function(e)
+{
+	if (e.keyCode != 13)
+	{
+		return;
+	}
+	e.preventDefault();
+	e.stopPropagation();
+	if (datePicker != null && datePicker.field === this)
+	{
+		closeDatePicker(false);
+	}
+	var ajaxurl = 'skylin/Date.php',
+	data = {'changeDate': $(this).parent().parent().attr("id")+","+$(this).val(),
+		'dateEnter': ''};
+	$(this).parent().prop('class','TextField_tip_disabled');
+	$.post(ajaxurl, data,response);
+};
+eventHandlers['.DateField']['keyup'] = function(e)
+{
+	if (e.keyCode == 13)
+	{
+		e.stopPropagation();
+	}
+};
 
 eventHandlers['.calendarButton'] = {};
 eventHandlers['.calendarButton']['click'] = function(event)

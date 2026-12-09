@@ -681,6 +681,15 @@ foreach (array(2, 3, -1, 'x', null) as $bad)
 }
 $html = $date->renderInContext(array('application' => $app, 'row' => $dateRow));
 check('Date::includeTime: a refused precision keeps the one before', strpos($html, '>dd-MMM-yyyy HH:mm:ss</div>') !== false);
+$_SESSION['UTIL'] = new class { function stringToDate($s) { return null; } };
+$refused = new Date('city');
+$refused->setId('refused');
+$refused->setContextParam('application', $app);
+$refused->setContextParam('row', new StubFormRow(null, null));
+$_SESSION['RESPONSE'] = array();
+check('Date::valueChange returns false for text that is not a date, so Enter does not run the action',
+	$refused->valueChange('0', 'not a date') === false
+	&& in_array('setattr,'.$refused->getFullId().'_tip,data-tip,Invalid Date Format', $_SESSION['RESPONSE']));
 $_SESSION['UTIL'] = $savedUtil;
 
 $strings = newTemplate($app, '<p title="<skylin_tip>"><skylin_text></p><script>var n = <skylin_json>;</script>', 'strings');

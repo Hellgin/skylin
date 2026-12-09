@@ -72,12 +72,13 @@ class Date extends TextField
 		return $this->timePrecision == 0 ? 'dd-MMM-yyyy HH:mm' : 'dd-MMM-yyyy';
 	}
 	
+	/** Returns false when the text is not a date (or date and time), which then never reaches the row. */
 	function valueChange($linkId,$value)
 	{
 		if (strlen($value) == 0)
 		{
 			parent::valueChange($linkId,null);
-			return;
+			return true;
 		}
 		if ($this->timePrecision < 0)
 		{
@@ -91,13 +92,14 @@ class Date extends TextField
 		{
 			$this->setRow($linkId);
 			$this->setError($this->timePrecision < 0 ? "Invalid Date Format" : "Invalid Date and Time Format",$this->getFullId());
-			return;
+			return false;
 		}
 		parent::valueChange($linkId,$v);
 		if ($value != $this->getValue())
 		{
 			$this->refresh();
 		}
+		return true;
 	}
 }
 
@@ -109,7 +111,12 @@ if (isset($_POST['changeDate']))
 	$value = $t[1];
 	$com = Application::getApplication($s[1])->getComponent($s[2]);
 	$value = $com->getFilteredInput($value);
-	$com->valueChange($t[0],$value);
+	$read = $com->valueChange($t[0],$value);
+	// Enter: TextField's linkClick would run before this file's change, so the action has its own key
+	if (isset($_POST['dateEnter']) && $read && !$com->isActionOnValueChange())
+	{
+		$com->click($t[0]);
+	}
 	Response::send();
 }
 ?>
