@@ -122,7 +122,8 @@ class SessionIdRenewalTest
 			waitUntil(() -> session.getSessionSockets(1).size() == 1);
 			assertEquals(1, session.getSessionSockets(1).size(), "the page reconnects with its new cookie");
 
-			Client old = connect(server, OLD);
+			Client old = new Client(new URI("ws://127.0.0.1:" + server.getPort() + "/SessionSocket"), OLD);
+			old.connect();
 			waitUntil(() -> !old.received.isEmpty());
 			assertEquals(List.of("FORCE_REFRESH"), old.received, "the old id is unknown");
 			again.closeBlocking();
