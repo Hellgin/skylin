@@ -11,8 +11,10 @@ import com.distantmelody.framework.skylin.util.Util;
 /**
  * Ends the bridge sessions nobody uses any more, and keeps their number bounded.
  * <p>
- * A session is used by every PHP request for it and by every message its pages send over the WebSocket, the replies
- * to the server's ping included ({@link BridgeSession#touch()}). A page that stays open therefore keeps its session.
+ * A session is used by every PHP request for it and by every message its pages send over the WebSocket, except the
+ * {@code CONNECTED} and {@code PING} that the framework sends by itself ({@link BridgeSession#touch()}; those set
+ * {@link BridgeSession#lastPing}). A page left open without use therefore does not keep its session: when the session
+ * ends, the page reconnects, is told to reload, and starts a new one.
  * A session unused for longer than {@code SESSION_TIMEOUT_MINUTES} (default 720, 12 hours) is ended by
  * {@link #sweep()}, which {@link ContinuousLogic} runs every minute: its WebSockets are closed, it leaves
  * {@link BridgeSession#sessions} and its PHP session file is deleted. A session that a request holds is left for the

@@ -12,11 +12,14 @@ import org.junit.jupiter.api.Test;
 
 import com.distantmelody.framework.skylin.bridge.BridgeSession;
 
-/** A closed browser socket must leave the server map and the bridge session; every message marks the session used. */
+/**
+ * A closed browser socket must leave the server map and the bridge session; a page's messages mark the session used,
+ * the framework's CONNECTED and PING only mark a page open.
+ */
 class SocketServerCloseTest
 {
 	@Test
-	void everyMessageMarksTheSessionUsed() throws Exception
+	void pageMessagesMarkTheSessionUsedAndPingsOnlyMarkItOpen() throws Exception
 	{
 		String id = "socketactivitytest0123456789abcdef";
 		BridgeSession session = new BridgeSession(id, null);
@@ -33,13 +36,19 @@ class SocketServerCloseTest
 			}
 			client = new QuietClient(new URI("ws://127.0.0.1:" + server.getPort() + "/SessionSocket"), id);
 			assertTrue(client.connectBlocking(5, java.util.concurrent.TimeUnit.SECONDS));
-			for (String message : new String[] {"CONNECTED,1", "PING,1", "AM,1-2,{}"})
+			for (String message : new String[] {"CONNECTED,1", "PING,1"})
 			{
 				session.lastActivity = 0;
+				session.lastPing = 0;
 				client.send(message);
-				waitUntil(5000, () -> session.lastActivity > 0);
-				assertTrue(session.lastActivity > 0, message);
+				waitUntil(5000, () -> session.lastPing > 0);
+				assertTrue(session.lastPing > 0, message + " marks a page open");
+				assertEquals(0, session.lastActivity, message + " does not mark the session used");
 			}
+			session.lastActivity = 0;
+			client.send("AM,1-2,{}");
+			waitUntil(5000, () -> session.lastActivity > 0);
+			assertTrue(session.lastActivity > 0, "AM");
 			session.lastActivity = 0;
 			client.send(ByteBuffer.wrap(new byte[] {4, 'A', 'M', ',', '1', 9}));
 			waitUntil(5000, () -> session.lastActivity > 0);

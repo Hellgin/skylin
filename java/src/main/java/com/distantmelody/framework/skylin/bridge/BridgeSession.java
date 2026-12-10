@@ -55,8 +55,17 @@ public class BridgeSession
 	private ConcurrentHashMap<Integer,SkylinBlobLink> exposedBlobs = new ConcurrentHashMap<Integer,SkylinBlobLink>();
 	
 	private final AtomicBoolean locked = new AtomicBoolean();
-	/** When a request or a WebSocket message last used the session (see {@link #touch()} and {@link SessionExpiry}). */
+	/**
+	 * When a request or a WebSocket message from a page last used the session (see {@link #touch()} and
+	 * {@link SessionExpiry}). The framework's own {@code CONNECTED} and {@code PING} messages do not count, so a page
+	 * left open does not keep its session; they set {@link #lastPing}.
+	 */
 	public volatile long lastActivity = System.currentTimeMillis();
+	/**
+	 * When a page of the session last connected its WebSocket or answered the server's ping; 0 when none has. It shows
+	 * that a page is open, together with {@link #hasOpenSocket()}, and does not keep the session.
+	 */
+	public volatile long lastPing;
 	
 	public BridgeSession(String id, ServletContext context)
 	{
@@ -741,9 +750,14 @@ public class BridgeSession
 		return locked.get();
 	}
 
-	/** Marks the session as used now: a request for it, or a message from one of its WebSockets. */
+	/** Marks the session as used now: a request for it, or a message from one of its pages other than CONNECTED and PING. */
 	public void touch() {
 		lastActivity = System.currentTimeMillis();
+	}
+
+	/** Records that a page of the session is open now: it connected its WebSocket or answered the server's ping. */
+	public void pinged() {
+		lastPing = System.currentTimeMillis();
 	}
 
 	/** Whether a page of the session has a WebSocket open. */

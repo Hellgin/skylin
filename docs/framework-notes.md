@@ -196,8 +196,9 @@ checked against the code in this repository.
 * **The session id from a cookie is used only when the JVM knows the session** (`session.use_strict_mode`). Any other
   id, and any id that is not 22 to 128 letters, digits and `-`, is replaced with a new one.
 * **A session ends after `SESSION_TIMEOUT_MINUTES` without use** (default 720, 12 hours), checked every minute by the
-  JVM, whatever `session.gc_maxlifetime` says. Requests and WebSocket messages count as use, the ping replies
-  included, so a page left open keeps its session; a closed laptop does not. At `SESSION_MAX` sessions (default 10000)
+  JVM, whatever `session.gc_maxlifetime` says. Requests and WebSocket messages count as use, but not the `CONNECTED`
+  and ping replies the framework sends by itself, so a page left open without use does not keep its session: it
+  reloads into a new one. `BridgeSession.lastPing` and `hasOpenSocket()` tell that a page is open. At `SESSION_MAX` sessions (default 10000)
   the one unused longest without an open page ends; when every session has a page open, a new visitor gets 503.
 * **`restless.php` never creates a session.** A service called without the cookie of a session the JVM holds sees
   `BRIDGE_SESSION` as null.
@@ -353,6 +354,12 @@ checked against the code in this repository.
   action does not run. Enter while the field's calendar is open closes it and sends the field's text. `Date.php`
   takes the request as `changeDate` with `dateEnter`, because `TextField.php`'s `linkClick` would run the action
   before the date was read.
+* Since 1.2.1 the WebSocket's `CONNECTED` and the replies to the server's ping no longer count as use of the session
+  (`BridgeSession.lastActivity`); they set `BridgeSession.lastPing`, new. A page left open without use loses its
+  session after `SESSION_TIMEOUT_MINUTES` and reloads into a new one, where 1.1.4 to 1.2.0 kept it as long as the tab
+  was open. Requests, template messages and binary messages still count. A screen that only receives server push (an
+  AM's `update`, `AM.eval` outside a request) needs a request or a template message to keep its session. Code that
+  read `lastActivity` to tell whether a page is open has to use `hasOpenSocket()` or `lastPing`.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

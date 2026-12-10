@@ -110,6 +110,21 @@ class SessionExpiryTest
 	}
 
 	@Test
+	void pingsDoNotKeepAnOpenPageItsSession() throws Exception
+	{
+		long now = System.currentTimeMillis();
+		BridgeSession session = session("pinged", now - TIMEOUT - 1);
+		openPage(session);
+		session.pinged();
+
+		SessionExpiry.sweep(now, TIMEOUT);
+
+		assertFalse(BridgeSession.sessions.containsKey(id("pinged")));
+		assertFalse(session.hasOpenSocket(), "its pages are closed");
+		assertTrue(session.lastPing >= now, "the ping is still recorded");
+	}
+
+	@Test
 	void sessionThatARequestHoldsIsLeftForTheNextSweep() throws Exception
 	{
 		long now = System.currentTimeMillis();

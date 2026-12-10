@@ -255,12 +255,15 @@ function registered with `register()`, then forwards to the first AM.
 * Java objects (AMs, views, rows) live in JVM memory, in a `BridgeSession` per PHP session id. When the JVM restarts,
   every browser session starts empty, under a new session id: the next page load builds the screens again, and a POST
   answers with a page reload.
-* The JVM ends sessions (`SessionExpiry`), not PHP's gc, which does nothing. Each session has a last-use time that
-  every request (bind, open, the end of the request) and every WebSocket message from its pages sets, the replies to
-  the server's ping every 10 seconds included. Every minute `ContinuousLogic` ends the sessions unused for longer than
-  `SESSION_TIMEOUT_MINUTES` (default 720): it closes their WebSockets, drops them from memory and deletes their file.
-  A session a request holds is left for the next minute; one that a request touched while the sweep waited is kept.
-  The sweep also deletes session files older than a minute that have no session, for example after a restart.
+* The JVM ends sessions (`SessionExpiry`), not PHP's gc, which does nothing. Each session has a last-use time
+  (`lastActivity`) that every request (bind, open, the end of the request) and every WebSocket message from its pages
+  sets, except `CONNECTED` and the replies to the server's ping every 10 seconds, which the framework sends by itself.
+  Those set `lastPing` instead: a page is open, which `hasOpenSocket()` also tells, but nobody used it. Every minute
+  `ContinuousLogic` ends the sessions unused for longer than `SESSION_TIMEOUT_MINUTES` (default 720): it closes their
+  WebSockets, drops them from memory and deletes their file. A page left open reconnects, is told to reload
+  (`FORCE_REFRESH`) and starts a new session. A session a request holds is left for the next minute; one that a
+  request touched while the sweep waited is kept. The sweep also deletes session files older than a minute that have
+  no session, for example after a restart.
 * Only the session bind of `java.php` (command `8`, after strict mode accepted or made the id) creates a session.
   At `SESSION_MAX` (default 10000) it first ends the sessions over the timeout, then the one unused longest with no
   WebSocket open; when every session has one, it replies `f` and `java.php` answers 503. `restless.php` binds the
@@ -294,7 +297,7 @@ function registered with `register()`, then forwards to the first AM.
   `ws://127.0.0.1:1001/SessionSocket`. With `WEB_SOCKET_ALT_PORT:true` the browser connects to `ws://<host>:1001`
   directly.
 * Uses: server push from an AM (`AM.eval` outside a request, `channelMessage`), messages between a template and its
-  AM or row, a ping that keeps the session active, and `FORCE_REFRESH`, which reloads the page. Screens that do not push work
+  AM or row, a ping that shows the page is open (it does not keep the session), and `FORCE_REFRESH`, which reloads the page. Screens that do not push work
   without it.
 * A connection belongs to the session of the `PHPSESSID` cookie its handshake carries, so the browser's messages name
   no session: `CONNECTED,<app id>`, `PING,<app id>`, `AM,<channel>,<message>` (`wsChannelMessage`), and for

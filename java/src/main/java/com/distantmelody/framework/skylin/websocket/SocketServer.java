@@ -160,8 +160,15 @@ public class SocketServer extends WebSocketServer{
     			forceRefresh(websocketSession);
     			return;
     		}
-    		//every message counts as activity, the PING replies included, so an open page keeps its session (SessionExpiry)
-    		bs.touch();
+    		//the framework sends CONNECTED and PING by itself, so a page left open must not keep its session with them (SessionExpiry)
+    		if ("CONNECTED".equals(m[0]) || "PING".equals(m[0]))
+    		{
+    			bs.pinged();
+    		}
+    		else
+    		{
+    			bs.touch();
+    		}
     		
     		if ("AM".equals(m[0]))
     		{
