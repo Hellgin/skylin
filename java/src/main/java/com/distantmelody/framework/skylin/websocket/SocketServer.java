@@ -63,24 +63,42 @@ public class SocketServer extends WebSocketServer{
 	 * Only a browser with a session this JVM holds may stay connected. Any other is told to reload, as before, and
 	 * closed before it can send anything; after a JVM restart that reload gives the page a new session.
 	 * <p>
-	 * The connection keeps the session of its handshake cookie, so the cookie can be HttpOnly and messages do not name
-	 * a session. Nothing else stops another site from opening a connection with the user's cookie, so the cookie must
-	 * not be SameSite=None.
+	 * The connection keeps the session of its handshake cookie, and that cookie's id, so the cookie can be HttpOnly and
+	 * messages do not name a session. Nothing else stops another site from opening a connection with the user's cookie,
+	 * so the cookie must not be SameSite=None.
 	 */
     public void onOpen(WebSocket session, ClientHandshake handshake) {
 		String id = sessionCookie(handshake.getFieldValue("Cookie"));
-		if (id == null || !BridgeSession.sessions.containsKey(id))
+		BridgeSession bs = id == null ? null : BridgeSession.sessions.get(id);
+		if (bs == null)
 		{
 			forceRefresh(session);
 			return;
 		}
-		session.setAttachment(id);
+		session.setAttachment(new Binding(bs, id));
     }
 
-	/** The bridge session of the connection's handshake cookie, or null when there is none or it has ended. */
-	private static BridgeSession sessionOf(WebSocket websocketSession) {
-		String id = websocketSession.getAttachment();
-		return id == null ? null : BridgeSession.sessions.get(id);
+	/** The session a connection opened with, and the id its handshake cookie named. */
+	private record Binding(BridgeSession session, String id) {}
+
+	/**
+	 * The session a message of the connection may use. Null, after telling the page to reload, when the session has
+	 * ended; null, after closing the connection without a word, when the session has a new id since the handshake
+	 * (BridgeSession.renewId): only the old id's holder can have sent it, and the page reconnects with its new cookie.
+	 */
+	private BridgeSession sessionOf(WebSocket websocketSession) {
+		Binding binding = websocketSession.getAttachment();
+		if (binding == null || BridgeSession.sessions.get(binding.session().getId()) != binding.session())
+		{
+			forceRefresh(websocketSession);
+			return null;
+		}
+		if (!binding.id().equals(binding.session().getId()))
+		{
+			websocketSession.close();
+			return null;
+		}
+		return binding.session();
 	}
 
 	/** The PHPSESSID value of a Cookie header, or null. */
@@ -122,7 +140,6 @@ public class SocketServer extends WebSocketServer{
    		BridgeSession bs = sessionOf(websocketSession);
 		if (bs == null)
 		{
-			forceRefresh(websocketSession);
 			return;
 		}
 		bs.touch();
@@ -157,7 +174,6 @@ public class SocketServer extends WebSocketServer{
        		BridgeSession bs = sessionOf(websocketSession);
     		if (bs == null)
     		{
-    			forceRefresh(websocketSession);
     			return;
     		}
     		//the framework sends CONNECTED and PING by itself, so a page left open must not keep its session with them (SessionExpiry)

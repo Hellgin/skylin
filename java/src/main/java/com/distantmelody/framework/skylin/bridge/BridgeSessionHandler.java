@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -143,6 +144,10 @@ public class BridgeSessionHandler
 		if (session != null)
 		{
 			session.releaseLock();
+			if (session.idRenewal)
+			{
+				return reply("renew");
+			}
 		}
 		return reply("true");
 	}
@@ -215,6 +220,31 @@ public class BridgeSessionHandler
 		}
 	}
 
+	/** Gives the session file of an id the name of another id (a renewed session id); true when there was no file to move. */
+	boolean moveSessionFile(String from, String to)
+	{
+		Path source = savepath == null ? null : sessionFile(from);
+		Path target = savepath == null ? null : sessionFile(to);
+		if (source == null || target == null)
+		{
+			return false;
+		}
+		try
+		{
+			Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+			return true;
+		}
+		catch (NoSuchFileException e)
+		{
+			return true;
+		}
+		catch (IOException e)
+		{
+			LOG.warn("Could not move a session file to the session's new id", e);
+			return false;
+		}
+	}
+
 	/** Deletes the session files of sessions the JVM does not hold that were last written before the given time. */
 	void deleteOrphanFiles(long writtenBefore)
 	{
@@ -260,7 +290,8 @@ public class BridgeSessionHandler
 	/**
 	 * Runs one session command. {@code d} is the data of the bridge command {@code b}: {@code <command>[,<data>]}.
 	 * Commands: 1 open ({@code <save path>,<session id>,<session name>}; an empty id when PHP makes a new one), 2 read ({@code <id>}), 3 write
-	 * ({@code <id>,<session data>}: everything after the comma is the data, byte-exact, commas and all), 4 close,
+	 * ({@code <id>,<session data>}: everything after the comma is the data, byte-exact, commas and all), 4 close ({@code true}, or
+	 * {@code renew} when the session asked for a new id, {@link BridgeSession#renewId()}),
 	 * 5 destroy, 6 gc (does nothing, see {@link SessionExpiry}), 7 exists ({@code <id>}: {@code true} when the JVM holds the session or has its file).
 	 */
 	public byte[] process(ByteReader d)

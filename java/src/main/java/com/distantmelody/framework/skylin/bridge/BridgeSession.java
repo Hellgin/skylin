@@ -46,7 +46,9 @@ public class BridgeSession
 	ConcurrentHashMap<Integer,Object> objects = new ConcurrentHashMap<Integer,Object>();
 	int previousObjectId;
 	public ArrayList<AM> activeAMs = new ArrayList<AM>();
-	String id;
+	volatile String id;
+	/** {@link #renewId()} asked for a new id, which the end of a request from the browser gives (SessionExpiry.renewId). */
+	volatile boolean idRenewal;
 	ServletContext context;
 	private HashMap<Long,ArrayList<SessionSocket>> sessionSockets = new HashMap<Long,ArrayList<SessionSocket>>();
 	ConcurrentHashMap<Long,Long> webSocketLastAvailable = new ConcurrentHashMap<Long,Long>();
@@ -755,6 +757,18 @@ public class BridgeSession
 		lastActivity = System.currentTimeMillis();
 	}
 
+	/**
+	 * Gives the session a new id at the end of the current request, at a security point such as a login or a logout
+	 * (against session fixation); not for anything else. The JVM moves the session and its file to a new random id, and
+	 * the response sets the cookie of the new id. The session keeps its objects, but its pages' WebSockets are dropped:
+	 * they were opened with the old id, and each page reconnects with its new cookie. The old id is unknown from then
+	 * on, so a request the browser sends with it before the response arrives starts a new, empty session. A request
+	 * that cannot set a cookie (AM.eval, a page load) leaves the new id to the next component request.
+	 */
+	public void renewId() {
+		idRenewal = true;
+	}
+
 	/** Records that a page of the session is open now: it connected its WebSocket or answered the server's ping. */
 	public void pinged() {
 		lastPing = System.currentTimeMillis();
@@ -776,30 +790,36 @@ public class BridgeSession
 		}
 	}
 	
-	public void destroy()
+	/** Closes the WebSockets of the session's pages, which reconnect by themselves. */
+	void closeSockets()
 	{
 		ArrayList<SessionSocket> open = new ArrayList<SessionSocket>();
+		synchronized (sessionSockets)
+		{
+			for (ArrayList<SessionSocket> s:sessionSockets.values())
+			{
+				open.addAll(s);
+			}
+			sessionSockets.clear();
+		}
+		for (SessionSocket ss:open)
+		{
+			try
+			{
+				ss.websocketSession.close();
+			}
+			catch (Exception e)
+			{
+				LOG.error("Could not close a websocket session", e);
+			}
+		}
+	}
+
+	public void destroy()
+	{
 		try
 		{
-			synchronized (sessionSockets)
-			{
-				for (ArrayList<SessionSocket> s:sessionSockets.values())
-				{
-					open.addAll(s);
-				}
-				sessionSockets.clear();
-			}
-			for (SessionSocket ss:open)
-			{
-				try
-				{
-					ss.websocketSession.close();
-				}
-				catch (Exception e)
-				{
-					LOG.error("Could not close a websocket session", e);
-				}
-			}
+			closeSockets();
 		}
 		catch (Exception e)
 		{

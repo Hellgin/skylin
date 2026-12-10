@@ -174,4 +174,5 @@ ProxyPassReverse /SessionSocket ws://127.0.0.1:1001/SessionSocket
 * `mvn test` in this repository runs the Java bridge tests.
 * `php php/tests/expression.php`, `php php/tests/response-framing.php` and `php php/tests/application-name.php` need
   only PHP with `mbstring`.
+* `php php/tests/session-renew.php` needs `php-cgi` next to `php`.
 * `php php/tests/bridge-roundtrip.php [session-directory]` needs a running JVM.

@@ -95,7 +95,12 @@
 		
 		static function send($includeBackEnd = true)
 		{
-			echo self::getDataToSend($includeBackEnd,true);
+			$data = self::getDataToSend($includeBackEnd,true);
+			if (class_exists('BridgeSessionHandler', false))
+			{
+				BridgeSessionHandler::renewIdIfAsked();
+			}
+			echo $data;
 			//out::println('memory: '.(memory_get_peak_usage()/1024/1024). ' '.count($_SESSION['APPLICATIONS']));
 			if (memory_get_peak_usage()/1024/1024 > 130)
 			{

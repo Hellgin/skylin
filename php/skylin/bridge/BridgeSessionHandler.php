@@ -9,6 +9,8 @@ class BridgeSessionHandler implements SessionHandlerInterface, SessionIdInterfac
 {
     private $savePath;
     private $bridgeConnection;
+    /** The bridge connection whose close the JVM answered with renew (BridgeSession.renewId), until renewIdIfAsked. */
+    private static $idRenewal = null;
 
     function __construct($con)
     {
@@ -74,9 +76,14 @@ class BridgeSessionHandler implements SessionHandlerInterface, SessionIdInterfac
     		return true;
     	}
     	//return ((string)(new BridgeConnection())->jvmCall_internal('b,4,'.session_id())) === 'true';
-    	$ret = ((string)$this->bridgeConnection->jvmCall_internal('b,4,'.session_id())) === 'true';
+    	$ret = (string)$this->bridgeConnection->jvmCall_internal('b,4,'.session_id());
     	//$this->bridgeConnection->jvmCall_internal('6');
-    	return $ret;
+    	if ($ret === 'renew')
+    	{
+    		self::$idRenewal = $this->bridgeConnection;
+    		return true;
+    	}
+    	return $ret === 'true';
     	//return (string)jvmCall('b,4,'.session_id());
     }
 
@@ -111,6 +118,49 @@ class BridgeSessionHandler implements SessionHandlerInterface, SessionIdInterfac
     public function updateTimestamp($id, $data): bool
     {
     	return $this->write($id, $data);
+    }
+
+    /**
+     * Gives the session the new id that BridgeSession.renewId asked for, once the request closed the session and before
+     * the response goes out (Response::send): the JVM moves the session to a new id (bridge command i), and the response
+     * sets the session cookie to it, with the session cookie's settings, in place of a session cookie set earlier in the
+     * request. Not when the headers are already sent or the request does not come from the browser (BackendEval.php
+     * defines SKYLIN_BACKEND_EVAL): the JVM keeps asking until a request can set the cookie. The session is not started
+     * again under the new id: that would unserialize it a second time, and the components it replaces would unset
+     * themselves from the new $_SESSION.
+     */
+    static function renewIdIfAsked()
+    {
+    	$con = self::$idRenewal;
+    	self::$idRenewal = null;
+    	if ($con === null || defined('SKYLIN_BACKEND_EVAL') || headers_sent() || session_status() === PHP_SESSION_ACTIVE
+    		|| !ini_get('session.use_cookies'))
+    	{
+    		return;
+    	}
+    	$id = (string)$con->jvmCall_internal('i');
+    	if (!self::isValidId($id))
+    	{
+    		return;
+    	}
+    	session_id($id);
+    	$name = session_name();
+    	$otherCookies = array();
+    	foreach (headers_list() as $header)
+    	{
+    		if (stripos($header, 'Set-Cookie:') === 0 && strpos(ltrim(substr($header, 11)), $name.'=') !== 0)
+    		{
+    			$otherCookies[] = $header;
+    		}
+    	}
+    	header_remove('Set-Cookie');
+    	foreach ($otherCookies as $header)
+    	{
+    		header($header, false);
+    	}
+    	$p = session_get_cookie_params();
+    	setcookie($name, $id, array('expires' => $p['lifetime'] > 0 ? time() + $p['lifetime'] : 0, 'path' => $p['path'],
+    		'domain' => $p['domain'], 'secure' => $p['secure'], 'httponly' => $p['httponly'], 'samesite' => $p['samesite']));
     }
 }
 ?>

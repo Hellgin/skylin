@@ -395,6 +395,40 @@ abstract class BridgeProtocolTestBase
 	}
 
 	@Test
+	void sessionIdRenewalAtTheEndOfARequest() throws Exception
+	{
+		BridgeSession session = BridgeSession.sessions.get(SESSION);
+		assertEquals("true", text(call(PhpWire.utf8("b,1," + tmp + "," + SESSION + ",PHPSESSID"))));
+		assertEquals("true", text(call(PhpWire.utf8("b,3," + SESSION + ",data"))));
+		assertEquals("true", text(call(PhpWire.utf8("b,4," + SESSION))), "close without renewId");
+		assertEquals("", text(call(PhpWire.utf8("i"))), "no new id without renewId");
+
+		assertEquals("true", text(call(PhpWire.utf8("b,1," + tmp + "," + SESSION + ",PHPSESSID"))));
+		session.renewId();
+		assertEquals("true", text(call(PhpWire.utf8("b,3," + SESSION + ",data"))));
+		assertEquals("renew", text(call(PhpWire.utf8("b,4," + SESSION))), "close tells PHP to ask for the new id");
+		String id = text(call(PhpWire.utf8("i")));
+		try
+		{
+			assertTrue(id.matches("[0-9a-f]{32}"), id);
+			assertTrue(BridgeSession.sessions.get(SESSION) == null && BridgeSession.sessions.get(id) == session);
+			assertEquals("data", Files.readString(tmp.resolve("sess1_" + id)));
+			assertEquals("false", text(call(PhpWire.utf8("b,7," + SESSION))), "strict mode refuses the old id");
+			assertEquals("true", text(call(PhpWire.utf8("b,7," + id))), "and accepts the new one");
+			assertEquals(MIXED, invoke("echo", MIXED), "the request still reaches its objects");
+
+			assertEquals("true", text(call(PhpWire.utf8("b,1," + tmp + "," + id + ",PHPSESSID"))), "the next request");
+			assertEquals("data", text(call(PhpWire.utf8("b,2," + id))));
+			assertEquals("true", text(call(PhpWire.utf8("b,4," + id))));
+			assertEquals("", text(call(PhpWire.utf8("i"))), "the id is renewed once");
+		}
+		finally
+		{
+			BridgeSession.sessions.remove(id);
+		}
+	}
+
+	@Test
 	void restlessBindsOnlyASessionTheJvmHolds() throws Exception
 	{
 		BridgeSession.sessions.get(SESSION).lastActivity = 0;

@@ -401,6 +401,12 @@ public class BridgeConnection implements Runnable{
 			session = SessionExpiry.bindExisting(in.string());
 			return utf8(session == null ? "0" : "1");
 		}
+		else if ("i".equals(command))
+		{
+			//after PHP closed the session of a request from the browser: the new id of the request's session, or nothing (BridgeSession.renewId)
+			String id = session == null ? null : SessionExpiry.renewId(session);
+			return utf8(id == null ? "" : id);
+		}
 		else if ("a".equals(command))
 		{
 			return utf8(session.getBridgeSession());

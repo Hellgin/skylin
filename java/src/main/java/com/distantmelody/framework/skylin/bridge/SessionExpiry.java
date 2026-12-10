@@ -1,5 +1,8 @@
 package com.distantmelody.framework.skylin.bridge;
 
+import java.security.SecureRandom;
+import java.util.HexFormat;
+
 import javax.servlet.ServletContext;
 
 import org.slf4j.Logger;
@@ -34,6 +37,8 @@ public final class SessionExpiry
 	/** How long a session file without a session is kept, for the request that is about to create its session. */
 	static final long ORPHAN_FILE_GRACE_MILLIS = 60_000;
 	private static final long WARNING_INTERVAL_MILLIS = 60_000;
+
+	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private static long lastFullWarning;
 
@@ -130,6 +135,58 @@ public final class SessionExpiry
 		{
 			session.releaseLock();
 		}
+	}
+
+	/**
+	 * Moves the session to a new id when {@link BridgeSession#renewId()} asked for one (bridge command i, which PHP sends
+	 * once the request closed the session): under the session's lock a new random id, 32 hex digits as PHP's
+	 * BridgeSessionHandler makes them, takes the old id's place in {@link BridgeSession#sessions} and in the session
+	 * file's name. The session keeps its objects; its WebSockets, opened with the old id, are closed, and a connection
+	 * opened with the old id that was not registered yet is closed at its next message (SocketServer). The old id is
+	 * unknown from then on. Null when no new id was asked for, the session has ended, or its file could not be moved.
+	 */
+	static String renewId(BridgeSession session)
+	{
+		session.getLock();
+		try
+		{
+			String old = session.getId();
+			if (!session.idRenewal || BridgeSession.sessions.get(old) != session)
+			{
+				return null;
+			}
+			String id;
+			//the monitor of create, so no new session takes the id; create only tries session locks, so this cannot deadlock
+			synchronized (SessionExpiry.class)
+			{
+				do
+				{
+					id = newId();
+				}
+				while (BridgeSession.sessions.containsKey(id));
+				if (!Server.bridgeSessionHandler.moveSessionFile(old, id))
+				{
+					return null;
+				}
+				BridgeSession.sessions.put(id, session);
+				session.id = id;
+				BridgeSession.sessions.remove(old, session);
+				session.idRenewal = false;
+			}
+			session.closeSockets();
+			return id;
+		}
+		finally
+		{
+			session.releaseLock();
+		}
+	}
+
+	private static String newId()
+	{
+		byte[] bytes = new byte[16];
+		RANDOM.nextBytes(bytes);
+		return HexFormat.of().formatHex(bytes);
 	}
 
 	/** The session the JVM holds for the id, marked as used; null when there is none. Never creates one. */

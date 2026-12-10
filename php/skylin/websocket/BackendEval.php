@@ -10,6 +10,7 @@
 		exit(0);
 	}
 	session_id($input[1]);
+	define('SKYLIN_BACKEND_EVAL', true);   // the response goes to the JVM, so it cannot carry a renewed session cookie
 	require $_SERVER['DOCUMENT_ROOT']."/skylin/InitRequest.php";
 	$ret = Application::getApplication($input[2])->backendEval($input[3]);
 	$ret = _objectToString($ret);

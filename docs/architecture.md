@@ -268,6 +268,28 @@ function registered with `register()`, then forwards to the first AM.
   At `SESSION_MAX` (default 10000) it first ends the sessions over the timeout, then the one unused longest with no
   WebSocket open; when every session has one, it replies `f` and `java.php` answers 503. `restless.php` binds the
   cookie's session only when the JVM holds it (command `h`) and never creates one.
+* `BridgeSession.renewId()` gives a session a new id at the end of the request, for example after a login (session
+  fixation). PHP's `session_regenerate_id` cannot: with `true` it destroys the session under the request, which also
+  waits forever for the lock the request holds, and with `false` it moves the data to an id the JVM does not know.
+  Instead, when PHP closes the session (`session_write_close` in `Response::send`), the JVM answers close with `renew`
+  in place of `true`. Before the response goes out, `BridgeSessionHandler::renewIdIfAsked()` sends command `i`: the JVM
+  takes the session's lock, moves the session in `BridgeSession.sessions` and its `sess1_` file to a new id of 32 hex
+  digits, and answers it. PHP then takes the id with `session_id()` and sets the session cookie with `setcookie()`,
+  with the settings of `session_get_cookie_params()`, in place of a session cookie set earlier in the request. It does
+  not start the session again under the new id: that would unserialize it a second time, and every component it
+  replaced would unset itself from the new `$_SESSION['COMPONANTS']` (`Component::__destruct`), which PHP would write.
+* After a renewal the session keeps its objects, and the old id is unknown: there is no grace period. A request the
+  browser sends with the old id before the response arrives starts a new, empty session, and that response's cookie
+  replaces the new one; an application must not send requests while a renewal is under way. A request that cannot set
+  a cookie leaves the renewal for the next component request: `BackendEval.php` (`AM.eval`, which defines
+  `SKYLIN_BACKEND_EVAL`), a page load, which closes the session after its output, and pure WebSocket messages.
+* A renewal drops the session's WebSockets. Every connection opened with the old id could belong to whoever knew that
+  id (a fixed session), so the renewal closes the registered ones, and `SocketServer` closes any other connection whose
+  handshake id is no longer its session's id at its next message, before the message is used. Neither is told to
+  reload: the page's script reconnects a second later with the browser's cookie, by then normally the new one. Server
+  pushes in that second are lost. A page that reconnects before the response with the new cookie arrived names an id
+  the JVM does not know and is told to reload (`FORCE_REFRESH`), as after an expired session; it then loads with the
+  new cookie. Renewing an id is therefore for security points such as a login or a logout, not for anything else.
 
 ## Requests from other origins
 
@@ -299,8 +321,10 @@ function registered with `register()`, then forwards to the first AM.
 * Uses: server push from an AM (`AM.eval` outside a request, `channelMessage`), messages between a template and its
   AM or row, a ping that shows the page is open (it does not keep the session), and `FORCE_REFRESH`, which reloads the page. Screens that do not push work
   without it.
-* A connection belongs to the session of the `PHPSESSID` cookie its handshake carries, so the browser's messages name
-  no session: `CONNECTED,<app id>`, `PING,<app id>`, `AM,<channel>,<message>` (`wsChannelMessage`), and for
+* A connection belongs to the session of the `PHPSESSID` cookie its handshake carries, and keeps that session and the
+  cookie's id. A message is used only while the session is live and still has that id: an ended session's page is told
+  to reload, and a connection opened with an id the session no longer has (`BridgeSession.renewId`) is closed without a
+  word. The browser's messages name no session: `CONNECTED,<app id>`, `PING,<app id>`, `AM,<channel>,<message>` (`wsChannelMessage`), and for
   `wsChannelBinaryMessage` one byte with the header's length, the header `AM,<channel>`, then the bytes. The AM sends
   `custom,<channel>,<message>`, or binary with the header `<channel>`.
 * `<channel>` is a template's channel (`TemplateChannel`, the template's `<skylin_channel>` binding):
@@ -374,4 +398,6 @@ function registered with `register()`, then forwards to the first AM.
   write, frames over 1 MB, binary session data, over TCP and over a Unix socket.
 * `php/tests/expression.php`, `php/tests/response-framing.php` and `php/tests/application-name.php` need only PHP (with
   `mbstring` and `tokenizer`): `php php/tests/expression.php`.
+* `php/tests/session-renew.php` checks the session id renewal and the cookie it sets with a stub for the JVM. It runs
+  itself again with the `php-cgi` next to `php`, because the CLI keeps no response headers.
 * `php/tests/bridge-roundtrip.php` needs a running JVM and goes through the real PHP bridge code.

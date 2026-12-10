@@ -200,6 +200,15 @@ checked against the code in this repository.
   and ping replies the framework sends by itself, so a page left open without use does not keep its session: it
   reloads into a new one. `BridgeSession.lastPing` and `hasOpenSocket()` tell that a page is open. At `SESSION_MAX` sessions (default 10000)
   the one unused longest without an open page ends; when every session has a page open, a new visitor gets 503.
+* **A new session id at login: `session.renewId()`.** Call it on the AM's `session` once a login succeeds (and at
+  logout, if the application keeps the session), and at no other time: it is for security points, not for general
+  application behaviour. The id changes when the request ends: the session keeps its screens, the response sets the
+  cookie of the new id, and the old id is unknown at once. The session's WebSockets are dropped and the pages reconnect
+  a second later with the new cookie, so server pushes in that second are lost. There is no grace period, so the page
+  must not send another request while the login request runs; one that does starts an empty session. Do not use PHP's own calls for it in a request: `session_destroy` and `session_regenerate_id(true)` wait
+  forever for the lock the request holds, and `session_regenerate_id(false)` moves the data to an id the JVM does not
+  know. A request that cannot set a cookie (`AM.eval`,
+  a page load) leaves the new id to the next component request.
 * **`restless.php` never creates a session.** A service called without the cookie of a session the JVM holds sees
   `BRIDGE_SESSION` as null.
 * **Download links** (`SkylinBlob.getUrl`) are single-use and expire after 10 seconds.
@@ -360,6 +369,12 @@ checked against the code in this repository.
   was open. Requests, template messages and binary messages still count. A screen that only receives server push (an
   AM's `update`, `AM.eval` outside a request) needs a request or a template message to keep its session. Code that
   read `lastActivity` to tell whether a page is open has to use `hasOpenSocket()` or `lastPing`.
+* Since 1.2.1 `BridgeSession.renewId()`, new, gives the session a new id at the end of the request, keeping its
+  objects and dropping its WebSockets (see "A new session id at login" above). For it, the session handler's close
+  (`b,4`) answers `renew` when a new id was asked for, bridge command `i`, new, moves the session and its file to the
+  new id, `Response::send` sets the new cookie before it sends the response, and `BackendEval.php` defines
+  `SKYLIN_BACKEND_EVAL`. A WebSocket connection now holds its session and its handshake's id, and is closed without a
+  reload at a message once the session has another id.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
