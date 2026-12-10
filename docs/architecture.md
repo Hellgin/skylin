@@ -249,7 +249,8 @@ function registered with `register()`, then forwards to the first AM.
 * Strict mode: PHP asks `validateId` about the cookie's id, which is true only for a valid id whose session the JVM
   holds or has a file of (command `b,7,<id>`). Any other id is replaced with a new one from `create_sid`: 32 hex digits
   (128 random bits), whatever `session.sid_length` says. PHP opens the session before it checks the id, so open sends
-  an empty id when the cookie's id is not valid; the JVM still learns the save path from it.
+  an empty id when the cookie's id is not valid; the JVM still learns the save path from it. A component request with
+  an id renewed less than 30 seconds ago never gets that far: `java.php` refuses it first (see the renewal below).
 * One request per session runs at a time: open waits for a per-session lock that close releases. Two requests of the
   same session that arrive together run one after the other, in no guaranteed order.
 * Java objects (AMs, views, rows) live in JVM memory, in a `BridgeSession` per PHP session id. When the JVM restarts,
@@ -278,18 +279,25 @@ function registered with `register()`, then forwards to the first AM.
   with the settings of `session_get_cookie_params()`, in place of a session cookie set earlier in the request. It does
   not start the session again under the new id: that would unserialize it a second time, and every component it
   replaced would unset itself from the new `$_SESSION['COMPONANTS']` (`Component::__destruct`), which PHP would write.
-* After a renewal the session keeps its objects, and the old id is unknown: there is no grace period. A request the
-  browser sends with the old id before the response arrives starts a new, empty session, and that response's cookie
-  replaces the new one; an application must not send requests while a renewal is under way. A request that cannot set
-  a cookie leaves the renewal for the next component request: `BackendEval.php` (`AM.eval`, which defines
-  `SKYLIN_BACKEND_EVAL`), a page load, which closes the session after its output, and pure WebSocket messages.
+* After a renewal the session keeps its objects, and the old id is unknown: it reaches nothing. For 30 seconds
+  (`SessionExpiry.RENEWED_ID_MILLIS`) the JVM still knows that it was renewed (`SessionExpiry.isRenewedId`), for the
+  requests the browser sent with it before the response with the new cookie arrived. `java.php` asks about the
+  cookie's id before `session_start()` (command `b,8,<id>`): a component request (POST) with a renewed id gets an
+  empty response (`0-`) and exits, with no session and no cookie, so it does nothing and the new cookie on its way to
+  the browser is not replaced by one of a new, empty session. The click is lost; the user clicks again. A page load
+  with a renewed id still starts a new session. The JVM forgets renewed ids after the 30 seconds (`SessionExpiry.sweep`).
+  A request that cannot set a cookie leaves the renewal for the next component request: `BackendEval.php` (`AM.eval`,
+  which defines `SKYLIN_BACKEND_EVAL`), a page load, which closes the session after its output, and pure WebSocket
+  messages.
 * A renewal drops the session's WebSockets. Every connection opened with the old id could belong to whoever knew that
   id (a fixed session), so the renewal closes the registered ones, and `SocketServer` closes any other connection whose
   handshake id is no longer its session's id at its next message, before the message is used. Neither is told to
   reload: the page's script reconnects a second later with the browser's cookie, by then normally the new one. Server
-  pushes in that second are lost. A page that reconnects before the response with the new cookie arrived names an id
-  the JVM does not know and is told to reload (`FORCE_REFRESH`), as after an expired session; it then loads with the
-  new cookie. Renewing an id is therefore for security points such as a login or a logout, not for anything else.
+  pushes in that second are lost. A page that reconnects before the response with the new cookie arrived names a
+  renewed id, and is closed without a word again; it tries every second until the cookie arrives. Only when the id is
+  no longer known as renewed (the browser never got the new cookie) is it told to reload (`FORCE_REFRESH`), as after
+  an expired session, and the reload starts a new session. Renewing an id is therefore for security points such as a
+  login or a logout, not for anything else.
 
 ## Requests from other origins
 
@@ -324,7 +332,7 @@ function registered with `register()`, then forwards to the first AM.
 * A connection belongs to the session of the `PHPSESSID` cookie its handshake carries, and keeps that session and the
   cookie's id. A message is used only while the session is live and still has that id: an ended session's page is told
   to reload, and a connection opened with an id the session no longer has (`BridgeSession.renewId`) is closed without a
-  word. The browser's messages name no session: `CONNECTED,<app id>`, `PING,<app id>`, `AM,<channel>,<message>` (`wsChannelMessage`), and for
+  word. A handshake with an id renewed less than 30 seconds ago is closed without a word too. The browser's messages name no session: `CONNECTED,<app id>`, `PING,<app id>`, `AM,<channel>,<message>` (`wsChannelMessage`), and for
   `wsChannelBinaryMessage` one byte with the header's length, the header `AM,<channel>`, then the bytes. The AM sends
   `custom,<channel>,<message>`, or binary with the header `<channel>`.
 * `<channel>` is a template's channel (`TemplateChannel`, the template's `<skylin_channel>` binding):

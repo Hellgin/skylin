@@ -2,6 +2,7 @@ package com.distantmelody.framework.skylin.bridge;
 
 import java.security.SecureRandom;
 import java.util.HexFormat;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.servlet.ServletContext;
 
@@ -21,7 +22,8 @@ import com.distantmelody.framework.skylin.util.Util;
  * A session unused for longer than {@code SESSION_TIMEOUT_MINUTES} (default 720, 12 hours) is ended by
  * {@link #sweep()}, which {@link ContinuousLogic} runs every minute: its WebSockets are closed, it leaves
  * {@link BridgeSession#sessions} and its PHP session file is deleted. A session that a request holds is left for the
- * next sweep. Session files without a session (left by a restart) are deleted too.
+ * next sweep. Session files without a session (left by a restart) are deleted too, and so are the renewed ids
+ * ({@link #renewId}) older than {@link #RENEWED_ID_MILLIS}.
  * <p>
  * Sessions are only created by {@link #create}, for an id PHP made or accepted, and never for a cookie
  * {@code restless.php} receives ({@link #bindExisting}). At {@code SESSION_MAX} sessions (default 10000) the unused
@@ -36,9 +38,17 @@ public final class SessionExpiry
 	public static final int DEFAULT_MAX_SESSIONS = 10000;
 	/** How long a session file without a session is kept, for the request that is about to create its session. */
 	static final long ORPHAN_FILE_GRACE_MILLIS = 60_000;
+	/**
+	 * How long the id a session gave up ({@link #renewId}) is known as renewed: long enough for the requests and the
+	 * WebSocket reconnects the browser sent before the response with the new cookie arrived.
+	 */
+	public static final long RENEWED_ID_MILLIS = 30_000;
 	private static final long WARNING_INTERVAL_MILLIS = 60_000;
 
 	private static final SecureRandom RANDOM = new SecureRandom();
+
+	/** The ids sessions gave up ({@link #renewId}), with the time they did; {@link #sweep()} drops the ones over RENEWED_ID_MILLIS. */
+	static final ConcurrentHashMap<String, Long> renewedIds = new ConcurrentHashMap<String, Long>();
 
 	private static long lastFullWarning;
 
@@ -89,6 +99,7 @@ public final class SessionExpiry
 
 	static void sweep(long now, long timeout)
 	{
+		renewedIds.values().removeIf(at -> now - at.longValue() >= RENEWED_ID_MILLIS);
 		int ended = endIdle(now, timeout);
 		if (ended > 0)
 		{
@@ -143,7 +154,8 @@ public final class SessionExpiry
 	 * BridgeSessionHandler makes them, takes the old id's place in {@link BridgeSession#sessions} and in the session
 	 * file's name. The session keeps its objects; its WebSockets, opened with the old id, are closed, and a connection
 	 * opened with the old id that was not registered yet is closed at its next message (SocketServer). The old id is
-	 * unknown from then on. Null when no new id was asked for, the session has ended, or its file could not be moved.
+	 * unknown from then on, and for RENEWED_ID_MILLIS {@link #isRenewedId} says it was renewed. Null when no new id was
+	 * asked for, the session has ended, or its file could not be moved.
 	 */
 	static String renewId(BridgeSession session)
 	{
@@ -170,6 +182,8 @@ public final class SessionExpiry
 				}
 				BridgeSession.sessions.put(id, session);
 				session.id = id;
+				//known as renewed before it leaves sessions, so a request or a handshake always finds it one or the other
+				renewedIds.put(old, Long.valueOf(System.currentTimeMillis()));
 				BridgeSession.sessions.remove(old, session);
 				session.idRenewal = false;
 			}
@@ -180,6 +194,22 @@ public final class SessionExpiry
 		{
 			session.releaseLock();
 		}
+	}
+
+	/**
+	 * True when a session gave the id up for a new one ({@link #renewId}) less than RENEWED_ID_MILLIS ago. Such an id
+	 * reaches nothing: it only tells that the browser sent it before the response with the new cookie arrived, so it
+	 * is refused without a new session (bridge command {@code b,8}) and without a reload (SocketServer).
+	 */
+	public static boolean isRenewedId(String id)
+	{
+		return isRenewedId(id, System.currentTimeMillis());
+	}
+
+	static boolean isRenewedId(String id, long now)
+	{
+		Long at = id == null ? null : renewedIds.get(id);
+		return at != null && now - at.longValue() < RENEWED_ID_MILLIS;
 	}
 
 	private static String newId()

@@ -197,6 +197,11 @@ public class BridgeSessionHandler
 		return reply(BridgeSession.sessions.containsKey(id) || Files.exists(file) ? "true" : "false");
 	}
 
+	/** Whether a session gave the id up for a new one within SessionExpiry.RENEWED_ID_MILLIS (asked before session_start). */
+	private byte[] renewed(String id) {
+		return reply(BridgeSession.isValidId(id) && SessionExpiry.isRenewedId(id) ? "true" : "false");
+	}
+
 	/** PHP's gc: nothing to do, the JVM ends sessions by their own activity (SessionExpiry), whatever gc_maxlifetime says. */
 	private byte[] gc() {
 		return reply("true");
@@ -292,7 +297,9 @@ public class BridgeSessionHandler
 	 * Commands: 1 open ({@code <save path>,<session id>,<session name>}; an empty id when PHP makes a new one), 2 read ({@code <id>}), 3 write
 	 * ({@code <id>,<session data>}: everything after the comma is the data, byte-exact, commas and all), 4 close ({@code true}, or
 	 * {@code renew} when the session asked for a new id, {@link BridgeSession#renewId()}),
-	 * 5 destroy, 6 gc (does nothing, see {@link SessionExpiry}), 7 exists ({@code <id>}: {@code true} when the JVM holds the session or has its file).
+	 * 5 destroy, 6 gc (does nothing, see {@link SessionExpiry}), 7 exists ({@code <id>}: {@code true} when the JVM holds the session or has its file),
+	 * 8 renewed ({@code <id>}: {@code true} when a session gave the id up for a new one less than
+	 * {@link SessionExpiry#RENEWED_ID_MILLIS} ago, {@link SessionExpiry#isRenewedId}).
 	 */
 	public byte[] process(ByteReader d)
 	{
@@ -329,6 +336,10 @@ public class BridgeSessionHandler
 		else if ("7".equals(command))
 		{
 			return exists(d.string());
+		}
+		else if ("8".equals(command))
+		{
+			return renewed(d.string());
 		}
 		return reply("");
 	}

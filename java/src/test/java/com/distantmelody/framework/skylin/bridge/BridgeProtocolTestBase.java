@@ -402,6 +402,7 @@ abstract class BridgeProtocolTestBase
 		assertEquals("true", text(call(PhpWire.utf8("b,3," + SESSION + ",data"))));
 		assertEquals("true", text(call(PhpWire.utf8("b,4," + SESSION))), "close without renewId");
 		assertEquals("", text(call(PhpWire.utf8("i"))), "no new id without renewId");
+		assertEquals("false", text(call(PhpWire.utf8("b,8," + SESSION))), "a live id is not renewed");
 
 		assertEquals("true", text(call(PhpWire.utf8("b,1," + tmp + "," + SESSION + ",PHPSESSID"))));
 		session.renewId();
@@ -415,6 +416,8 @@ abstract class BridgeProtocolTestBase
 			assertEquals("data", Files.readString(tmp.resolve("sess1_" + id)));
 			assertEquals("false", text(call(PhpWire.utf8("b,7," + SESSION))), "strict mode refuses the old id");
 			assertEquals("true", text(call(PhpWire.utf8("b,7," + id))), "and accepts the new one");
+			assertEquals("true", text(call(PhpWire.utf8("b,8," + SESSION))), "PHP learns that the old id was renewed");
+			assertEquals("false", text(call(PhpWire.utf8("b,8," + id))), "and that the new one was not");
 			assertEquals(MIXED, invoke("echo", MIXED), "the request still reaches its objects");
 
 			assertEquals("true", text(call(PhpWire.utf8("b,1," + tmp + "," + id + ",PHPSESSID"))), "the next request");
@@ -425,6 +428,7 @@ abstract class BridgeProtocolTestBase
 		finally
 		{
 			BridgeSession.sessions.remove(id);
+			SessionExpiry.renewedIds.remove(SESSION);
 		}
 	}
 

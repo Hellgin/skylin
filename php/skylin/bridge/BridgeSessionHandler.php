@@ -121,6 +121,22 @@ class BridgeSessionHandler implements SessionHandlerInterface, SessionIdInterfac
     }
 
     /**
+     * True when the request's session cookie names an id that its session gave up for a new one less than 30 seconds
+     * ago (BridgeSession.renewId, bridge command b,8): the browser sent the request before the response with the new
+     * cookie arrived. Ask it before session_start(), which would give such an id a new, empty session and a cookie
+     * that replaces the new id's on its way to the browser.
+     */
+    static function isRenewedCookie($con)
+    {
+    	if (!ini_get('session.use_cookies'))
+    	{
+    		return false;
+    	}
+    	$id = $_COOKIE[session_name()] ?? null;
+    	return self::isValidId($id) && ((string)$con->jvmCall_internal('b,8,'.$id)) === 'true';
+    }
+
+    /**
      * Gives the session the new id that BridgeSession.renewId asked for, once the request closed the session and before
      * the response goes out (Response::send): the JVM moves the session to a new id (bridge command i), and the response
      * sets the session cookie to it, with the session cookie's settings, in place of a session cookie set earlier in the

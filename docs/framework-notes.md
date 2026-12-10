@@ -204,8 +204,10 @@ checked against the code in this repository.
   logout, if the application keeps the session), and at no other time: it is for security points, not for general
   application behaviour. The id changes when the request ends: the session keeps its screens, the response sets the
   cookie of the new id, and the old id is unknown at once. The session's WebSockets are dropped and the pages reconnect
-  a second later with the new cookie, so server pushes in that second are lost. There is no grace period, so the page
-  must not send another request while the login request runs; one that does starts an empty session. Do not use PHP's own calls for it in a request: `session_destroy` and `session_regenerate_id(true)` wait
+  a second later with the new cookie, so server pushes in that second are lost. A component request the page sent
+  with the old id before the new cookie arrived does nothing (the click is lost, no new session and no cookie), and a
+  reconnect with it retries quietly; both for 30 seconds, after which a page that never got the new cookie reloads into
+  a new session. Do not use PHP's own calls for it in a request: `session_destroy` and `session_regenerate_id(true)` wait
   forever for the lock the request holds, and `session_regenerate_id(false)` moves the data to an id the JVM does not
   know. A request that cannot set a cookie (`AM.eval`,
   a page load) leaves the new id to the next component request.
@@ -375,6 +377,14 @@ checked against the code in this repository.
   new id, `Response::send` sets the new cookie before it sends the response, and `BackendEval.php` defines
   `SKYLIN_BACKEND_EVAL`. A WebSocket connection now holds its session and its handshake's id, and is closed without a
   reload at a message once the session has another id.
+* Since 1.2.2 the JVM knows an id given up by `BridgeSession.renewId()` as renewed for 30 seconds
+  (`SessionExpiry.isRenewedId`, `RENEWED_ID_MILLIS`), so the requests the browser sent with it before the new cookie
+  arrived no longer undo the renewal. `java.php` asks before `session_start()` (`BridgeSessionHandler::isRenewedCookie`,
+  session command `b,8`, new): a component request (POST) with a renewed id gets an empty response (`0-`) and runs
+  nothing, where 1.2.1 started a new, empty session whose cookie could replace the new id's. A WebSocket handshake with
+  a renewed id is closed without a word, where 1.2.1 told the page to reload, so the page retries every second until
+  the cookie arrives; once the id is forgotten, a page that never got the cookie is told to reload as before. A page
+  load with a renewed id still starts a new session.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

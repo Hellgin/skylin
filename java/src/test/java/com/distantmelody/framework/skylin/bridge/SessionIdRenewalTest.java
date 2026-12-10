@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -28,7 +29,8 @@ import com.distantmelody.framework.skylin.websocket.SocketServer;
 
 /**
  * BridgeSession.renewId: the session and its file move to a new id, the old id is unknown, and every WebSocket opened
- * with the old id is dropped without a reload.
+ * with the old id is dropped without a reload. For 30 seconds the old id is known as renewed: PHP refuses a request
+ * with it without a new session, and a reconnect with it is closed without a reload.
  */
 class SessionIdRenewalTest
 {
@@ -44,6 +46,7 @@ class SessionIdRenewalTest
 	{
 		others.putAll(BridgeSession.sessions);
 		BridgeSession.sessions.clear();
+		SessionExpiry.renewedIds.clear();
 		handler = Server.bridgeSessionHandler;
 		Server.bridgeSessionHandler = new BridgeSessionHandler();
 		Server.bridgeSessionHandler.savepath = tmp.toString();
@@ -52,6 +55,7 @@ class SessionIdRenewalTest
 	@AfterEach
 	void restore()
 	{
+		SessionExpiry.renewedIds.clear();
 		BridgeSession.sessions.clear();
 		BridgeSession.sessions.putAll(others);
 		Server.bridgeSessionHandler = handler;
@@ -82,6 +86,49 @@ class SessionIdRenewalTest
 		assertFalse(session.isLocked(), "the lock is released");
 		assertNull(SessionExpiry.renewId(session), "once: a new id was asked for one request");
 		assertEquals(id, session.getId());
+		assertTrue(SessionExpiry.isRenewedId(OLD), "the old id is known as renewed");
+		assertFalse(SessionExpiry.isRenewedId(id), "the new one is not");
+	}
+
+	@Test
+	void theOldIdIsKnownAsRenewedFor30Seconds() throws Exception
+	{
+		BridgeSession session = session();
+		session.renewId();
+		SessionExpiry.renewId(session);
+		long at = SessionExpiry.renewedIds.get(OLD).longValue();
+
+		assertTrue(SessionExpiry.isRenewedId(OLD, at + 29_999));
+		assertFalse(SessionExpiry.isRenewedId(OLD, at + 30_000));
+		assertFalse(SessionExpiry.isRenewedId("never-renewed-0123456789abcdef", at));
+		assertFalse(SessionExpiry.isRenewedId(null, at));
+
+		SessionExpiry.sweep(at + 29_999, 3_600_000);
+		assertTrue(SessionExpiry.renewedIds.containsKey(OLD), "the sweep keeps it within the 30 seconds");
+		SessionExpiry.sweep(at + 30_000, 3_600_000);
+		assertFalse(SessionExpiry.renewedIds.containsKey(OLD), "and drops it after them");
+		assertSame(session, BridgeSession.sessions.get(session.getId()), "the session itself stays");
+	}
+
+	@Test
+	void theSessionHandlerTellsPhpThatAnIdWasRenewed() throws Exception
+	{
+		BridgeSession session = session();
+		assertEquals("false", renewed(OLD), "a live id");
+		session.renewId();
+		String id = SessionExpiry.renewId(session);
+
+		assertEquals("true", renewed(OLD));
+		assertEquals("false", renewed(id), "the new id");
+		assertEquals("false", renewed("../../renewtest-0123456789abcdef"), "an id that is not valid");
+		SessionExpiry.renewedIds.put(OLD, Long.valueOf(System.currentTimeMillis() - SessionExpiry.RENEWED_ID_MILLIS));
+		assertEquals("false", renewed(OLD), "after 30 seconds");
+	}
+
+	private static String renewed(String id)
+	{
+		byte[] data = ("8," + id).getBytes(StandardCharsets.UTF_8);
+		return new String(Server.bridgeSessionHandler.process(new ByteReader(data)), StandardCharsets.UTF_8);
 	}
 
 	@Test
@@ -122,10 +169,17 @@ class SessionIdRenewalTest
 			waitUntil(() -> session.getSessionSockets(1).size() == 1);
 			assertEquals(1, session.getSessionSockets(1).size(), "the page reconnects with its new cookie");
 
+			Client early = new Client(new URI("ws://127.0.0.1:" + server.getPort() + "/SessionSocket"), OLD);
+			early.connect();
+			waitUntil(early::isClosed);
+			assertTrue(early.isClosed(), "a reconnect before the new cookie arrived is closed");
+			assertEquals(List.of(), early.received, "without telling the page to reload, while the old id is known as renewed");
+
+			SessionExpiry.renewedIds.put(OLD, Long.valueOf(System.currentTimeMillis() - SessionExpiry.RENEWED_ID_MILLIS));
 			Client old = new Client(new URI("ws://127.0.0.1:" + server.getPort() + "/SessionSocket"), OLD);
 			old.connect();
 			waitUntil(() -> !old.received.isEmpty());
-			assertEquals(List.of("FORCE_REFRESH"), old.received, "the old id is unknown");
+			assertEquals(List.of("FORCE_REFRESH"), old.received, "after 30 seconds the old id is unknown");
 			again.closeBlocking();
 		}
 		finally

@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 
 import com.distantmelody.framework.skylin.TemplateChannel;
 import com.distantmelody.framework.skylin.bridge.BridgeSession;
+import com.distantmelody.framework.skylin.bridge.SessionExpiry;
 import com.distantmelody.framework.skylin.util.Util;
 import com.distantmelody.library.json.J;
 
@@ -61,7 +62,10 @@ public class SocketServer extends WebSocketServer{
 	
 	/**
 	 * Only a browser with a session this JVM holds may stay connected. Any other is told to reload, as before, and
-	 * closed before it can send anything; after a JVM restart that reload gives the page a new session.
+	 * closed before it can send anything; after a JVM restart that reload gives the page a new session. A browser with
+	 * an id its session just gave up (SessionExpiry.isRenewedId) is closed without a word instead: the response with the
+	 * new cookie is still on its way, and the page tries again a second later. Once the id is no longer known as
+	 * renewed, a page that never got the new cookie is told to reload.
 	 * <p>
 	 * The connection keeps the session of its handshake cookie, and that cookie's id, so the cookie can be HttpOnly and
 	 * messages do not name a session. Nothing else stops another site from opening a connection with the user's cookie,
@@ -70,6 +74,11 @@ public class SocketServer extends WebSocketServer{
     public void onOpen(WebSocket session, ClientHandshake handshake) {
 		String id = sessionCookie(handshake.getFieldValue("Cookie"));
 		BridgeSession bs = id == null ? null : BridgeSession.sessions.get(id);
+		if (bs == null && SessionExpiry.isRenewedId(id))
+		{
+			session.close();
+			return;
+		}
 		if (bs == null)
 		{
 			forceRefresh(session);

@@ -82,6 +82,15 @@ class java
 	
 }
 
+//A component request sent with an id its session just gave up (BridgeSession.renewId) does nothing: it gets no session
+//and no cookie, so the cookie of the new id stays. A page load still starts a new session.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && class_exists('BridgeSessionHandler', false)
+	&& BridgeSessionHandler::isRenewedCookie(jvmGetBridgeConnection()))
+{
+	echo '0-';   // a response without messages (Response::frame), which the page's response() takes as nothing to do
+	exit();
+}
+
 session_start();
 $res = jvmCall('8,'.session_id());
 if ($res === 'e')

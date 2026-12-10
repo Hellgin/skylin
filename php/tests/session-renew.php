@@ -2,7 +2,8 @@
 /*
  * Checks the session id renewal of BridgeSessionHandler (BridgeSession.renewId in Java): after the request closed the
  * session, renewIdIfAsked asks the JVM for the new id only when close answered renew, and the response's session
- * cookie becomes the new id, with the session cookie's settings, in place of the one set earlier in the request. A stub
+ * cookie becomes the new id, with the session cookie's settings, in place of the one set earlier in the request; and
+ * isRenewedCookie, which java.php asks before session_start, tells a cookie of an id the JVM says was renewed. A stub
  * stands in for the bridge connection. Response headers need a web SAPI, so the test runs itself again with the
  * php-cgi next to the php that started it.
  *
@@ -111,6 +112,25 @@ session_write_close();
 $con->calls = array();
 BridgeSessionHandler::renewIdIfAsked();
 check('BackendEval.php does not ask for the new id, the JVM keeps asking', $con->calls === array() && session_id() === $new);
+
+// ---- a request with an id its session just gave up (java.php refuses it before session_start)
+$probe = new StubConnection();
+$_COOKIE['PHPSESSID'] = $old;
+$probe->answers['b,8,'.$old] = 'true';
+check('a cookie of a renewed id is known as renewed', BridgeSessionHandler::isRenewedCookie($probe) === true
+	&& $probe->calls === array('b,8,'.$old));
+$probe->answers['b,8,'.$old] = 'false';
+check('a cookie of an id that was not renewed is not', BridgeSessionHandler::isRenewedCookie($probe) === false);
+$probe->calls = array();
+$_COOKIE['PHPSESSID'] = '/../../victim-0123456789abcdef';
+check('a cookie that is not a valid id is not asked about', BridgeSessionHandler::isRenewedCookie($probe) === false && $probe->calls === array());
+unset($_COOKIE['PHPSESSID']);
+check('nor a request without the cookie', BridgeSessionHandler::isRenewedCookie($probe) === false && $probe->calls === array());
+$_COOKIE['PHPSESSID'] = $old;
+ini_set('session.use_cookies', '0');
+check('nor one when sessions do not use cookies', BridgeSessionHandler::isRenewedCookie($probe) === false && $probe->calls === array());
+ini_set('session.use_cookies', '1');
+unset($_COOKIE['PHPSESSID']);
 
 ob_end_flush();
 echo $failures == 0 ? "\nAll passed\n" : "\n$failures FAILED\n";
