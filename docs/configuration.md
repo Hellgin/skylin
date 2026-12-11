@@ -79,6 +79,11 @@ Your application's own settings, in the same format. Skylin does not interpret t
 * Java: `Util.getCustomParam("KEY")` (`com.distantmelody.framework.skylin.util.Util`).
 * Java, through the servlet context: `ContextParams.get("KEY")`, or `getInitParameter("KEY")` on the servlet context a
   service receives.
+
+`Server.customParams` holds objects. The file only gives strings, but a `CONFIG_CLASS` can put other values in, such as
+a `J` (melody-json) with a whole JSON document, read with `Util.getCustomParamJ("KEY")`. `getCustomParam` and
+`getCustomParamJ` cast the value, so asking either for a value of the other type throws `ClassCastException`. The
+servlet context and `ContextParams` show only the string values; a key with another value reads as `null` there.
 * PHP: `$_SESSION['UTIL']->getCustomParam('KEY')` or `$_SESSION['CONTEXT_PARAMS']->get('KEY')`.
 
 ## datasource.json

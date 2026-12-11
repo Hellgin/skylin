@@ -175,12 +175,14 @@ public class SkylinServletContext implements ServletContext{
 		return null;
 	}
 
-	public HashMap<String,String> params = new HashMap<String,String>();
+	public HashMap<String,Object> params = new HashMap<String,Object>();
 	
+	// Init parameters are strings in the servlet API, and ContextParams.load reads every name on each new session.
 	@Override
 	public String getInitParameter(String param) 
 	{
-		return params.get(param);
+		Object value = params.get(param);
+		return value instanceof String ? (String) value : null;
 	}
 
 	@Override

@@ -38,7 +38,7 @@ public class Server
 {
 	private static final Logger LOG = LoggerFactory.getLogger(Server.class);
 
-	public static HashMap<String,String> customParams = new HashMap<String,String>();
+	public static HashMap<String,Object> customParams = new HashMap<String,Object>();
 	public static HashMap<String,String> frameworkParams = new HashMap<String,String>();
 	public static HashMap<String,Object> globalProperties = new HashMap<String,Object>();
 	

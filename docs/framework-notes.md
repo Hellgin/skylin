@@ -466,3 +466,8 @@ checked against the code in this repository.
     the `MessageAM` body `{"channel":...,"message":...}` instead of `{"amId":...,"channel":...,"message":...}`.
   * A message without a handler is dropped silently. The original logged it, with its content, to the browser
     console, and logged every binary message's header.
+* Since 1.2.3 `Server.customParams` (and the servlet context's `params`, the same map) is a `HashMap<String,Object>`,
+  so a `CONFIG_CLASS` can put a `J` in a custom param and applications read it with `Util.getCustomParamJ`, new.
+  `Util.getCustomParam` still returns a `String`; both cast. `getInitParameter` returns only string values (`null` for
+  others), because `Application.php` loads every init parameter into `ContextParams` when a session starts.
+  `CustomParams.cnf` still gives only strings.

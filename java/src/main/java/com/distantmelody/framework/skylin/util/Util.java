@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.distantmelody.framework.skylin.server.Server;
+import com.distantmelody.library.json.J;
 
 
 public class Util 
@@ -182,7 +183,12 @@ public class Util
 	
 	public static String getCustomParam(String param)
 	{
-		return Server.customParams.get(param);
+		return (String) Server.customParams.get(param);
+	}
+	
+	public static J getCustomParamJ(String param)
+	{
+		return (J) Server.customParams.get(param);
 	}
 
 }

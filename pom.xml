@@ -6,7 +6,7 @@
 
   <groupId>com.distantmelody</groupId>
   <artifactId>skylin-parent</artifactId>
-  <version>1.2.2</version>
+  <version>1.2.3</version>
   <packaging>pom</packaging>
 
   <name>Skylin</name>
