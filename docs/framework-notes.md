@@ -385,6 +385,11 @@ checked against the code in this repository.
   a renewed id is closed without a word, where 1.2.1 told the page to reload, so the page retries every second until
   the cookie arrives; once the id is forgotten, a page that never got the cookie is told to reload as before. A page
   load with a renewed id still starts a new session.
+* Since 1.2.3 copying a selection that reaches over more than one cell of a shown `Table` copies the rows it touches,
+  as tab-separated text and as an HTML table (a `copy` listener in `skylin-postcontent.js`), so they paste as rows and
+  columns in a spreadsheet, a mail or a chat. The browser used to copy every cell on a line of its own, because a
+  table is drawn with div elements. See "Copying rows" in
+  [building-a-screen.md](building-a-screen.md#copying-rows).
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.

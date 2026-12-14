@@ -83,7 +83,7 @@ DOM updates.
 | Closures to handler strings | `php/skylin/Expression.php`, tests in `php/tests/expression.php` |
 | Fields, links, text areas, escaping | `php/skylin/TextField.php` |
 | Containers and lists | `php/skylin/Group.php`, `TipGroup.php`, `Iter.php`, `Grid.php`, `ModalPanel.php`, `TabStrip.php`, `Splitter.php` |
-| Tables | `php/skylin/Table.php` |
+| Tables | `php/skylin/Table.php`; copying rows in `php/skylin/skylin-postcontent.js` |
 | Files: upload, download, drop area | `php/skylin/File.php`, `FileArea.php`, `file-upload-worker.js`, `java/.../skylin/services/builtin/FileUpload.java` |
 | Lists of values | `php/skylin/Lov.php`, `ChoiceLov.php`, `SearchLov.php`, `java/.../lov/Lov.java` |
 | Templates | `php/skylin/Template.php` |

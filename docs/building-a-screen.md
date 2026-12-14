@@ -420,6 +420,19 @@ $table->fillHeight();       // the rows take the height left on the page, at lea
 * The two halves of a frozen table lay out their rows separately. A cell whose text wraps makes its row taller in its
   own half only, and the rows no longer line up; keep the cells of a frozen table to one line.
 
+### Copying rows
+
+A user who selects rows of a table with the mouse and copies them gets the rows, ready to paste into a spreadsheet,
+a mail or a chat. The screen needs nothing for it.
+
+* A selection that reaches over more than one cell copies every row it touches, whole, as tab-separated text (a row
+  per line) and as an HTML table. The heading and the footer come along when the selection touches them.
+* A cell gives the text it shows, the value of a text field, the chosen option of a list and `Y` or `N` for a
+  checkbox. A password field gives nothing.
+* The two halves of a frozen row are one row.
+* A selection inside one cell, or in a field, copies as the browser does. Text outside the tables is left out, and so
+  are tables that are not shown (another tab, a closed `ModalPanel`).
+
 ## 4. Lists: ChoiceLov and SearchLov
 
 `ChoiceLov` (a drop-down) and `SearchLov` (a key field with a popup) read a linked view of the row named `<column>_lov`.

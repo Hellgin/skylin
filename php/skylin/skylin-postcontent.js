@@ -198,6 +198,231 @@ $(document).on('mouseout', function(e)
 // scrolling moves the group away under a pointer that stays still; the next move shows the tooltip again
 document.addEventListener('scroll', function() { showTipGroupTip(null); }, true);
 
+/*
+ * Copying table rows. A Table is drawn with div elements, so the browser would copy every cell on a line of its own.
+ * When the selection reaches over more than one cell of a shown Table, the copy holds the rows it touches instead, as
+ * tab-separated text (a row per line) and as an HTML table, so a spreadsheet, a mail or a chat pastes rows and
+ * columns. The heading and the footer come along when the selection touches them, and the two halves of a frozen row
+ * are one row. A cell gives its shown text, the value of a text field, the chosen option of a list and Y or N for a
+ * checkbox; never a password. A selection inside one cell or in a field copies as the browser does, and text outside
+ * the tables is left out.
+ */
+var TABLE_COPY_ROOTS = '.skylin-table, .table_frozen';
+var TABLE_COPY_CELLS = '.col, .heading-col, .footer-col';
+var TABLE_COPY_FIELD_TYPES = /^(text|search|email|tel|url|number|date|time|datetime-local|month|week)$/;
+
+/** Whether el is seen: a closed ModalPanel keeps its box at opacity 0, and the box of a hidden tab is gone. */
+function tableCopyShown(el)
+{
+	if (el.checkVisibility)
+	{
+		return el.checkVisibility({opacityProperty: true, visibilityProperty: true});
+	}
+	return el.getClientRects().length > 0;
+}
+
+/** The element at node (node itself, or the parent of a text node) or around it that matches selector, or null. */
+function tableCopyClosest(node, selector)
+{
+	var el = node.nodeType == 1 ? node : node.parentElement;
+	return el == null ? null : el.closest(selector);
+}
+
+/** Whether range takes in some of el: it ending right at the start of el, or starting right at its end, does not count. */
+function tableCopyTouches(range, el)
+{
+	if (el == null || !range.intersectsNode(el))
+	{
+		return false;
+	}
+	var part = document.createRange();
+	part.selectNodeContents(el);
+	if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0)
+	{
+		part.setStart(range.startContainer, range.startOffset);
+	}
+	if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0)
+	{
+		part.setEnd(range.endContainer, range.endOffset);
+	}
+	return !part.collapsed;
+}
+
+/** Adds the shown text and field values under node to parts; a block element is set apart from its neighbours. */
+function tableCopyText(node, parts)
+{
+	for (var child = node.firstChild; child != null; child = child.nextSibling)
+	{
+		if (child.nodeType == 3)
+		{
+			parts.push(child.nodeValue);
+			continue;
+		}
+		if (child.nodeType != 1 || !tableCopyShown(child))
+		{
+			continue;
+		}
+		var block = !/^inline/.test(getComputedStyle(child).display);
+		if (block)
+		{
+			parts.push(' ');
+		}
+		if (child.tagName == 'SELECT')
+		{
+			parts.push(child.selectedIndex < 0 ? '' : child.options[child.selectedIndex].text);
+		}
+		else if (child.tagName == 'TEXTAREA')
+		{
+			parts.push(child.value);
+		}
+		else if (child.tagName == 'INPUT')
+		{
+			if (child.type == 'checkbox' || child.type == 'radio')
+			{
+				parts.push(child.checked ? 'Y' : 'N');
+			}
+			else if (TABLE_COPY_FIELD_TYPES.test(child.type))
+			{
+				parts.push(child.value);
+			}
+		}
+		else if (child.tagName == 'BR')
+		{
+			parts.push(' ');
+		}
+		else if (child.tagName != 'SCRIPT' && child.tagName != 'STYLE' && child.tagName != 'BUTTON')
+		{
+			tableCopyText(child, parts);
+		}
+		if (block)
+		{
+			parts.push(' ');
+		}
+	}
+}
+
+/** The texts of the cells of line, and of its right half in a frozen table (or null), on one line. */
+function tableCopyCells(line, right)
+{
+	var cells = [];
+	$(line).add(right).children(TABLE_COPY_CELLS).each(function()
+	{
+		var parts = [];
+		tableCopyText(this, parts);
+		cells.push(parts.join('').replace(/\s+/g, ' ').trim());
+	});
+	return cells;
+}
+
+/** The lines of table root that range touches, each {heading, cells}. */
+function tableCopyLines(root, range)
+{
+	var frozen = $(root).hasClass('table_frozen');
+	var body = $(root).children('.table_frozen_body');
+	var left = frozen ? body.children('.table_frozen_left').children('.container') : $(root).children('.container');
+	var right = frozen ? body.children('.table_frozen_row').children('.container') : $();
+	var lines = [];
+	var add = function(line, rightLine, heading)
+	{
+		if (line != null && (tableCopyTouches(range, line) || tableCopyTouches(range, rightLine)))
+		{
+			lines.push({heading: heading, cells: tableCopyCells(line, rightLine)});
+		}
+	};
+	add(left.children('.heading')[0], right.children('.heading')[0], true);
+	left.children('.table-col').children().each(function()
+	{
+		add(this, frozen ? document.getElementById(this.id + '_right') : null, false);
+	});
+	add(left.children('.footer')[0], right.children('.footer')[0], false);
+	return lines;
+}
+
+/** The rows of the shown tables the selection reaches over, a list of lines per table, or null to let the browser copy. */
+function tableCopySelection()
+{
+	var selection = window.getSelection();
+	if (selection == null || selection.rangeCount == 0 || selection.isCollapsed)
+	{
+		return null;
+	}
+	var field = document.activeElement;
+	if (field != null && (field.tagName == 'INPUT' || field.tagName == 'TEXTAREA'))
+	{
+		try
+		{
+			if (field.selectionStart != null && field.selectionStart != field.selectionEnd)
+			{
+				return null;
+			}
+		}
+		catch (notText)
+		{
+		}
+	}
+	var range = selection.getRangeAt(0).cloneRange();
+	var last = selection.getRangeAt(selection.rangeCount - 1);
+	range.setEnd(last.endContainer, last.endOffset);
+	var startCell = tableCopyClosest(range.startContainer, TABLE_COPY_CELLS);
+	if (startCell != null && startCell === tableCopyClosest(range.endContainer, TABLE_COPY_CELLS))
+	{
+		return null;
+	}
+	// within one table (perhaps one inside a cell of another), or the outermost tables of a selection around them
+	var inner = tableCopyClosest(range.commonAncestorContainer, TABLE_COPY_ROOTS);
+	var roots = inner != null ? $(inner) : $(TABLE_COPY_ROOTS).filter(function()
+	{
+		return range.intersectsNode(this) && this.parentElement.closest(TABLE_COPY_ROOTS) == null;
+	});
+	var tables = [];
+	roots.each(function()
+	{
+		if (!tableCopyShown(this))
+		{
+			return;
+		}
+		var lines = tableCopyLines(this, range);
+		if (lines.length > 0)
+		{
+			tables.push(lines);
+		}
+	});
+	return tables.length == 0 ? null : tables;
+}
+
+function tableCopyEscape(text)
+{
+	return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+document.addEventListener('copy', function(e)
+{
+	var tables = tableCopySelection();
+	if (tables == null || e.clipboardData == null)
+	{
+		return;
+	}
+	var text = [];
+	var html = [];
+	for (var t = 0; t < tables.length; t++)
+	{
+		var rows = [];
+		var htmlRows = [];
+		for (var l = 0; l < tables[t].length; l++)
+		{
+			var line = tables[t][l];
+			var tag = line.heading ? 'th' : 'td';
+			rows.push(line.cells.join('\t'));
+			htmlRows.push('<tr>' + line.cells.map(function(cell) { return '<' + tag + '>' + tableCopyEscape(cell) + '</' + tag + '>'; }).join('') + '</tr>');
+		}
+		text.push(rows.join('\n'));
+		html.push('<table>' + htmlRows.join('') + '</table>');
+	}
+	e.clipboardData.setData('text/plain', text.join('\n\n'));
+	e.clipboardData.setData('text/html', html.join('<br>'));
+	e.preventDefault();
+});
+
 $(window).on('resize', function()
 {		
 	resizeTables($('body'));
