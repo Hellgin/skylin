@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.servlet.ServletContext;
 import javax.servlet.ServletContextEvent;
@@ -38,7 +39,8 @@ public class Server
 {
 	private static final Logger LOG = LoggerFactory.getLogger(Server.class);
 
-	public static HashMap<String,Object> customParams = new HashMap<String,Object>();
+	// Applications may put values from any thread (a STARTUP_THREAD that reloads one, for example) while requests read them.
+	public static ConcurrentHashMap<String,Object> customParams = new ConcurrentHashMap<String,Object>();
 	public static HashMap<String,String> frameworkParams = new HashMap<String,String>();
 	public static HashMap<String,Object> globalProperties = new HashMap<String,Object>();
 	

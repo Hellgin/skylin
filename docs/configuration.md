@@ -84,6 +84,9 @@ Your application's own settings, in the same format. Skylin does not interpret t
 a `J` (melody-json) with a whole JSON document, read with `Util.getCustomParamJ("KEY")`. `getCustomParam` and
 `getCustomParamJ` cast the value, so asking either for a value of the other type throws `ClassCastException`. The
 servlet context and `ContextParams` show only the string values; a key with another value reads as `null` there.
+The map is a `ConcurrentHashMap`, so an application thread can put a new value (for example a reloaded `J`) while
+requests read it. Put a new object rather than changing the one that is in the map, because a request may be reading
+that one. The map takes no `null` key or value, so remove a key instead of putting `null`.
 * PHP: `$_SESSION['UTIL']->getCustomParam('KEY')` or `$_SESSION['CONTEXT_PARAMS']->get('KEY')`.
 
 ## datasource.json

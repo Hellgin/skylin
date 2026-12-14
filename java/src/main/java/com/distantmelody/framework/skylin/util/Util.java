@@ -183,12 +183,12 @@ public class Util
 	
 	public static String getCustomParam(String param)
 	{
-		return (String) Server.customParams.get(param);
+		return param == null ? null : (String) Server.customParams.get(param);
 	}
 	
 	public static J getCustomParamJ(String param)
 	{
-		return (J) Server.customParams.get(param);
+		return param == null ? null : (J) Server.customParams.get(param);
 	}
 
 }

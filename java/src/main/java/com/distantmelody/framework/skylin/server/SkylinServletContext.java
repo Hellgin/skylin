@@ -5,11 +5,11 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Enumeration;
 import java.util.EventListener;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.Vector;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.servlet.Filter;
 import javax.servlet.FilterRegistration;
@@ -175,13 +175,13 @@ public class SkylinServletContext implements ServletContext{
 		return null;
 	}
 
-	public HashMap<String,Object> params = new HashMap<String,Object>();
+	public ConcurrentHashMap<String,Object> params = new ConcurrentHashMap<String,Object>();
 	
 	// Init parameters are strings in the servlet API, and ContextParams.load reads every name on each new session.
 	@Override
 	public String getInitParameter(String param) 
 	{
-		Object value = params.get(param);
+		Object value = param == null ? null : params.get(param);
 		return value instanceof String ? (String) value : null;
 	}
 

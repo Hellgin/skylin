@@ -2,10 +2,15 @@ package com.distantmelody.framework.skylin.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.sql.Timestamp;
 
 import org.junit.jupiter.api.Test;
+
+import com.distantmelody.framework.skylin.server.Server;
+import com.distantmelody.framework.skylin.server.SkylinServletContext;
+import com.distantmelody.library.json.J;
 
 class UtilTest
 {
@@ -43,5 +48,32 @@ class UtilTest
 		assertNull(Util.stringToDateTime("12:00", 0));
 		assertNull(Util.stringToDateTime("07-Dec-2026 12:00", 2), "milliseconds are not implemented");
 		assertNull(Util.stringToDateTime(null, 0));
+	}
+
+	@Test
+	void customParams()
+	{
+		J config = J.M("key", "value");
+		Server.customParams.put("UTIL_TEST_TEXT", "text");
+		Server.customParams.put("UTIL_TEST_J", config);
+		try
+		{
+			assertEquals("text", Util.getCustomParam("UTIL_TEST_TEXT"));
+			assertSame(config, Util.getCustomParamJ("UTIL_TEST_J"));
+			assertNull(Util.getCustomParam("UTIL_TEST_MISSING"));
+			assertNull(Util.getCustomParam(null), "a null name reads as missing, as it did with a HashMap");
+			assertNull(Util.getCustomParamJ(null));
+
+			SkylinServletContext context = new SkylinServletContext();
+			context.params = Server.customParams;
+			assertEquals("text", context.getInitParameter("UTIL_TEST_TEXT"));
+			assertNull(context.getInitParameter("UTIL_TEST_J"), "init parameters are strings only");
+			assertNull(context.getInitParameter(null));
+		}
+		finally
+		{
+			Server.customParams.remove("UTIL_TEST_TEXT");
+			Server.customParams.remove("UTIL_TEST_J");
+		}
 	}
 }

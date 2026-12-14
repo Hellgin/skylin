@@ -498,3 +498,10 @@ checked against the code in this repository.
   `Util.getCustomParam` still returns a `String`; both cast. `getInitParameter` returns only string values (`null` for
   others), because `Application.php` loads every init parameter into `ContextParams` when a session starts.
   `CustomParams.cnf` still gives only strings.
+* Since 1.2.4 `Server.customParams` (and the servlet context's `params`) is a `ConcurrentHashMap<String,Object>`, so
+  an application can put a value from any thread, such as a `STARTUP_THREAD` that reloads one, while requests read the
+  map. With a `HashMap`, a put that added a key could resize the map under a reader, which then missed keys that were
+  there. `ConcurrentHashMap` is not a `HashMap`, so an application compiled against an earlier version must be
+  compiled again (otherwise `NoSuchFieldError`). The map takes no `null` key or value: `put` with a `null` throws
+  `NullPointerException`. `Util.getCustomParam`, `Util.getCustomParamJ` and `getInitParameter` still return `null` for
+  a `null` name.
