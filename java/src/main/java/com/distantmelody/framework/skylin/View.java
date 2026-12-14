@@ -155,7 +155,7 @@ public class View implements SkylinBridgeVirtualMethods
 					String registeredQuery = this.registeredQuery;
 					if (filterSql != null)
 					{
-						registeredQuery = "select * from ("+registeredQuery+") where 1 = 1 " + filterSql;
+						registeredQuery = "select * from ("+registeredQuery+") filter_sub where 1 = 1 " + filterSql;
 					}
 					PreparedStatement stmt = null;
 					ResultSet rs = null;

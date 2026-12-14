@@ -168,9 +168,9 @@ checked against the code in this repository.
   row copies only the columns whose names match.
 * **`ViewRow.getLov(column)`** returns the row's list of a column registered with `setLov`, created and queried the
   first time it is asked for. `View` has no `getLov`.
-* **`setFilterSql(sql, values)`** runs the query at once as `select * from (<query>) where 1 = 1 <sql>`, with `values`
-  bound to the `?` after the named binds. The derived table has no alias, which MySQL (and PostgreSQL before 16)
-  refuses.
+* **`setFilterSql(sql, values)`** runs the query at once as `select * from (<query>) filter_sub where 1 = 1 <sql>`,
+  with `values` bound to the `?` after the named binds. `<sql>` starts with `and` and names the query's columns
+  unqualified (or as `filter_sub.<column>`).
 * **On MySQL a `Timestamp` bind moves by the JVM's offset from UTC.** The connection runs in UTC; reading a date column
   keeps the stored wall-clock time, binding a `Timestamp` does not. Bind dates as text, or run the JVM in UTC (see
   [configuration.md](configuration.md#datasourcejson)).
@@ -390,6 +390,9 @@ checked against the code in this repository.
   columns in a spreadsheet, a mail or a chat. The browser used to copy every cell on a line of its own, because a
   table is drawn with div elements. See "Copying rows" in
   [building-a-screen.md](building-a-screen.md#copying-rows).
+* Since 1.2.3 `setFilterSql` names its derived table `filter_sub` (without `as`, which Oracle refuses before a table
+  alias), so a filtered view runs on MySQL and on PostgreSQL before 16, which refused the derived table without an
+  alias.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
