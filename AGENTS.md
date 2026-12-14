@@ -53,8 +53,11 @@ DOM updates.
 * **A query does not call `setValue`.** It writes the columns directly. An override of `setValue` runs for a user edit
   and for a Java call, not when the row is loaded.
 * **`getViewObject` is not available in the AM constructor.** `setDataSource` indexes the views and then calls `init()`.
-* **Oracle array binds** are `View.setBindVarArray`. It uses reflection and does not put the Oracle driver on the
-  framework classpath. Without that driver the call fails.
+* **Array binds** are `View.setBindVarArray`, on Oracle and PostgreSQL (a MySQL database has no array type). For Oracle,
+  `type` is a collection type and the array is built by reflection, without the Oracle driver on the framework
+  classpath. For PostgreSQL, `type` is the element type and the array is created on the query's connection when the
+  query runs.
+* **`SqlUtil.nextVal`** works on Oracle and PostgreSQL only; a MySQL database has no sequences.
 * **Log through SLF4J.** PHP uses `java('com.distantmelody.framework.skylin.util.Log')`. A failed `eval` is written to
   the PHP error log and to that logger. `LOG_PATH` is a legacy copy of standard output and error.
 * **Component ids** may not contain `x`, `X` or `$`.

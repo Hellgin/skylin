@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -29,6 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import com.distantmelody.library.json.J;
 import com.distantmelody.framework.skylin.bridge.SkylinBridgeVirtualMethods;
+import com.distantmelody.framework.skylin.server.SkylinConnection;
 import com.distantmelody.framework.skylin.util.SqlUtil;
 
 public class View implements SkylinBridgeVirtualMethods
@@ -174,7 +176,11 @@ public class View implements SkylinBridgeVirtualMethods
 				        		//throw new SkylinException(getAM(),"Bind varuable " + bindingNames.get(i) + " does not have its type set in view object " + getClass().getSimpleName());
 				        		
 				        	}
-				        	if (value != null)
+				        	if (value instanceof PostgresArray array)
+				        	{
+				        		stmt.setArray(i+1, con.createArrayOf(array.elementType(), array.elements()));
+				        	}
+				        	else if (value != null)
 				        	{
 				        		stmt.setObject(i+1, value);
 				        	}
@@ -192,6 +198,10 @@ public class View implements SkylinBridgeVirtualMethods
 				        		else if (type == date)
 				        		{
 				        			stmt.setNull(i+1, Types.DATE);
+				        		}
+				        		else if (type == java.sql.Array.class)
+				        		{
+				        			stmt.setNull(i+1, Types.ARRAY);
 				        		}
 				        		else
 				        		{
@@ -654,12 +664,34 @@ public class View implements SkylinBridgeVirtualMethods
 	}
 
 	/**
-	 * Binds an Oracle collection ({@code oracle.sql.ARRAY}) for a driver that is not on this framework's compile classpath.
-	 * The descriptor and array are created by reflection. A database or driver that has neither
+	 * Binds an array, by the database type of {@code con} (or of the AM's datasource when {@code con} is not a pool
+	 * connection).
+	 * <p>
+	 * Oracle: {@code type} is the collection type, and the {@code oracle.sql.ARRAY} is created on {@code con} by
+	 * reflection, for a driver that is not on this framework's compile classpath. A driver that has neither
 	 * {@code getInnermostDelegate} nor {@code oracle.sql.ARRAY} fails here.
+	 * <p>
+	 * PostgreSQL: {@code type} is the element type ({@code bigint}, {@code text}, a trailing {@code []} is allowed), and
+	 * the array is created with {@code createArrayOf} on the connection that runs the query, because a PostgreSQL
+	 * array belongs to the connection that created it. {@code value} is an object array, a primitive array or a
+	 * collection; null binds a null array.
+	 * <p>
+	 * MySQL has no array type: the call reports that and binds null.
 	 */
 	public void setBindVarArray(String name, String type, Object value, Connection con)
 	{
+		String database = con instanceof SkylinConnection ? ((SkylinConnection) con).getDataSource().getType() : am.getDataSourceType();
+		if (database.equals("postgresql"))
+		{
+			setBindVar(name, java.sql.Array.class, value == null ? null : new PostgresArray(type, arrayElements(value)));
+			return;
+		}
+		if (database.equals("mysql"))
+		{
+			am.error("Could not bind the array " + name + " in view " + getClass().getSimpleName() + ": a MySQL database has no array type.");
+			setBindVar(name, (Class) null, null);
+			return;
+		}
 		Object insertParameter = null;
 		Class arrayClass = null;
 		try
@@ -680,6 +712,39 @@ public class View implements SkylinBridgeVirtualMethods
 			am.error(am.logDatabaseError("Could not bind the Oracle array " + name + " in view " + getClass().getSimpleName(), reported));
 		}
 		setBindVar(name, arrayClass, insertParameter);
+	}
+
+	private record PostgresArray(String elementType, Object[] elements)
+	{
+		PostgresArray
+		{
+			if (elementType.endsWith("[]"))
+			{
+				elementType = elementType.substring(0, elementType.length() - 2);
+			}
+		}
+	}
+
+	static Object[] arrayElements(Object value)
+	{
+		if (value instanceof Object[] elements)
+		{
+			return elements;
+		}
+		if (value instanceof Collection<?> elements)
+		{
+			return elements.toArray();
+		}
+		if (value.getClass().isArray())
+		{
+			Object[] elements = new Object[java.lang.reflect.Array.getLength(value)];
+			for (int i = 0; i < elements.length; i++)
+			{
+				elements[i] = java.lang.reflect.Array.get(value, i);
+			}
+			return elements;
+		}
+		throw new IllegalArgumentException("An array bind needs an array or a collection, not a " + value.getClass().getName());
 	}
 	
 	public void setBindVar(String name, Class type) 

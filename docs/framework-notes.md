@@ -126,10 +126,21 @@ checked against the code in this repository.
 * **Write binds in `snake_case`.** The name is lowercased before `_x` becomes `X`, so `:client_id` is the bind
   `clientId`, but `:clientId` is the bind `clientid`, and `setBindVar("clientId", ...)` then throws.
 * **`setBindVar` throws** when the view has no bind of that name.
-* **`setBindVarArray(name, oracleType, value, connection)`** binds an Oracle collection. It unwraps the pool connection
-  with `getInnermostDelegate`, then builds `oracle.sql.ArrayDescriptor` and `oracle.sql.ARRAY` by reflection and binds
-  that array. The framework does not compile against the Oracle driver. A connection or driver without those classes
-  reports the failure with `am.error` and still calls `setBindVar`, usually with a null array.
+* **`setBindVarArray(name, type, value, connection)`** binds an array on Oracle and PostgreSQL. It goes by the type of
+  `connection`'s datasource, or of the AM's when `connection` is not a pool connection.
+  * Oracle: `type` is a collection type created in the database (`create type NUMBER_TABLE as table of number`), read
+    in SQL as `table(:ids)`. It unwraps the pool connection with `getInnermostDelegate`, then builds
+    `oracle.sql.ArrayDescriptor` and `oracle.sql.ARRAY` by reflection and binds that array. The framework does not
+    compile against the Oracle driver. A connection or driver without those classes reports the failure with
+    `am.error` and still calls `setBindVar`, usually with a null array.
+  * PostgreSQL: `type` is the element type (`bigint`, `text`; a trailing `[]` is allowed), read in SQL as
+    `= any(:ids)` or `cast(:ids as bigint[])` (not `::`, see above). `value` is an object array, a primitive array or a
+    collection. The array is created with `createArrayOf` on the connection that runs the query, each time the query
+    runs, because a PostgreSQL array belongs to the connection that created it; `connection` only tells the database.
+    A null `value` binds a null array. An array made by hand with `createArrayOf` and passed to `setBindVar` belongs to
+    another connection than the query's.
+  * MySQL: a MySQL database has no array type. The call says so with `am.error` and binds null; write an
+    `in (:a, :b, …)` list instead.
 * **A query writes columns straight into `row.values`.** It does not call `setValue` or `setValueInternal`. An override
   of `setValue` runs when code calls `setValue`, including a user edit through `setValueFromFrontEnd`, and does not run
   when the row is loaded.
@@ -146,6 +157,11 @@ checked against the code in this repository.
   class used from another package must be public.
 * **`SqlUtil.safeClose` rolls the connection back.** A write on a connection from `getNewConnection` is kept only when
   the code commits before that close.
+* **`SqlUtil.nextVal` works only on Oracle and PostgreSQL.** It runs `select nextval('<sequence>')` on a
+  `postgresql` datasource and `select <sequence>.nextval from dual` on any other. A MySQL database has no sequences
+  (`create sequence` is a syntax error there), so on a `mysql` datasource the query fails ("Unknown table") and
+  `nextVal` throws after the database error message. On MySQL, use an `AUTO_INCREMENT` key and read the value the
+  insert generated.
 * **Column generation probes the query** with `select * from (<query>) col_gen_sub where 1 = 2`, `limit ?` as `limit 1`,
   `offset ?` as `offset 0`, and every other `?` as `null`, including a `?` inside a string literal. A failure prints
   "Error generating columns in View <name>" after the SQL error.
@@ -393,6 +409,9 @@ checked against the code in this repository.
 * Since 1.2.3 `setFilterSql` names its derived table `filter_sub` (without `as`, which Oracle refuses before a table
   alias), so a filtered view runs on MySQL and on PostgreSQL before 16, which refused the derived table without an
   alias.
+* Since 1.2.3 `setBindVarArray` binds a PostgreSQL array too (the element type, created with `createArrayOf` on the
+  connection that runs the query), and on MySQL says that the database has no array type. It used to try to build an
+  Oracle array on every database. Oracle is unchanged.
 * The `E` setters accept closures (`Expression::toExpression`).
 * `Application::render()` gives the wrapper div of an application that has another one pushed on top of it the
   application's own classes. `Grid` puts the classes added with `addClass` on its root div.
