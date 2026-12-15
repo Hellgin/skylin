@@ -70,9 +70,10 @@ types include:
 
 ### How a component finds its row
 
-* **When it renders.** `renderInContext` takes the parent's context, evaluates every `setPropE` of the component and
-  merges the results over it, then renders. The row of the context gives the link id in the element id. A component
-  with `setPropE('row', ...)` therefore takes the row that exists at that moment, and so do the children it renders.
+* **When it renders.** `renderInContext` takes the parent's context, runs the component's `beforeRenderE`, evaluates
+  every `setPropE` of the component and merges the results over it, checks `setRenderedE`, renders, and then runs
+  `afterRenderE` if it rendered. The row of the context gives the link id in the element id. A component with
+  `setPropE('row', ...)` therefore takes the row that exists at that moment, and so do the children it renders.
 * **When a POST arrives.** The receiving PHP file splits the element id on `x` and finds the component by its id. The
   handler then sets the context row to `$this->r()->getView()->getRowByLinkId($linkId)` (`Button::click`,
   `TextField::valueChange`, `Template::event`, `Group::click`, ...). `r()` is the row of the component's last render,

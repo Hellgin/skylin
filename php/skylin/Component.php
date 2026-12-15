@@ -15,6 +15,7 @@ class Component
 	private $registered = false;
 	private $renderedE = 'return true;';
 	private $rowVarName = 'row';
+	private $beforeRenderE;
 	private $afterRenderE;
 	
 	public function __construct() 
@@ -30,6 +31,10 @@ class Component
 	function renderInContext($context)
 	{
 		$this->context = $context;
+		if ($this->beforeRenderE != null)
+		{
+			eval($this->beforeRenderE);
+		}
 		foreach($this->dynamicCustomProperties as $key => $dp)
 		{
 			$this->customProperties[$key] = eval($dp);
@@ -403,9 +408,20 @@ class Component
 		$this->focus();
 	}
 	
+	/**
+	 * Runs on every render and refresh, before the setPropE expressions and before setRenderedE, so also when the
+	 * component is not rendered. It sees the parent's context. Its return value is not kept.
+	 */
+	function beforeRenderE($e)
+	{
+		$this->beforeRenderE = Expression::toExpression($e);
+		return $this;
+	}
+	
 	function afterRenderE($e)
 	{
 		$this->afterRenderE = Expression::toExpression($e);
+		return $this;
 	}
 	
 	function com($c)

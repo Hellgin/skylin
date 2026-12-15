@@ -108,6 +108,12 @@ checked against the code in this repository.
   and filled again. `setPropE` stores an expression and evaluates it each time the component renders, so a single
   current row is `setPropE('row', ...)` returning `getFirst()`. Share that row across siblings with a `Group` that has
   `noTag()`.
+* **Work that must happen right before a component renders goes in `beforeRenderE`**, not in a `setPropE`. It runs
+  on every render and refresh, before the `setPropE` expressions and `setRenderedE`, so also while the component is
+  hidden, and it sees the parent's context through `c()`. An embedded screen that passes the parent's selection to its
+  own AM does it there, so its props and `setRenderedE` read the updated AM:
+  `beforeRenderE('$this->getAM()->setSpecNo($this->c("specNo"));')`. Its return value is not kept, so it puts no
+  value in the context the way a `setPropE` used as a hook does.
 * **A click finds its row by the link id in the element id**, through the view of the row the component last rendered
   (`getRowByLinkId`). `clear()` does not reset link ids, so an element drawn for a removed row finds no row and the
   handler sees the `DefaultRow`. Draw the container with the `setPropE('row', ...)` again after replacing the row.
@@ -505,3 +511,7 @@ checked against the code in this repository.
   compiled again (otherwise `NoSuchFieldError`). The map takes no `null` key or value: `put` with a `null` throws
   `NullPointerException`. `Util.getCustomParam`, `Util.getCustomParamJ` and `getInitParameter` still return `null` for
   a `null` name.
+* Since 1.2.5 a component has `beforeRenderE($e)`, which runs at the start of every render and refresh, before the
+  `setPropE` expressions and `setRenderedE`, and returns the component. Before, a screen put such work in a `setPropE`
+  whose value nothing read, such as `setPropE('dummy', 'prepare(); return false;')`. `afterRenderE` now returns the
+  component too, so both chain like the other setters.
