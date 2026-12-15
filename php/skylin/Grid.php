@@ -26,7 +26,7 @@
 			$ret=$ret.'<div class="'.$this->getClasses('grid').'" '.$this->getStyleFull().' id="'.$this->getFullId().'">';
 			for ($y = 0; $y < $this->y; $y++) 
 			{
-				$ret=$ret.'<div style="display: table-row;">';
+				$ret=$ret.'<div class="grid-row" style="display: table-row;">';
 				for ($x = 0; $x < $this->x; $x++) 
 				{
 					$style = 'display: table-cell;vertical-align: '.$this->vertAlign;
@@ -42,7 +42,7 @@
 						$style = $style.';'.$this->rowStyles[$y];
 					}
 					
-					$ret=$ret.'<div style="'.$style.'">';
+					$ret=$ret.'<div class="grid-cell" style="'.$style.'">';
 					if (!is_null($this->children[$i]))
 					{
 						$ret = $ret.$this->children[$i]->renderInContext($this->getContext());

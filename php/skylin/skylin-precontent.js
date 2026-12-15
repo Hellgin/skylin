@@ -599,7 +599,7 @@ function resizeFrozenTable(table, parts)
 	var width = $(table).width();
 	var heightPlaceHolder = document.createElement('div');
 	table.parentNode.insertBefore(heightPlaceHolder, table);
-	heightPlaceHolder.style.height = $(table).height();
+	heightPlaceHolder.style.height = $(table).height() + 'px';
 	var oldDisplay = table.style.display;
 	table.style.display = 'none';
 	var width = Math.min(width,$(table).parent().width());

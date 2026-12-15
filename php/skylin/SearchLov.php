@@ -58,14 +58,14 @@
 			{
 				$table = $table.'<div class="table-row" style="border-style:none">';
 				$table = $table.'<div class="col" style="border-style:none;font-size:0.85em;white-space:nowrap"><div>'.self::escapeHtml($filter->getFilterLabel()).'</div></div>';
-				$table = $table.'<div class="col" style="width:100%;padding-left: 5;border-style:none;font-size:0.85em"><input class ="searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
+				$table = $table.'<div class="col" style="width:100%;padding-left: 5px;border-style:none;font-size:0.85em"><input class ="searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
 				$table = $table.'</div>';
 			}
 			$table = $table.'</div>';
 			
 			foreach($lov->getDisplayColumns() as $col)
 			{
-				$width = self::escapeHtml($col->getDisplayWidth());
+				$width = self::escapeHtml($col->getDisplayWidth()).'px';
 				$table = $table.'<div style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.';display: table-cell;font-weight: bold;color: rgb(0,60,91);font-size:0.9em">'.self::escapeHtml($col->getDisplayLabel()).'</div>';
 				$cols=$cols.$col->getDisplayColumn().',';
 			}
@@ -80,7 +80,7 @@
 				$table = $table.'<div id="'.$this->getFullId().'X'.$row->getLinkId().'" class="search_lov_table-row">';
 				foreach($lov->getDisplayColumns() as $col)
 				{
-					$width = self::escapeHtml($col->getDisplayWidth());
+					$width = self::escapeHtml($col->getDisplayWidth()).'px';
 					$table = $table.'<div class="search_lov_col" style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.'">'.self::escapeHtml($row->getValue($col->getDisplayColumn())).'</div>';
 				}
 				
@@ -94,7 +94,7 @@
 			
 			return '<div class="search_lov_popup" id="'.$this->getFullId().'_lov_popup">
 						<div id="'.$this->getFullId().'_lov_dialog" class="modalDialog">
-							<div style="width: '.self::escapeHtml($lov->getWidth()).';">
+							<div style="width: '.self::escapeHtml($lov->getWidth()).'px;">
 									'.$table.'
 							</div>
 						</div>

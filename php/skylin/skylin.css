@@ -6,6 +6,32 @@ body, html {
   padding: 0;
 }
 
+/* The page is in standards mode (<!DOCTYPE html>), where a percentage height counts only from a parent that has a
+   height. The page and the applications that make it up (Application::fillsPage) fill the window, so an application
+   can fill it with height: 100%. The same goes for the two sides of a Splitter. */
+html, body, .skylin-page, .splitter-pane {
+  height: 100%;
+}
+
+/* A line that holds only fields, check boxes, buttons or images is as high as they are. In standards mode a line is at
+   least as high as the line-height of its container, and a container's font is larger than the text in it (text is
+   0.7em), so form rows, table cells and empty tables would grow. A Group in such a container passes this on to its
+   components. The components take their line height from --skylin-line-height (normal unless the application sets it):
+   an application that sets line-height on a container sets --skylin-line-height to the same value there. The rules
+   are in :where() so that a line-height the application gives a component still applies. Form fields have their own
+   line height (the browser's), so they are left out. */
+:where(.grid-cell, .inner-col, .skylin-table > .container, .search_lov_button, .page_control_item,
+       :is(.grid-cell, .inner-col) .group),
+.page_control > .grid_back_button,
+.page_control > .grid_next_button {
+  line-height: 0;
+}
+:where(.grid-cell, .inner-col, .page_control_item, :is(.grid-cell, .inner-col) .group)
+  > :where(:not(.group, input, select, textarea, button, .TextField_tip, .TextField_tip_disabled)),
+:where(.skylin-table > .container > *) {
+  line-height: var(--skylin-line-height, normal);
+}
+
 .button_image {
     background-color: Transparent;
 	text-indent: 16px;
@@ -72,7 +98,7 @@ body, html {
     outline:none;
 	margin: 0;
 	position:absolute; 
-	top:2;
+	top:2px;
 	right:0
 }
 
@@ -86,8 +112,8 @@ body, html {
     outline:none;
 	margin: 0;
 	position:absolute; 
-	top:-3;
-	right:-8;
+	top:-3px;
+	right:-8px;
 
 }
 
@@ -180,6 +206,7 @@ pointer-events: none;
  .table-col
  {
  	display: inline-block;
+ 	vertical-align: top;
  	background-color:white;
  }
  .table-row{  
@@ -989,8 +1016,6 @@ body.wait, body.wait *{
 {
 	right:0;
 }
-
-#!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 .splitter_reverse
 {

@@ -367,7 +367,7 @@ class Table extends Component
             // the rows of both halves follow this scrollbar, which sits right of the sideways scrolling half
             $bar = $this->isScrolling() ? '<div class="table_frozen_bar"><div class="table_frozen_vscroll"><div></div></div></div>' : '';
             
-            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('table_frozen').'"'.$this->scrollAttributes().'>'.$toolbar.'<div class="table_frozen_body" style="display: table-row"><div class="table_frozen_left" style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'">'.$right.'</div>'.$bar.'</div></div>';
+            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('table_frozen').'"'.$this->scrollAttributes().'>'.$toolbar.'<div class="table_frozen_body" style="display: table-row"><div class="table_frozen_left" style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'px">'.$right.'</div>'.$bar.'</div></div>';
         }
         else
         {

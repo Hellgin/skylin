@@ -72,9 +72,22 @@ checked against the code in this repository.
   `setEditableColumns`, `setReadOnly`, view mode). The name column is written either way.
 * **Download file names are not escaped.** `SkylinBlob.getUrl($name)` puts the name into
   `Content-Disposition: attachment; filename="..."` as it is; keep `"` and line breaks out of it.
-* **Pages render in quirks mode.** `index.php` writes no `<!DOCTYPE html>`, so `document.documentElement.clientHeight`
-  is the height of the whole document, not of the window. A page script that needs the window's height reads
-  `window.innerHeight`.
+* **Pages render in standards mode (since 1.2.5).** `index.php` writes `<!DOCTYPE html>`; before 1.2.5 pages were in
+  quirks mode. Two things differ for an application's CSS:
+  * A percentage height counts only from a parent that has a height. `skylin.css` gives `html`, `body`, the root div of
+    the applications that make up the page (class `skylin-page`: the root application, the one it shows and one pushed
+    on top of either) and both sides of a `Splitter` (class `splitter-pane`) `height: 100%`, so a screen fills them with
+    `height: 100%` as before. A container of the application's own between them needs a height too.
+  * A line is at least as high as its container's line-height, also when it holds only fields, buttons or images. Text
+    is 0.7em of its container, so the container's line is the higher one. `skylin.css` sets `line-height: 0` on grid
+    cells (`grid-cell`, rows are `grid-row`), table cells, Groups inside them and the table's pager, and gives the
+    components in them `--skylin-line-height` (`normal` unless set). An application that sets `line-height` on a
+    container sets `--skylin-line-height` to the same value there. Outside these containers the application's own CSS
+    decides: a multi-line field alone on a line leaves room under it for descenders (give it `display: block`), and
+    links with a smaller font than the bar they sit in sit lower (give the bar their font size).
+
+  `document.documentElement.clientHeight` is now the height of the window; `skylin-precontent.js` reads either through
+  `document.compatMode`.
 * **`TabStrip` identifies tabs by heading.** Two screens opened with the same heading share one tab: the second replaces
   the first. `setCloseable($heading, $closeable)` looks the tab up by position as if it were the sequence number, so call
   it right after `setTab`, before any tab has been closed. `setTabRenderedE` and `setTabEditableE` find the tab by

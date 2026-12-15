@@ -88,6 +88,23 @@
 			}
 			return $this->a()->getTopApplication();
 		}
+
+		/** True for the applications that make up the page: the root, the application it shows and one pushed on top of
+		 *  either. Their root div has the class skylin-page, which fills the window (skylin.css). */
+		function fillsPage()
+		{
+			$root = self::getRootApplication();
+			if ($this === $root || $this->a() === $root)
+			{
+				return true;
+			}
+			return $this->below != null && $this->below->fillsPage();
+		}
+
+		protected function groupClasses()
+		{
+			return $this->getClasses($this->fillsPage() ? 'group skylin-page' : 'group');
+		}
 		
 
 		function getChildApplication($name,$instanceName = null)
@@ -185,7 +202,7 @@
 				// An application with another one pushed on top of it still takes its place in the page, and so still has its
 				// own classes (the same ones its normal render gives its root div, see Group). They matter when the pushed
 				// application is laid out by them: a screen that fills the tab (CSS class screen-root) needs its parent to.
-				$ret = '<div id='.$this->getFullId().' class="'.$this->getClasses('group').'">';
+				$ret = '<div id='.$this->getFullId().' class="'.$this->groupClasses().'">';
 				$ret = $ret.$this->above->renderInContext($this->c());
 				$ret = $ret.'</div>';
 				return $ret;

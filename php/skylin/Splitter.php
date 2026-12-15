@@ -14,6 +14,8 @@ class Splitter extends Component
 		parent::__construct();
 		$this->groupLeft = new Group();
 		$this->groupRight = new Group();
+		$this->groupLeft->addClass('splitter-pane');
+		$this->groupRight->addClass('splitter-pane');
 	}
 	
 	function setClosedE($c)
