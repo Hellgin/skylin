@@ -90,23 +90,14 @@ class Splitter extends Component
 			
 			 $id = $this->getFullId();
 			 
-			return '<div class="new_splitter" id="'.$id.'">
-										
-    <div class="'.$left.'" id="'.$id.'_left">
-	'.$this->groupLeft->renderInContext($this->getContext()).'								
-    </div>
-			
-	<div class="'.$bar.'" id="'.$id.'_bar" '.$this->barStyle.'>
-	<div class = "'.$button.'" id="'.$id.'_button" style="background-image: url(skylin/images/splitter_arrow.png)"></div>
-	</div>		
-			
-    <div class="'.$right.'" id="'.$id.'_right">	
-	'.$this->groupRight->renderInContext($this->getContext()).'				
-    </div>
-			
-</div>
-			
-</div>';
+			// no white space between the two sides: they are inline blocks that together take the whole width
+			return '<div class="new_splitter" id="'.$id.'">'
+				.'<div class="'.$left.'" id="'.$id.'_left">'.$this->groupLeft->renderInContext($this->getContext()).'</div>'
+				.'<div class="'.$bar.'" id="'.$id.'_bar" '.$this->barStyle.'>'
+				.'<div class = "'.$button.'" id="'.$id.'_button" style="background-image: url(skylin/images/splitter_arrow.png)"></div>'
+				.'</div>'
+				.'<div class="'.$right.'" id="'.$id.'_right">'.$this->groupRight->renderInContext($this->getContext()).'</div>'
+				.'</div>';
 		}
 		else
 		{

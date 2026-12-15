@@ -1,642 +1,225 @@
+/* What the components need to work, and a plain look, so that a page without a stylesheet of its own still looks whole.
+   Colours, fonts and sizes beyond that belong to the application's stylesheet (MAIN_CSS, setCss). Every rule is in
+   :where(), so it has no specificity: a rule of the application wins whatever its selector, and Skylin's rules among
+   themselves go by their order. The Date calendar rules at the end are the exception: they have to win over the
+   calendar's own stylesheet. skylin-classic.css has the look Skylin had before 1.3.0.
 
+   The page is in standards mode (<!DOCTYPE html>). Text has the font size of its container: the components set none,
+   so one size on body (or on any container) sizes everything in it. */
 
-
-body, html {
+:where(html, body) {
   margin: 0;
   padding: 0;
 }
 
-/* The page is in standards mode (<!DOCTYPE html>), where a percentage height counts only from a parent that has a
-   height. The page and the applications that make it up (Application::fillsPage) fill the window, so an application
-   can fill it with height: 100%. The same goes for the two sides of a Splitter. */
-html, body, .skylin-page, .splitter-pane {
+:where(body) {
+  font-family: system-ui, sans-serif;
+  font-size: 0.7rem;
+}
+
+:where(input, select, textarea, button) {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* A percentage height counts only from a parent that has a height. The page and the applications that make it up
+   (Application::fillsPage) fill the window, so an application can fill it with height: 100%. The same goes for the two
+   sides of a Splitter. */
+:where(html, body, .skylin-page, .splitter-pane) {
   height: 100%;
 }
 
-/* A line that holds only fields, check boxes, buttons or images is as high as they are. In standards mode a line is at
-   least as high as the line-height of its container, and a container's font is larger than the text in it (text is
-   0.7em), so form rows, table cells and empty tables would grow. A Group in such a container passes this on to its
-   components. The components take their line height from --skylin-line-height (normal unless the application sets it):
-   an application that sets line-height on a container sets --skylin-line-height to the same value there. The rules
-   are in :where() so that a line-height the application gives a component still applies. Form fields have their own
-   line height (the browser's), so they are left out. */
-:where(.grid-cell, .inner-col, .skylin-table > .container, .search_lov_button, .page_control_item,
-       :is(.grid-cell, .inner-col) .group),
-.page_control > .grid_back_button,
-.page_control > .grid_next_button {
+:where(body.wait, body.wait *) {
+  cursor: progress !important;
+}
+
+/* ------------------------------------------------------------------ text and fields */
+
+:where(.label, .RoTextField, .LinkTextField) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(.LinkTextField) {
+  display: inline-block;
+  cursor: pointer;
+  color: LinkText;
+}
+
+:where(.LinkTextField:hover) {
+  text-decoration: underline;
+}
+
+:where(.LinkTextField[disabled]) {
+  color: GrayText;
+  pointer-events: none;
+}
+
+:where(.number-align) {
+  text-align: right;
+}
+
+:where(.number-align-center) {
+  text-align: center;
+}
+
+:where(.TextField, .TextFieldMulti, .DateField, .choiceLov) {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+}
+
+:where(.DateField) {
+  width: calc(100% - 20px);
+}
+
+/* TextField::focusEdit: reads as text until it has the focus */
+:where(.TextField_focusedit:not(:focus)) {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+:where(.TextFieldMulti[readonly]) {
+  border: none;
+}
+
+:where(.check) {
+  margin: 0;
+  padding: 0;
+}
+
+/* An editable field renders inside its tip, which shows the field's error when the pointer is on it. */
+:where(.TextField_tip, .TextField_tip_disabled) {
+  width: 100%;
+  display: inline;
+}
+
+:where(.TextField_tip[data-tip]) {
+  position: relative;
+}
+
+:where(.TextField_tip[data-tip])::before {
+  content: '';
+  display: none;
+  position: absolute;
+  top: 30px;
+  left: 35px;
+  z-index: 8;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 5px solid #1a1a1a;
+}
+
+:where(.TextField_tip[data-tip])::after {
+  content: attr(data-tip);
+  display: none;
+  position: absolute;
+  top: 35px;
+  left: 0;
+  z-index: 9;
+  padding: 5px 8px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: 3px;
+  background: #1a1a1a;
+  color: #fff;
+  white-space: nowrap;
+}
+
+:where(.TextField_tip[data-tip]:hover)::before,
+:where(.TextField_tip[data-tip]:hover)::after {
+  display: block;
+}
+
+:where(.error) {
+  display: inline-block;
+  outline: 3px solid red;
+  outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------------ buttons */
+
+:where(.button) {
+  white-space: nowrap;
+}
+
+:where(.button[disabled]) {
+  pointer-events: none;
+}
+
+/* Buttons that show only their image */
+:where(.button_image, .file_upload_trigger, .file_download, .search_lov_button, .search_lov_close, .calendarButton,
+       .anchor_panel_close, .tab_close) {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+:where(.button_image, .file_upload_trigger, .file_download) {
+  text-indent: 16px;
+  user-select: none;
+}
+
+/* These hold only an image, so they are as high as the image (a line is otherwise at least as high as the text). */
+:where(.search_lov_button, .search_lov_close, .calendarButton, .anchor_panel_close, .tab_close) {
   line-height: 0;
 }
-:where(.grid-cell, .inner-col, .page_control_item, :is(.grid-cell, .inner-col) .group)
-  > :where(:not(.group, input, select, textarea, button, .TextField_tip, .TextField_tip_disabled)),
-:where(.skylin-table > .container > *) {
-  line-height: var(--skylin-line-height, normal);
+
+/* ------------------------------------------------------------------ search LOV and Date */
+
+:where(.searchLov, .dateContainer) {
+  position: relative;
 }
 
-.button_image {
-    background-color: Transparent;
-	text-indent: 16px;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	margin: 0;
-	
-	    -webkit-touch-callout: none; 
-  -webkit-user-select: none;   
-  -khtml-user-select: none
-  -moz-user-select: none;  
-  -ms-user-select: none;       
-  user-select: none;    
+:where(.nestedTextField) {
+  margin-right: 20px;
 }
 
-.file_upload_trigger {
-    background-color: Transparent;
-	text-indent: 16px;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	margin: 0;
+:where(.search_lov_button, .calendarButton) {
+  position: absolute;
+  right: 0;
+  top: 2px;
 }
 
-.file_download {
-    background-color: Transparent;
-	text-indent: 16px;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	margin: 0;
+:where(.search_lov_close) {
+  position: absolute;
+  top: 2px;
+  right: 0;
 }
 
-.file_area_standalone {
-	width: 100px;
-	height: 100px;
-	overflow-y: auto;
-	overflow-x: hidden;
+:where(.search_lov_popup) {
+  text-align: left;
 }
 
-.file_area_uploaded_text {
-	color: green;
-	font-weight: bold;
+:where(.search_lov_heading) {
+  display: table-cell;
+  font-weight: bold;
 }
 
-.file_area_standalone.file_area_disabled {
-	opacity: 0.5;
+:where(.search_lov_table-row) {
+  display: table-row;
+  text-align: left;
 }
 
-.search_lov_close {
-    background-color: Transparent;
-	text-indent: 16px;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	margin: 0;
-	position:absolute; 
-	top:2px;
-	right:0
+:where(.search_lov_table-row:hover) {
+  outline: 2px solid #888;
+  outline-offset: -2px;
 }
 
-.anchor_panel_close {
-    background-color: Transparent;
-	text-indent: 16px;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	margin: 0;
-	position:absolute; 
-	top:-3px;
-	right:-8px;
-
-}
-
-/*.button {
-    background-color: rgb(200,224,245);
-	border-color: rgb(149,182,212);
-	margin: 0;
-	white-space:nowrap;
-}*/
-
-.button {
-  color: #fff;
-  text-shadow: -2px 2px #346392;
-  background-color: #ff9664;
-  background-image: -webkit-gradient(linear, left top, left bottom, from(#6496c8), to(#346392));
-  background-image: -webkit-linear-gradient(top, #6496c8, #346392);
-  background-image: -moz-linear-gradient(top, #6496c8, #346392);
-  background-image: -o-linear-gradient(top, #6496c8, #346392);
-  background-image: -ms-linear-gradient(top, #6496c8, #346392);
-  background-image: linear-gradient(top, #6496c8, #346392);
-  filter: progid:DXImageTransform.Microsoft.gradient(GradientType=0,StartColorStr='#ff9664', EndColorStr='#c86432');
-  -webkit-box-shadow: inset 0 0 0 1px #27496d;
-  -moz-box-shadow: inset 0 0 0 1px #27496d;
-  box-shadow: inset 0 0 0 1px #27496d;
-  border: none;
-  -webkit-border-radius: 2.5px;
-  -moz-border-radius: 2.5px;
-  border-radius: 2.5px;
-  height: 21px;
-  
-    -webkit-touch-callout: none; 
-  -webkit-user-select: none;   
-  -khtml-user-select: none
-  -moz-user-select: none;  
-  -ms-user-select: none;       
-  user-select: none;       
-                     
-}
-.button[disabled]{
-color: lightgrey;
-pointer-events: none;
-}
-
-.button:hover {
-  -webkit-box-shadow: inset 0 0 0 1px #27496d,0 2px 5px #193047;
-  -moz-box-shadow: inset 0 0 0 1px #27496d,0 2px 5px #193047;
-  box-shadow: inset 0 0 0 1px #27496d,0 2px 5px #193047;
-}
-
-.button:active {
-  -webkit-box-shadow: inset 0 0 0 1px #27496d,inset 0 5px 30px #193047;
-  -moz-box-shadow: inset 0 0 0 1px #27496d,inset 0 5px 30px #193047;
-  box-shadow: inset 0 0 0 1px #27496d,inset 0 5px 30px #193047;
-}
-
-.container{
-    display:table,inline;
-    border-collapse: collapse;
-    }
-	
-.search_lov_container{
-    display:table,inline;
-    border-collapse: collapse;
-    }
- .heading{
-     #font-weight: bold;
-     display:table-row;
-     background-color:rgb(240,244,250);
-     text-align: left;
-     #line-height: 25px;
-     height:26px;
-     fonr-size: 0.7em;
-     #font-size: 14px;
-     #font-family:georgia;
-     #color:#fff;
-     
- }
-  .footer{
-     #font-weight: bold;
-     display:table-row;
-     background-color:rgb(240,244,250);
-     text-align: left;
-     height: 15px;
-     fonr-size: 0.7em;
-     #font-size: 14px;
-     #font-family:georgia;
-     #color:#fff;
-     
- }
- .table-col
- {
- 	display: inline-block;
- 	vertical-align: top;
- 	background-color:white;
- }
- .table-row{  
-     display:table-row;
-     text-align: left;
-     height:22px;
-     min-height:22px;
- }
- 
- .table-row-hover {
-      display:table-row;
-     text-align: left;
-     height:22px;
-     min-height:22px;
- background-color:rgb(255,238,168);}
- 
- .table-row_selected{  
-     display:table-row;
-     text-align: left;
-	 #outline: 2px solid rgb(0,60,91);
-     #outline-offset: -2px;
-     height:22px;
-     min-height:22px;
-     background-color:rgb(179,198,219);
- }
- 
- .table-row_drag-over
- {
- 	outline: rgb(100,160,100) solid 2px;
- 	outline-offset: -2px;
- }
- 
- .col{ 
-	display:table-cell;
-	#display: inline-block;
- 	border: 1px solid rgb(238,238,238);
-	#overflow:hidden;
-	vertical-align: middle;
- }
- 
-  .inner-col{ 
-	padding-left:2px;
- }
-
- /* Table columns: the heading cell, the data cells and the footer cell of a column must have the same box (width,
-    borders, padding), or the heading drifts away from the data. Table.php gives all three the same min/max width, so
-    the same box model here keeps them exactly aligned. A theme may change the border colour and width, but only
-    equally for the three (or draw a separator with box-shadow, as the Intranet theme does). */
- .col, .heading-col, .footer-col{
-	box-sizing:content-box;
-	padding:0;
-	border-style:solid;
- }
- .inner-col{
-	box-sizing:content-box;
- }
- 
- .heading-col{ 
-	display:table-cell;
-	#display: inline-block;
- 	border: 1px solid rgb(214,223,230);
-	#overflow:hidden;
-	vertical-align: middle;
-	position:relative
- }
- 
-  .heading-sort{ 
- position:absolute;
- top:-5px;
- right:0px;
- }
- 
-   .heading-sort-selected{ 
- position:absolute;
- top:-5px;
- right:0px;
- }
- 
- 
-  .heading-sort{ display:none; }
- .heading-col:hover .heading-sort{ display:block; }
- 
- .heading-sort-asc
- {	
- 	content:url("images/col_sort_asc.png");
- }
- 
-  .heading-sort-desc
- {	
- 	content:url("images/col_sort_desc.png");
- }
- 
-  .heading-sort-asc-selected
- {	
- 	content:url("images/col_sort_asc_selected.png");
- }
- 
-  .heading-sort-desc-selected
- {	
- 	content:url("images/col_sort_desc_selected.png");
- }
-
- 
-  .footer-col{ 
-	display:table-cell;
-	#display: inline-block;
- 	border: 1px solid rgb(214,223,230);
-	#overflow:hidden;
-	vertical-align: middle;
- }
- 
-  .heading-selected{ 
-	background-color: rgb(179,198,219);
- }
- 
- .last-frozen-col
- {
- 	border-right: 1px solid rgb(0,175,214);
- }
- 
- .table_frozen_row
- {
- 	overflow-x:scroll;
- 	overflow-y:hidden;
- }
- 
- /* The scrollbar of a frozen table with setHeight or fillHeight, right of the sideways scrolling half. The page script
-    sets its width, puts it level with the rows and gives its inner div the rows' height. */
- .table_frozen_bar
- {
- 	display:table-cell;
- 	vertical-align:top;
- }
- .table_frozen_vscroll
- {
- 	width:17px;
- 	overflow-x:hidden;
- 	overflow-y:auto;
- }
- .table_frozen_vscroll > div
- {
- 	width:1px;
- }
- 
-  .search_lov_col{ 
-	display:table-cell;
- 	border: 1px solid #CCC;
-	font-size: 0.7em;
-	background: white;
-	white-space:nowrap;
-	overflow:hidden;
-	cursor: pointer;
- }
- 
- .search_lov_table-row{  
-     display:table-row;
-     text-align: left;
- }
- 
-  .search_lov_table-row:hover{  
-	 outline: 2px solid rgb(0,60,91);
-     outline-offset: -2px;
- }
- 
- .modalDialog {
-	position: fixed;
-	font-family: Arial, Helvetica, sans-serif;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	background: rgba(0,0,0,0.8);
-	z-index: 9998;
-	opacity:0;
-	-webkit-transition: opacity 400ms ease-in;
-	-moz-transition: opacity 400ms ease-in;
-	transition: opacity 400ms ease-in;
-	pointer-events: none;
-}
-
-
-.modalDialog-open{
-	opacity:1;
-	pointer-events: auto;
-}
-
-.modalDialog > div {
-	width: 400px;
-	position: relative;
-	margin: 10% auto;
-	padding: 5px 20px 13px 20px;
-	border-radius: 10px;
-	background: #fff;
-	background: -moz-linear-gradient(#fff, #999);
-	background: -webkit-linear-gradient(#fff, #999);
-	background: -o-linear-gradient(#fff, #999);
-}
-
-.close {
-	background: #606061;
-	color: #FFFFFF;
-	line-height: 25px;
-	position: absolute;
-	right: -12px;
-	text-align: center;
-	top: -10px;
-	width: 24px;
-	text-decoration: none;
-	font-weight: bold;
-	-webkit-border-radius: 12px;
-	-moz-border-radius: 12px;
-	border-radius: 12px;
-	-moz-box-shadow: 1px 1px 3px #000;
-	-webkit-box-shadow: 1px 1px 3px #000;
-	box-shadow: 1px 1px 3px #000;
-}
-
-.close:hover { background: #00d9ff; }
-
-/* Number fields. number-align is right; number-align-center is the centered variant. A theme can override these. */
-.number-align {
-	text-align: right;
-}
-.number-align-center {
-	text-align: center;
-}
-
-.TextField:focus{
-
-width: 100%;
-font-size: 0.7em;
-margin: 0;
-border-style:solid;
-border-color: rgb(222,228,231);
-border-width:1px;
-border-radius: 3px;
-}
-
-.TextField:not(:focus){
-
-width: 100%;
-font-size: 0.7em;
-margin: 0;
-border-style:solid;
-border-color: rgb(222,228,231);
-border-width:1px;
-border-radius: 3px;
-}
-
-.TextField_focusedit:not(:focus){
-
-color:rgb(0,90,255);
-border-color:transparent;
-background-color:transparent;
-}
-
-.TextFieldMulti{
-
-width: 100%;
-font-size: 0.7em;
-margin: 0;
-border-style:solid;
-border-color: rgb(222,228,231);
-border-width:1px;
-border-radius: 3px;
-}
-
-.TextFieldMulti[readonly]{
-border:none;
-}
-
-.DateField{
-
-width: 100%;
-font-size: 0.7em;
-margin: 0;
-border-style:solid;
-border-color: rgb(222,228,231);
-border-width:1px;
-border-radius: 3px;
-}
-.RoTextField{
-white-space:nowrap;
-overflow:hidden;
-text-overflow: ellipsis;
-font-size: 0.7em;
-}
-.label{
-font-size: 0.7em;
-white-space:nowrap;
-overflow:hidden;
-text-overflow: ellipsis;
-}
-.LinkTextField{
-display: inline-block;
-white-space:nowrap;
-overflow:hidden;
-text-overflow: ellipsis;
-font-size: 0.7em;
-cursor:pointer;
-color: rgb(0,60,91);
--moz-transition:all 0.4s linear 0s;
--webkit-transition:all 0.4s linear 0s;
--o-transition:all 0.4s linear 0s;
-}
-
-.LinkTextField:hover{
-	background-color:lightblue;
-	color:darkred;
-}
-
-.LinkTextField[disabled]{
-color: grey;
-pointer-events: none;
-}
-
-.TextField_tip,.TextField_tip_disabled
-{
-	width: 100%;
-	display: inline;
-}
-
-.TextField_tip[data-tip] {
-	position:relative;
-
-}
-.TextField_tip[data-tip]:before {
-	content:'';
-	/* hides the tooltip when not hovered */
-	display:none;
-	content:'';
-	display:none;
-	border-left: 5px solid transparent;
-	border-right: 5px solid transparent;
-	border-bottom: 5px solid #1a1a1a;
-	position:absolute;
-	top:30px;
-	left:35px;
-	z-index:8;
-	font-size:0;
-	line-height:0;
-	width:0;
-	height:0;
-	position:absolute;
-	top:30px;
-	left:35px;
-	z-index:8;
-	font-size:0;
-	line-height:0;
-	width:0;
-	height:0;
-}
-.TextField_tip[data-tip]:after {
-	display:none;
-	content:attr(data-tip);
-	position:absolute;
-	top:35px;
-	left:0px;
-	padding:5px 8px;
-	background:#1a1a1a;
-	color:#fff;
-	z-index:9;
-	font-size: 0.75em;
-	height:18px;
-	line-height:18px;
-	-webkit-border-radius: 3px;
-	-moz-border-radius: 3px;
-	border-radius: 3px;
-	white-space:nowrap;
-	word-wrap:normal;
-}
-.TextField_tip[data-tip]:hover:before,
-.TextField_tip[data-tip]:hover:after {
-	display:block;
-}
-
-.searchLov
-{
-	position: relative;
-}
-
-.nestedTextField
-{
-	margin-right: 20px;
-}
-
-.search_lov_button 
-{
-    background-color: Transparent;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	position: absolute;
-	padding: 0;
-	margin: 0;
-	right: 0px;
-	top: 2px;
-}
-
-.search_lov_popup
-{
-	text-align:left;
-	color:black;
-}
-
-.dateContainer
-{
-	position: relative;
-}
-
-.DateField
-{
-	width:calc(100% - 20px);
-}
-
-.calendarButton
-{
-    background-color: Transparent;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
-	position: absolute;
-	padding: 0;
-	margin: 0;
-	right: 0px;
-	top: 2px;
+:where(.search_lov_col) {
+  display: table-cell;
+  border: 1px solid #ccc;
+  background: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
 }
 
 /* the Date calendar (Vanilla Calendar Pro), above a ModalPanel */
@@ -735,615 +318,566 @@ div[data-skylin-date-picker]
 	border-top: 5px solid currentColor;
 }
 
- .error{  
-	 display: inline-block;
-	 outline: 3px solid red;
-     outline-offset: -2px;
- }
- 
+/* ------------------------------------------------------------------ files */
 
- .css3-tabstrip
-{
-    width: 100%;
-    height: 100%;
-}    
- 
-.css3-tabstrip ul,
-.css3-tabstrip li
-{
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
- 
-.css3-tabstrip,
-.css3-tabstrip input[type="radio"]:checked + label
-{
-    position: relative;
-}
- 
-.css3-tabstrip li,
-.css3-tabstrip input[type="radio"] + label
-{
-    display: inline-block;
-}
- 
-.css3-tabstrip li > div,
-.css3-tabstrip input[type="radio"]
-{
-    position: absolute;
-}
- 
-.css3-tabstrip li > div,
-.css3-tabstrip input[type="radio"] + label
-{
-    border: solid 1px #ccc;
-}
- 
-.css3-tabstrip
-{
-    #font: normal 11px Arial, Sans-serif;
-    #color: #404040;
-}
- 
-.css3-tabstrip li
-{
-    vertical-align: top;
-}
- 
-.css3-tabstrip li:first-child
-{
-    #margin-left: 8px;
-}
- 
-.css3-tabstrip li > div
-{
-    top: 20px;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    #padding: 8px;
-    overflow: auto;
-    background: #fff;
-    -moz-box-sizing: border-box;
-    -webkit-box-sizing: border-box;
-    box-sizing: border-box;
-}
- 
-.css3-tabstrip input[type="radio"] + label
-{
-    margin: 0 2px 0 0;
-    padding: 0 10px 0 10px;
-    line-height: 19px;
-    background: #f1f1f1;
-    text-align: center;
-    border-radius: 5px 5px 0 0;
-    cursor: pointer;
-    -moz-user-select: none;
-    -webkit-user-select: none;
-    user-select: none;
-}
- 
-.css3-tabstrip input[type="radio"]:checked + label
-{
-    z-index: 1;
-    background: #fff;
-    border-bottom-color: #fff;
-    cursor: default;
-	font-weight:bold;
-}
- 
-.css3-tabstrip input[type="radio"]
-{
-    opacity: 0;
-
-}
- 
-.css3-tabstrip input[type="radio"] ~ div
-{
-    display: none;
-}
- 
-.css3-tabstrip input[type="radio"]:checked:not(:disabled) ~ div
-{
-    display: block;
-    border-radius: 0 2px 2px 2px;
-}
- 
-.css3-tabstrip input[type="radio"]:disabled + label
-{
-    opacity: .5;
-    cursor: no-drop;
+:where(.file_area_standalone) {
+  width: 100px;
+  height: 100px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.tab_close {
-    background-color: Transparent;
-    background-repeat:no-repeat;
-    border: none;
-    cursor:pointer;
-    overflow: hidden;
-    outline:none;
+:where(.file_area_standalone.file_area_disabled) {
+  opacity: 0.5;
 }
 
-.tab_label
-{
-	font-size: 0.70em;
+/* a dropped file, once it is stored */
+:where(.file_area_uploaded_text) {
+  color: green;
+  font-weight: bold;
 }
 
-body.wait, body.wait *{
- cursor: progress !important;   
+/* ------------------------------------------------------------------ groups and grids */
+
+:where(.group_heading) {
+  font-weight: bold;
 }
 
-.group
-{
-	border-width: 1px;
-	border-color: LightGrey;
-	#border-radius: 10px;
-	outline-width: 1px;
-	outline-color: LightGrey;
-	#overflow:hidden;
-	text-overflow: ellipsis;
+/* ------------------------------------------------------------------ tables */
+
+:where(.heading, .footer) {
+  display: table-row;
+  text-align: left;
+  background-color: #f0f4fa;
 }
 
-.group_heading
-{
-	color: rgb(0,60,91);
-	#color: DarkSlateGray;
-	font-weight: bold;
-	font-size: 0.7em;
-}
-.grid
-{
-	display: table,inline;
-}
-.grid_back_button
-{
-  all:unset;
+:where(.heading) {
+  height: 26px;
 }
 
-.grid_next_button
-{
-  all:unset;
+:where(.footer) {
+  height: 15px;
+}
+
+:where(.table-col) {
+  display: inline-block;
+  vertical-align: top;
+}
+
+:where(.table-row, .table-row-hover, .table-row_selected) {
+  display: table-row;
+  text-align: left;
+  height: 22px;
+}
+
+:where(.table-row_selected, .heading-selected) {
+  background-color: #b3c6db;
+}
+
+:where(.table-row_drag-over) {
+  outline: 2px solid #64a064;
+  outline-offset: -2px;
+}
+
+/* The heading cell, the data cells and the footer cell of a column must have the same box (width, borders, padding), or
+   the heading drifts away from the data. Table.php gives all three the same min/max width, so the same box model here
+   keeps them exactly aligned. An application may change the border colour and width, but only equally for the three
+   (or draw a separator with box-shadow). */
+:where(.col, .heading-col, .footer-col) {
+  display: table-cell;
+  vertical-align: middle;
+  box-sizing: content-box;
+  padding: 0;
+  border: 1px solid #eee;
+}
+
+:where(.heading-col, .footer-col) {
+  border-color: #d6dfe6;
+}
+
+:where(.heading-col) {
+  position: relative;
+}
+
+:where(.inner-col) {
+  box-sizing: content-box;
+  padding-left: 2px;
+}
+
+:where(.last-frozen-col) {
+  border-right-color: #999;
+}
+
+:where(.heading-sort, .heading-sort-selected) {
+  position: absolute;
+  top: -5px;
+  right: 0;
+}
+
+:where(.heading-sort) {
+  display: none;
+}
+
+:where(.heading-col:hover .heading-sort) {
+  display: block;
+}
+
+:where(.heading-sort-asc) {
+  content: url("images/col_sort_asc.png");
+}
+
+:where(.heading-sort-desc) {
+  content: url("images/col_sort_desc.png");
+}
+
+:where(.heading-sort-asc-selected) {
+  content: url("images/col_sort_asc_selected.png");
+}
+
+:where(.heading-sort-desc-selected) {
+  content: url("images/col_sort_desc_selected.png");
+}
+
+:where(.table_frozen_row) {
+  overflow-x: scroll;
+  overflow-y: hidden;
+}
+
+/* The scrollbar of a frozen table with setHeight or fillHeight, right of the sideways scrolling half. The page script
+   sets its width, puts it level with the rows and gives its inner div the rows' height. */
+:where(.table_frozen_bar) {
+  display: table-cell;
+  vertical-align: top;
+}
+
+:where(.table_frozen_vscroll) {
+  width: 17px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+:where(.table_frozen_vscroll > div) {
+  width: 1px;
+}
+
+:where(.page_control) {
+  margin-top: 5px;
+}
+
+:where(.page_control_item) {
+  display: inline-block;
+}
+
+:where(.page_control_item > div) {
   margin-left: 5px;
 }
 
-.grid_back_button:active ,.grid_next_button:active
-{
-    box-shadow: inset 0 0 0 1px #27496d,inset 0 5px 30px #193047;
+:where(.grid_back_button, .grid_next_button) {
+  all: unset;
+  line-height: 0;
+  cursor: pointer;
 }
 
-.new_splitter {
-    height:100%;
-	width:100%;
-    font-size:0px;
-	position:absolute;
-	white-space: nowrap;
-	
+:where(.grid_next_button) {
+  margin-left: 5px;
 }
 
-.splitter_left {
-    font-size:16px;
-    display: inline-block;
-    width:calc(100% - 410px);
-    height:100%;
-    overflow:auto;
+/* the toolbar of a Table (Table::addToolbar...) */
+:where(.nav) {
+  border: 1px solid #ddd;
+  background: #f5f5f5;
 }
 
-.splitter_left_closed 
-{
-	width:100%;
-}
-	
-
-.splitter_right {
-    font-size:16px;
-    vertical-align:top;
-    display: inline-block;
-    width:410px;
-    height:100%;
-    overflow:auto;
+:where(.nav .nav_ul) {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.splitter_right_closed
-{
-	display:none;
+:where(.nav_ul .nav_ul_li) {
+  all: unset;
+  display: inline-block;
+  position: relative;
 }
 
-.splitter
-{
-	        overflow-x:auto;  
-            margin-right:410px; 
-			height:100%;
-
-}
-.splitter_closed
-{
-	margin-right:0;
+:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div) {
+  all: inherit;
+  padding: 3px 10px 0 10px;
+  border-right: 1px solid #ddd;
+  min-height: 19px;
+  height: auto;
 }
 
-.splitter_bar {
-    z-index: 2;
-	position:absolute; 
-	width: 1px;
-	height:100%;
-    right:410px;
-	top:0;
-   
-	background-color: rgb(0,60,91);
-
+:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div:hover, .nav_ul .nav_ul_li .nav_ul_li_button:hover,
+       .nav_ul .nav_ul_li .nav_ul_li_button:focus) {
+  background: #e6e6e6;
 }
 
-.splitter_button
-{
-    cursor: col-resize;
-	width: 7px;
-	height:22px;
-	position:absolute;
-	bottom: 50%;
-	left:0;
-	right:auto;
-	
-        -moz-transform: scaleX(-1);
-        -o-transform: scaleX(-1);
-        -webkit-transform: scaleX(-1);
-        transform: scaleX(-1);
-        filter: FlipH;
-        -ms-filter: "FlipH";
-		
+:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div .button_image[disabled]) {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
-
-.splitter_button_closed
-{
-	#transform: scaleX(-1);
-	#filter: FlipH;
-	
-	
-        -moz-transform: scaleX(1);
-        -o-transform: scaleX(1);
-        -webkit-transform: scaleX(1);
-        transform: scaleX(1);
-        filter: FlipH;
-        -ms-filter: "FlipH";
-		
-		
-	right: 0;
-	left:auto;
+:where(.nav_ul .nav_ul_li .nav_ul_li_button) {
+  all: inherit;
+  margin: 2px;
+  padding: 2px 10px 2px 0;
+  min-height: 19px;
+  height: auto;
+  cursor: pointer;
 }
 
-
-.splitter_bar_closed
-{
-	right:0;
+:where(.nav_ul .nav_ul_li .nav_ul_li_button img) {
+  margin-right: 5px;
 }
 
-.splitter_reverse
-{
-			
-	        #overflow-x:auto;  
-			height:100%;
-
+:where(.nav_ul_li_ul) {
+  display: none;
+  position: absolute;
+  top: 100%;
+  white-space: nowrap;
+  background: #fff;
 }
 
-.splitter_left_reverse {
-display:inline-block;	
-width:205px; 
-height:100%; 
+:where(.nav_ul_li_button:focus + .nav_ul_li_ul, .nav_ul_li_ul:hover) {
+  display: block;
+  top: 30px;
+  left: 10px;
+  z-index: 1000;
+  padding: 0;
+  margin: 0;
+  box-shadow: 0 0 3px;
 }
 
-.splitter_right_reverse {
-	
-	float: right;
-	width: calc(100% - 205px);
-	height:100%;  
+:where(.nav_ul_li_ul > li) {
+  display: block;
 }
 
-.splitter_bar_reverse {
-    z-index: 1;
-	position:absolute; 
-	width: 1px;
-	height:100%;
-    left:205px;
-	top:0;
-	background-color: rgb(0,60,91);
+:where(.nav_ul_li_ul > li > div) {
+  all: inherit;
+  display: inherit;
+  background-color: #fff;
 }
 
-.splitter_left_reverse300 {
-display:inline-block;	
-width:300px; 
-height:100%; 
+:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField) {
+  all: inherit;
+  padding: 5px;
+  cursor: pointer;
 }
 
-.splitter_right_reverse300 {
-	
-	float: right;
-	width: calc(100% - 300px);
-	height:100%;  
+:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField[disabled]) {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
-.splitter_bar_reverse300 {
-    z-index: 1;
-	position:absolute; 
-	width: 1px;
-	height:100%;
-    left:300px;
-	top:0;
-	background-color: rgb(0,60,91);
+:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div:hover) {
+  background-color: #e6e6e6;
 }
 
-.splitter_button_reverse
-{
-    cursor: col-resize;
-	width: 7px;
-	height:22px;
-	position:absolute;
-	bottom: 50%;
-	right:0;
-	left:auto;
-	
-        -moz-transform: scaleX(1);
-        -o-transform: scaleX(1);
-        -webkit-transform: scaleX(1);
-        transform: scaleX(1);
-        filter: FlipH;
-        -ms-filter: "FlipH";
-		
+/* ------------------------------------------------------------------ ModalPanel, AnchorPanel, tooltips */
+
+/* A closed panel is hidden, so Tab does not walk into its fields. */
+:where(.modalDialog) {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-
-.splitter_button_closed_reverse
-{
-	#transform: scaleX(-1);
-	#filter: FlipH;
-	
-	
-        -moz-transform: scaleX(-1);
-        -o-transform: scaleX(-1);
-        -webkit-transform: scaleX(-1);
-        transform: scaleX(-1);
-        filter: FlipH;
-        -ms-filter: "FlipH";
-		
-		
-	left: 0;
-	right:auto;
+:where(.modalDialog-open) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
-.splitter_closed_reverse
-{
-	margin-left:0;
+:where(.modalDialog > div) {
+  position: relative;
+  width: 400px;
+  margin: 10% auto;
+  padding: 5px 20px 13px 20px;
+  background: #fff;
 }
 
-
-
-.splitter_left_closed_reverse
-{
-	#display:none;
-	width: 0%;
-	overflow:hidden;
+:where(.close) {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  width: 24px;
+  line-height: 25px;
+  border-radius: 12px;
+  background: #606061;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  font-weight: bold;
 }
 
-.splitter_right_closed_reverse
-{
-	float: left;
-	width: 100%;
+:where(.AnchorPanel) {
+  position: absolute;
+  z-index: 3;
+  border: 1px solid #ccc;
+  background-color: #fff;
 }
 
-
-
-.splitter_bar_closed_reverse
-{
-	left:0;
+:where(.anchor_panel_close) {
+  position: absolute;
+  top: -3px;
+  right: -8px;
 }
 
-.splitter_closed_reverse
-{
-	margin-right:0;
-}
-
-.choiceLov
-{
-	width:100%;
-	height:17px;
-	margin:0;
-	border-style:solid;
-	border-color: rgb(222,228,231);
-	border-width:1px;
-	border-radius: 3px;
-	font-size: 0.7em;
-}
-
-.AnchorPanel
-{
-	background-color:white;
-	border-width: 2px;
-	border-color: LightGrey;
-	border-radius: 10px 0px 10px 10px;
-	border-style: solid;
-	position: absolute;
-	z-index: 3;
-}
-
-.check
-{
-	margin: 0;
-	padding: 0;
-}
-
-#hover_info, .TipGroup_tip
-{
-	position:absolute;
-	background-color:black;
-	opacity:0.9;
-	color:white;
-	font-size:0.7em;
-	padding:7px;
-	border-radius: 4px;
+:where(#hover_info, .TipGroup_tip) {
+  position: absolute;
+  padding: 7px;
+  border-radius: 4px;
+  background-color: #000;
+  opacity: 0.9;
+  color: #fff;
 }
 
 /* The tooltip of a TipGroup (TipGroup::setTooltip): hidden until skylin-postcontent.js shows it at the pointer. Fixed,
-   so an ancestor's overflow does not clip it; it ignores the pointer, so it never takes the hover from the TipGroup.
-   It holds components, which size their own text (0.7em), so the box keeps the surrounding size instead of #hover_info's. */
-.TipGroup_tip
-{
-	font-size: inherit;
-	display: none;
-	position: fixed;
-	z-index: 1000;
-	pointer-events: none;
-	left: 0;
-	top: 0;
+   so an ancestor's overflow does not clip it; it ignores the pointer, so it never takes the hover from the TipGroup. */
+:where(.TipGroup_tip) {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  left: 0;
+  top: 0;
 }
 
 /* A deferred TipGroup tooltip (TipGroup::deferTooltip): "Loading..." while the server renders it into the body. */
-.TipGroup_loading
-{
-	display: none;
-	font-size: 0.7em;
-	white-space: nowrap;
-}
-.TipGroup_tip[data-state="loading"] > .TipGroup_loading
-{
-	display: block;
-}
-.TipGroup_tip[data-state="loading"] > .TipGroup_body
-{
-	display: none;
+:where(.TipGroup_loading) {
+  display: none;
+  white-space: nowrap;
 }
 
-.nav {
-	background-image: -webkit-linear-gradient(top, #FCFCFC, #DFDFDF);
-	background-image: -moz-linear-gradient(top, #FCFCFC, #DFDFDF);
-	background-image: linear-gradient(top, #FCFCFC, #DFDFDF);
-	border: solid 1px lightgrey;
-	border-bottom: solid 1px lightgrey;
+:where(.TipGroup_tip[data-state="loading"] > .TipGroup_loading) {
+  display: block;
 }
 
-.nav .nav_ul {
-	list-style: none;
-	padding: 0;
-	margin: 0;
+:where(.TipGroup_tip[data-state="loading"] > .TipGroup_body) {
+  display: none;
 }
 
-.nav_ul .nav_ul_li {
-	all:unset;
-	display: inline-block;
-	position: relative;
+/* ------------------------------------------------------------------ TabStrip */
+
+:where(.css3-tabstrip) {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_div{
-	all:inherit;
-	padding-top: 3px;
-    padding-left: 10px;
-    padding-right: 10px;
-    border-right: solid 1px lightgrey;
-    min-height: 19px;
-    height: auto;
+:where(.css3-tabstrip ul, .css3-tabstrip li) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_div:hover{
-	background-image: -webkit-linear-gradient(lightyellow, Orange);
-	background-image: -moz-linear-gradient(top, lightyellow, Orange);
-	background-image: linear-gradient(top, lightyellow, Orange);
+:where(.css3-tabstrip li) {
+  display: inline-block;
+  vertical-align: top;
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_div .button_image[disabled]{
-	opacity: 0.6;
-	pointer-events:none;
+:where(.css3-tabstrip li > div) {
+  position: absolute;
+  top: 20px;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+  border: 1px solid #ccc;
+  background: #fff;
 }
 
-.nav_ul .nav_ul_li .nav_ul_li_button{
-	all:inherit;
-    margin: 2px;
-    cursor: pointer;
-    box-shadow: 1px 1px 5px lightgrey;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    padding-right: 10px;
-    min-height: 19px;
-    height: auto;
-    font-size:0.8em;
+:where(.css3-tabstrip input[type="radio"]) {
+  position: absolute;
+  opacity: 0;
 }
 
-.nav_ul .nav_ul_li .nav_ul_li_button:hover 
-{
-	background-image: -webkit-linear-gradient(lightyellow, Orange);
-	background-image: -moz-linear-gradient(top, lightyellow, Orange);
-	background-image: linear-gradient(top, lightyellow, Orange);
+:where(.css3-tabstrip input[type="radio"] + label) {
+  display: inline-block;
+  margin: 0 2px 0 0;
+  padding: 0 10px;
+  line-height: 19px;
+  border: 1px solid #ccc;
+  background: #f1f1f1;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
 }
 
-.nav_ul .nav_ul_li .nav_ul_li_button img {
-	margin-right:5px;
+:where(.css3-tabstrip input[type="radio"]:checked + label) {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+  border-bottom-color: #fff;
+  cursor: default;
+  font-weight: bold;
 }
 
-.nav_ul .nav_ul_li .nav_ul_li_button:active,
-.nav_ul .nav_ul_li .nav_ul_li_button:focus
-{
-	background-image: -webkit-linear-gradient(lightyellow, Orange);
-	background-image: -moz-linear-gradient(top, lightyellow, Orange);
-	background-image: linear-gradient(top, lightyellow, Orange);
-	box-shadow: 0 2px 5px #193047;
+:where(.css3-tabstrip input[type="radio"] ~ div) {
+  display: none;
 }
 
-.nav_ul_li_ul {
-	display: none;
-	position: absolute;
-	top: 100%;
-	white-space: nowrap;
-	background: white;
+:where(.css3-tabstrip input[type="radio"]:checked:not(:disabled) ~ div) {
+  display: block;
 }
 
-.nav_ul_li_button:focus + .nav_ul_li_ul, .nav_ul_li_ul:hover{
-	display: block;
-	top: 30px;
-	box-shadow: 0 0 3px;
-	left: 10px;
-	z-index:1000;
-	padding: 0;
-	margin: 0;
+:where(.css3-tabstrip input[type="radio"]:disabled + label) {
+  opacity: .5;
+  cursor: no-drop;
 }
 
-.nav_ul_li_ul > li{
- 	display: block;
+/* ------------------------------------------------------------------ Splitter */
+
+:where(.new_splitter) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  white-space: nowrap;
 }
 
-.nav_ul_li_ul > li > div {
-  	all:inherit;
-  	background-color:white;
-  	font-size: 0.75em;
-  	display: inherit;
+:where(.splitter_left, .splitter_right) {
+  display: inline-block;
+  height: 100%;
+  overflow: auto;
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField {
-	all:inherit;
-    font-size:1em; 
-    padding:5px; 
-    cursor:pointer
+:where(.splitter_left) {
+  width: calc(100% - 410px);
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField:hover {
-    background-color:none;
-    color:none;
+:where(.splitter_left_closed) {
+  width: 100%;
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField[disabled] {
-    opacity: 0.6;
-    pointer-events: none;
+:where(.splitter_right) {
+  vertical-align: top;
+  width: 410px;
 }
 
-.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div:hover {
-	background-color:lightgoldenrodyellow;
+:where(.splitter_right_closed) {
+  display: none;
 }
 
-.page_control{
-	margin-top:5px;
+:where(.splitter) {
+  overflow-x: auto;
+  margin-right: 410px;
+  height: 100%;
 }
 
-.page_control_item{
-	display: inline-block;
+:where(.splitter_closed) {
+  margin-right: 0;
 }
-	
-.page_control_item > div{
-	text-decoration: inherit;
-	margin-left:5px;
+
+:where(.splitter_bar, .splitter_bar_reverse, .splitter_bar_reverse300) {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  background-color: #ccc;
+}
+
+:where(.splitter_bar) {
+  z-index: 2;
+  right: 410px;
+}
+
+:where(.splitter_bar_closed) {
+  right: 0;
+}
+
+:where(.splitter_button, .splitter_button_reverse) {
+  position: absolute;
+  bottom: 50%;
+  width: 7px;
+  height: 22px;
+  cursor: col-resize;
+}
+
+/* the arrow image points right; flipped it points left */
+:where(.splitter_button) {
+  left: 0;
+  right: auto;
+  transform: scaleX(-1);
+}
+
+:where(.splitter_button_closed) {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+:where(.splitter_reverse) {
+  height: 100%;
+}
+
+:where(.splitter_left_reverse, .splitter_left_reverse300) {
+  display: inline-block;
+  height: 100%;
+}
+
+:where(.splitter_right_reverse, .splitter_right_reverse300) {
+  float: right;
+  height: 100%;
+}
+
+:where(.splitter_left_reverse) {
+  width: 205px;
+}
+
+:where(.splitter_right_reverse) {
+  width: calc(100% - 205px);
+}
+
+:where(.splitter_bar_reverse) {
+  z-index: 1;
+  left: 205px;
+}
+
+:where(.splitter_left_reverse300) {
+  width: 300px;
+}
+
+:where(.splitter_right_reverse300) {
+  width: calc(100% - 300px);
+}
+
+:where(.splitter_bar_reverse300) {
+  z-index: 1;
+  left: 300px;
+}
+
+:where(.splitter_button_reverse) {
+  right: 0;
+  left: auto;
+}
+
+:where(.splitter_button_closed_reverse) {
+  left: 0;
+  right: auto;
+  transform: scaleX(-1);
+}
+
+:where(.splitter_left_closed_reverse) {
+  width: 0;
+  overflow: hidden;
+}
+
+:where(.splitter_right_closed_reverse) {
+  float: left;
+  width: 100%;
+}
+
+:where(.splitter_bar_closed_reverse) {
+  left: 0;
+}
+
+:where(.splitter_closed_reverse) {
+  margin-left: 0;
+  margin-right: 0;
 }

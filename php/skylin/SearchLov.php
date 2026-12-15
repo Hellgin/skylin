@@ -57,8 +57,8 @@
 			foreach($lov->getUserFilterColumns() as $filter)
 			{
 				$table = $table.'<div class="table-row" style="border-style:none">';
-				$table = $table.'<div class="col" style="border-style:none;font-size:0.85em;white-space:nowrap"><div>'.self::escapeHtml($filter->getFilterLabel()).'</div></div>';
-				$table = $table.'<div class="col" style="width:100%;padding-left: 5px;border-style:none;font-size:0.85em"><input class ="searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
+				$table = $table.'<div class="col" style="border-style:none;white-space:nowrap"><div>'.self::escapeHtml($filter->getFilterLabel()).'</div></div>';
+				$table = $table.'<div class="col" style="width:100%;padding-left: 5px;border-style:none"><input class ="searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
 				$table = $table.'</div>';
 			}
 			$table = $table.'</div>';
@@ -66,7 +66,7 @@
 			foreach($lov->getDisplayColumns() as $col)
 			{
 				$width = self::escapeHtml($col->getDisplayWidth()).'px';
-				$table = $table.'<div style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.';display: table-cell;font-weight: bold;color: rgb(0,60,91);font-size:0.9em">'.self::escapeHtml($col->getDisplayLabel()).'</div>';
+				$table = $table.'<div class="search_lov_heading" style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.'">'.self::escapeHtml($col->getDisplayLabel()).'</div>';
 				$cols=$cols.$col->getDisplayColumn().',';
 			}
 			if (strlen($cols) > 0)

@@ -72,7 +72,8 @@ $this->add($button);
 * An inline `style` cannot be overridden from a stylesheet without `!important`. Several components write inline
   styles of their own (for example the tab panels of `TabStrip` have `overflow:hidden`, and table cells have their
   pixel widths).
-* `Label` and read-only `TextField` render `div.label` / `div.RoTextField`: `font-size: 0.7em`, no wrapping, ellipsis.
+* `Label` and read-only `TextField` render `div.label` / `div.RoTextField`: the container's font size, no wrapping,
+  ellipsis.
   Hovering a read-only `TextField` whose text is clipped (cut off or ellipsized) shows the whole text in a tooltip at the
   pointer, above it when there is no room below. A field whose text fits, or that does not clip (`overflow: visible`),
   shows none.
@@ -731,8 +732,8 @@ $close->setActionE(function () { $this->com('editDialog')->close(); });
 * `open()`, `close()`, `refreshAndOpen()`. A refresh of the page (or of the panel itself) renders it closed; call
   `open()` after the refresh to keep it open. `startOpen()` renders it open the first time.
 * `setStyle` on the panel styles the dialog box (the inner div). `skylin.css` gives `.modalDialog > div` a width of
-  400px, `margin: 10% auto`, padding, rounded corners and a grey gradient. An inline style wins over all of these, so a
-  dialog with its own size and look needs no stylesheet rule.
+  400px, `margin: 10% auto`, padding and a white background. An inline style wins over all of these, so a dialog with
+  its own size and look needs no stylesheet rule.
 * Save follows the `validate()` idiom: on failure `validate()` and `refreshAndOpen()`; on success `close()` and refresh
   the page.
 
@@ -1055,8 +1056,8 @@ $lines->add(new TextField('productName'));
 * Inline `<script>` and `<style>` run and apply when the HTML is inserted. A look that belongs to one template (a
   dialog, a panel) can live in its own `<style>`, with every rule under the root element's class, so it comes and goes
   with the component and the shared stylesheet does not grow. Those rules may style the Skylin components inside the
-  template, including over `skylin.css` (for example `.root .label, .root .RoTextField { font-size: 10pt; white-space:
-  normal; }` against the small, cut-off default) and over classes added with `addClass`. `setStyle` on a component
+  template, including over `skylin.css` (for example `.root .label, .root .RoTextField { white-space: normal; }`
+  against the cut-off default) and over classes added with `addClass`. `setStyle` on a component
   works as well.
 * Every `setCom` component renders each time the template renders, even when the HTML around its binding point hides
   it. To keep the whole template from rendering until it is needed (a dialog before it opens, a row that does not exist

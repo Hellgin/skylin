@@ -57,7 +57,7 @@ checked against the code in this repository.
   hides. To hold the whole template back (a dialog before it opens), put `setRenderedE` on the template, not on its
   components.
 * **`ModalPanel::setStyle`** goes on the inner div and overrides the `.modalDialog > div` rule of `skylin.css` (400px,
-  margin, padding, rounded corners, gradient).
+  margin, padding, white).
 * **`ModalPanel::open` leaves other panels open.** Every panel is `position: fixed` at `z-index: 9998`, so of two open
   panels the one later in the page is on top, and each adds its own dimming. Close the first panel, or place a
   confirmation panel after the panels it confirms.
@@ -72,22 +72,27 @@ checked against the code in this repository.
   `setEditableColumns`, `setReadOnly`, view mode). The name column is written either way.
 * **Download file names are not escaped.** `SkylinBlob.getUrl($name)` puts the name into
   `Content-Disposition: attachment; filename="..."` as it is; keep `"` and line breaks out of it.
-* **Pages render in standards mode (since 1.2.5).** `index.php` writes `<!DOCTYPE html>`; before 1.2.5 pages were in
+* **Pages render in standards mode (since 1.3.0).** `index.php` writes `<!DOCTYPE html>`; before 1.3.0 pages were in
   quirks mode. Two things differ for an application's CSS:
   * A percentage height counts only from a parent that has a height. `skylin.css` gives `html`, `body`, the root div of
     the applications that make up the page (class `skylin-page`: the root application, the one it shows and one pushed
     on top of either) and both sides of a `Splitter` (class `splitter-pane`) `height: 100%`, so a screen fills them with
     `height: 100%` as before. A container of the application's own between them needs a height too.
-  * A line is at least as high as its container's line-height, also when it holds only fields, buttons or images. Text
-    is 0.7em of its container, so the container's line is the higher one. `skylin.css` sets `line-height: 0` on grid
-    cells (`grid-cell`, rows are `grid-row`), table cells, Groups inside them and the table's pager, and gives the
-    components in them `--skylin-line-height` (`normal` unless set). An application that sets `line-height` on a
-    container sets `--skylin-line-height` to the same value there. Outside these containers the application's own CSS
-    decides: a multi-line field alone on a line leaves room under it for descenders (give it `display: block`), and
-    links with a smaller font than the bar they sit in sit lower (give the bar their font size).
+  * A line is at least as high as its container's line-height, also when it holds only fields, buttons or images. The
+    components set no font size of their own (since 1.3.0; before, text was 0.7em of its container), so a line of
+    fields or text is as high as its container's line. A multi-line field alone on a line leaves room under it for
+    descenders (give it `display: block`), links with a smaller font than the bar they sit in sit lower (give the bar
+    their font size), and an image alone in a cell is a few pixels higher than in quirks mode.
 
   `document.documentElement.clientHeight` is now the height of the window; `skylin-precontent.js` reads either through
   `document.compatMode`.
+* **`skylin.css` is functional and plain (since 1.3.0).** Every rule is in `:where()`, so any rule of the application
+  wins over it, whatever its selector. Text takes its container's font size: `body` is `0.7rem`, and one `font-size` on
+  a container sizes every component in it, fields and buttons included. Colours, gradients, rounded corners and fixed
+  heights moved to `skylin-classic.css`, which Skylin does not load. An application sets either it
+  (`setCss('skylin/skylin-classic.css')`, the look from before 1.3.0) or a stylesheet of its own. Text at the top level
+  of a page has the size it had before; text inside a container that set its own em size (the old ModalPanel was 0.8em)
+  is somewhat larger.
 * **`TabStrip` identifies tabs by heading.** Two screens opened with the same heading share one tab: the second replaces
   the first. `setCloseable($heading, $closeable)` looks the tab up by position as if it were the sequence number, so call
   it right after `setTab`, before any tab has been closed. `setTabRenderedE` and `setTabEditableE` find the tab by
@@ -524,7 +529,7 @@ checked against the code in this repository.
   compiled again (otherwise `NoSuchFieldError`). The map takes no `null` key or value: `put` with a `null` throws
   `NullPointerException`. `Util.getCustomParam`, `Util.getCustomParamJ` and `getInitParameter` still return `null` for
   a `null` name.
-* Since 1.2.5 a component has `beforeRenderE($e)`, which runs at the start of every render and refresh, before the
+* Since 1.3.0 a component has `beforeRenderE($e)`, which runs at the start of every render and refresh, before the
   `setPropE` expressions and `setRenderedE`, and returns the component. Before, a screen put such work in a `setPropE`
   whose value nothing read, such as `setPropE('dummy', 'prepare(); return false;')`. `afterRenderE` now returns the
   component too, so both chain like the other setters.
