@@ -41,14 +41,23 @@
   text-overflow: ellipsis;
 }
 
+/* An inline-block that clips its overflow stands on the text baseline with its bottom edge, which leaves room for
+   descenders under it and makes a table row taller than its other cells (and the halves of a frozen table unequal). */
 :where(.LinkTextField) {
   display: inline-block;
+  vertical-align: middle;
   cursor: pointer;
   color: LinkText;
 }
 
 :where(.LinkTextField:hover) {
   text-decoration: underline;
+}
+
+/* An image on the baseline has room for descenders under it, so an icon alone in a table cell sits above the middle of
+   the row. */
+:where(.image) {
+  vertical-align: middle;
 }
 
 :where(.LinkTextField[disabled]) {
@@ -174,7 +183,7 @@
 
 /* ------------------------------------------------------------------ search LOV and Date */
 
-:where(.searchLov, .dateContainer) {
+:where(.searchLov, .DateContainer) {
   position: relative;
 }
 
@@ -182,10 +191,12 @@
   margin-right: 20px;
 }
 
+/* Centred on the field, whatever its height */
 :where(.search_lov_button, .calendarButton) {
   position: absolute;
   right: 0;
-  top: 2px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 :where(.search_lov_close) {
@@ -213,13 +224,33 @@
   outline-offset: -2px;
 }
 
+/* Each cell draws its right and bottom line (the first also its left) and the list its top one, so every line is one
+   pixel and a column's width includes its lines: the list is as wide as its columns and fits a search LOV as wide as
+   them. */
+:where(.search_lov_container) {
+  display: table;
+  border-top: 1px solid #ccc;
+}
+
 :where(.search_lov_col) {
   display: table-cell;
-  border: 1px solid #ccc;
+  box-sizing: border-box;
+  border: solid #ccc;
+  border-width: 0 1px 1px 0;
   background: #fff;
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
+}
+
+:where(.search_lov_col:first-child) {
+  border-left-width: 1px;
+}
+
+/* A filter is as wide as its cell (width: 100%) with its padding and border in that width, so it ends where the list
+   does. */
+:where(.searchLovFilter) {
+  box-sizing: border-box;
 }
 
 /* the Date calendar (Vanilla Calendar Pro), above a ModalPanel */
@@ -377,6 +408,12 @@ div[data-skylin-date-picker]
 :where(.table-row_drag-over) {
   outline: 2px solid #64a064;
   outline-offset: -2px;
+}
+
+/* The expand arrow of a tree row is as high as the arrow and its padding. With a text line in it, it is higher than the
+   text beside it, and the cell, which centres it, puts that text higher than the rest of the row. */
+:where(.table-row_toggle) {
+  line-height: 0;
 }
 
 /* The heading cell, the data cells and the footer cell of a column must have the same box (width, borders, padding), or

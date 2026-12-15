@@ -82,7 +82,21 @@ checked against the code in this repository.
     components set no font size of their own (since 1.3.0; before, text was 0.7em of its container), so a line of
     fields or text is as high as its container's line. A multi-line field alone on a line leaves room under it for
     descenders (give it `display: block`), links with a smaller font than the bar they sit in sit lower (give the bar
-    their font size), and an image alone in a cell is a few pixels higher than in quirks mode.
+    their font size), and an image alone in a cell is a few pixels higher than in quirks mode. An inline-block that
+    clips its overflow stands on the baseline with its bottom edge and leaves room for descenders under it as well;
+    `skylin.css` gives `LinkTextField` `vertical-align: middle` for that (since 1.3.1), so an application's own
+    inline-blocks with `overflow: hidden` need the same. The expand arrow of a tree row (`table-row_toggle`) has
+    `line-height: 0` and an `Image` `vertical-align: middle` (both since 1.3.1), so neither makes its line higher than
+    the text or sits above the middle of a table row.
+  * Class selectors are case-sensitive, where quirks mode ignored their case. A rule for a component's class has to
+    spell it as the markup does: `skylin.css` had `.dateContainer` for the `DateContainer` that `Date` renders, so its
+    calendar button was placed against a container further up the page (fixed in 1.3.1). The calendar button and the
+    search LOV button are centred on the field, whatever its height (since 1.3.1; before, 2px from its top).
+  * The list of a search LOV has one-pixel lines, and a column's display width includes its lines, so the list is as
+    wide as its columns (since 1.3.1). Before, each cell had its own border, which doubled the lines between cells and
+    made the list wider than its columns, so a search LOV exactly as wide as them cut off its right edge. Its filter
+    fields have `box-sizing: border-box` and end where the list does (before, their padding and border made them
+    stick out to the right).
 
   `document.documentElement.clientHeight` is now the height of the window; `skylin-precontent.js` reads either through
   `document.compatMode`.
