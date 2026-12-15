@@ -97,6 +97,9 @@ checked against the code in this repository.
     made the list wider than its columns, so a search LOV exactly as wide as them cut off its right edge. Its filter
     fields have `box-sizing: border-box` and end where the list does (before, their padding and border made them
     stick out to the right).
+  * A table's rows (`table-col`) are a block as wide as the rows (`width: fit-content`; since 1.3.2). They were an
+    inline-block, whose text line is a line high even without rows, so an empty table had an empty strip under its
+    heading.
 
   `document.documentElement.clientHeight` is now the height of the window; `skylin-precontent.js` reads either through
   `document.compatMode`.

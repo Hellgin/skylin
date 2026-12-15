@@ -390,9 +390,11 @@ div[data-skylin-date-picker]
   height: 15px;
 }
 
+/* The rows, as wide as they are. A block, not an inline-block: an inline-block stands on a text line, which is a line
+   high also when there are no rows and leaves an empty strip under the heading of an empty table. */
 :where(.table-col) {
-  display: inline-block;
-  vertical-align: top;
+  display: block;
+  width: fit-content;
 }
 
 :where(.table-row, .table-row-hover, .table-row_selected) {
