@@ -97,11 +97,6 @@
 		}
 	}
 	
-	if ($_SESSION['UTIL']->getFrameworkParam('WEB_SOCKET_ALT_PORT') != null && $_SESSION['UTIL']->getFrameworkParam('WEB_SOCKET_ALT_PORT') == "true")
-	{
-		$webSocketPortOveride = '<script type="text/javascript">webSocketPortOverride = 1001;</script>';
-	}
-	
 	if ($_SESSION['UTIL']->getFrameworkParam('EXTRA_JS') != null)
 	{
 		$ar = explode(",",$_SESSION['UTIL']->getFrameworkParam('EXTRA_JS'));
@@ -148,7 +143,7 @@
 		<title><?php echo htmlspecialchars((string) $_SESSION['STATIC_TITLE'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></title>
 		<?php echo $_SESSION['STATIC_HEAD']; ?>
 		<script type="text/javascript" src="skylin/jquery-3.7.1.min.js"></script>
-		<?php echo $webSocketPortOveride; echo $topAppId?>
+		<?php echo $topAppId?>
 		<link rel="stylesheet" href="skylin/dependencies/vanilla-calendar-pro/styles/index.css?v=<?php echo SKYLIN_VERSION; ?>">
 		<link rel="stylesheet" type="text/css" href="skylin/skylin.css?v=<?php echo SKYLIN_VERSION; ?>"/>
 		<?php echo $mainCss; ?>

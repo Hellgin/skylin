@@ -18,27 +18,9 @@ function wsConnect()
 	
 	
 	
-	var loc = window.location, new_uri, port;
-
-	if (typeof webSocketPortOverride === "undefined")
-	{
-		if (loc.protocol === "https:") {
-		    new_uri = "wss:";
-		    port = 443;
-		} else {
-		    new_uri = "ws:";
-		    port = 80;
-		}
-	}
-	else
-	{
-		new_uri = "ws:";
-		port = webSocketPortOverride;
-	}
-	
-
-	new_uri += "//" + loc.host + ":"+port;
-	new_uri += loc.pathname + "SessionSocket";
+	var loc = window.location;
+	//loc.host has the page's port when it is not the default one, so the socket is always on the page's origin
+	var new_uri = (loc.protocol === "https:" ? "wss:" : "ws:") + "//" + loc.host + loc.pathname + "SessionSocket";
 	
 	ws = new WebSocket(new_uri);
 

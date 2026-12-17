@@ -110,10 +110,9 @@ ProxyPass /SessionSocket ws://127.0.0.1:1001/SessionSocket
 ProxyPassReverse /SessionSocket ws://127.0.0.1:1001/SessionSocket
 ```
 
-* The browser opens the WebSocket at the page's path followed by `SessionSocket`, on port 80 or 443. Serve the pages on
-  the default port, link to the directory (`/?customers/search/search`, not `/index.php?...`), and proxy that path. With
-  `SKYLIN_ROOT:/myapp` the path is `/myapp/SessionSocket`.
-* When the page runs on another port, set `WEB_SOCKET_ALT_PORT:true` and let the browser reach port 1001 directly.
+* The browser opens the WebSocket on the page's own host and port, at the page's path followed by `SessionSocket`
+  (`wss://` on an HTTPS page). Link to the directory (`/?customers/search/search`, not `/index.php?...`), and proxy
+  that path. With `SKYLIN_ROOT:/myapp` the path is `/myapp/SessionSocket`.
 * `AM.eval` outside a request calls `http://localhost/skylin/websocket/BackendEval.php`, so the web server must answer
   on `localhost` port 80 with the Skylin files at its root. `BackendEval.php` answers 403 unless the request comes from a
   loopback address and starts with the JVM's token. Do not let anything in front of PHP (`mod_remoteip`, a proxy on the
@@ -135,7 +134,7 @@ ProxyPassReverse /SessionSocket ws://127.0.0.1:1001/SessionSocket
 | Port | Process | Interface | Purpose |
 |---|---|---|---|
 | 80 / 443 | web server | your choice | Pages, and the WebSocket path it proxies |
-| 1001 | JVM | all interfaces | WebSocket server. Reach it through the proxy, or directly with `WEB_SOCKET_ALT_PORT` |
+| 1001 | JVM | all interfaces | WebSocket server. The browser reaches it through the web server's proxy |
 | 1400 | JVM | 127.0.0.1 | Bridge, only when AF_UNIX is not supported |
 
 ## Changing code while it runs
@@ -165,7 +164,7 @@ ProxyPassReverse /SessionSocket ws://127.0.0.1:1001/SessionSocket
 | A blank area where a component should be | A PHP error during render; read the PHP error log |
 | Every click reloads the page | The application id of the request no longer exists, usually because the JVM restarted |
 | PHP cannot connect to the bridge | The JVM is not running, the socket directory or file is not accessible to the web server user, or the two sides disagree about AF_UNIX support |
-| The WebSocket does not connect | No proxy for the `SessionSocket` path, the page is not on port 80/443, or the page URL is not a directory |
+| The WebSocket does not connect | No proxy for the `SessionSocket` path, the page URL is not a directory, or a proxy drops `Sec-Fetch-Site` and `Origin` (the JVM logs "Refused a WebSocket handshake") |
 | "Error getting connections from the database used by <name>" | The pool cannot connect; it retries once a minute |
 | `could not find method '<name>'` in the JVM output | A PHP call names a method that does not exist with that number of arguments, or a view or column name is misspelled |
 

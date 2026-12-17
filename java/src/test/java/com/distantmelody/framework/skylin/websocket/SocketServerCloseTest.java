@@ -122,7 +122,7 @@ class SocketServerCloseTest
 	{
 		QuietClient(URI serverUri, String sessionId)
 		{
-			super(serverUri, java.util.Map.of("Cookie", "PHPSESSID=" + sessionId));
+			super(serverUri, java.util.Map.of("Cookie", "PHPSESSID=" + sessionId, "Origin", "http://127.0.0.1"));
 		}
 
 		public void onOpen(ServerHandshake handshake)

@@ -587,6 +587,16 @@ checked against the code in this repository.
 * Since 1.4.2 Skylin uses melody-http 1.0.4. A status of 400 or more answers with the body the service sent and is no
   longer a failure: nothing goes to `SUError` or the log. Before, it answered empty, with an exception in `SUError`. A
   call that took an empty answer or an `SUError` for a refused request checks the status in `SUResponseCode`.
+* Since 1.4.3 the JVM refuses a WebSocket handshake that another origin's page sent, as it refuses such a component
+  POST since 1.1.4 and by the same rule (see "WebSocket" in the architecture notes): the browser's `Sec-Fetch-Site`
+  must be `same-origin`, else the host of `Origin` must be `Host` or an entry of `X-Forwarded-Host`. A page of a
+  sibling subdomain can no longer open the WebSocket with the user's cookie, and a client that sends neither header
+  (a script, a test) is refused. The proxies in front of the JVM must pass those headers through; Apache's
+  `ProxyPass` does.
+* Since 1.4.3 `WEB_SOCKET_ALT_PORT` is gone: the browser always opens the WebSocket on the page's own host and port,
+  through the web server's proxy. A setup that set it and let the browser reach port 1001 directly must proxy
+  `SessionSocket` instead (see the proxy setup in the running notes). A page on a port other than 80 or 443 now
+  connects too; before, the script put port 80 or 443 after the page's host and port.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

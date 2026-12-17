@@ -257,7 +257,7 @@ class SocketServerLimitsTest
 			raw.setSoTimeout(5000);
 			OutputStream out = raw.getOutputStream();
 			out.write(("GET /SessionSocket HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-				+ "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nCookie: PHPSESSID=" + ID + "\r\n\r\n")
+				+ "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nOrigin: http://127.0.0.1\r\nCookie: PHPSESSID=" + ID + "\r\n\r\n")
 				.getBytes(StandardCharsets.US_ASCII));
 			out.flush();
 			InputStream in = raw.getInputStream();
@@ -308,7 +308,7 @@ class SocketServerLimitsTest
 		Client(String cookie) throws Exception
 		{
 			super(new URI("ws://127.0.0.1:" + server.getPort() + "/SessionSocket"),
-				cookie == null ? Map.of() : Map.of("Cookie", cookie));
+				cookie == null ? Map.of("Origin", "http://127.0.0.1") : Map.of("Cookie", cookie, "Origin", "http://127.0.0.1"));
 		}
 
 		public void onOpen(ServerHandshake handshake)

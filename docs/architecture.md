@@ -326,17 +326,16 @@ function registered with `register()`, then forwards to the first AM.
 * A page cannot set either header, but a proxy can drop or change them. The proxies in front of PHP must pass
   `Sec-Fetch-Site` and `Origin`, and pass `Host` as the browser sent it; otherwise every POST from a browser without
   `Sec-Fetch-Site` is refused. Each refusal is logged to PHP's error log with the URI and the three header values.
-* The WebSocket handshake is not covered (see the next section).
+* The JVM refuses a WebSocket handshake from another origin's page by the same rule (see the next section).
 
 ## WebSocket
 
 * The JVM runs a WebSocket server on port 1001 (`SocketServer`, Java-WebSocket) with address reuse, so a restart can
   listen while connections from the previous process are still closing. The startup probe binds the same way and, if
   the port still cannot be taken, retries every 20 seconds.
-* The browser connects to the page's host on port 80 (http) or 443 (https), at the page path followed by
-  `SessionSocket`. For a page at `/` that is `/SessionSocket`, which the web server proxies to
-  `ws://127.0.0.1:1001/SessionSocket`. With `WEB_SOCKET_ALT_PORT:true` the browser connects to `ws://<host>:1001`
-  directly.
+* The browser connects to the page's own host and port (`wss://` on an HTTPS page), at the page path followed by
+  `SessionSocket`, so the socket is always on the page's origin. For a page at `/` that is `/SessionSocket`, which the web server proxies to
+  `ws://127.0.0.1:1001/SessionSocket`.
 * Uses: server push from an AM (`AM.eval` outside a request, `channelMessage`), messages between a template and its
   AM or row, a ping that shows the page is open (it does not keep the session), and `FORCE_REFRESH`, which reloads the page. Screens that do not push work
   without it.
@@ -361,8 +360,20 @@ function registered with `register()`, then forwards to the first AM.
   A channel whose AM is not an AM of the session gets `FORCE_REFRESH`. These messages run outside the session lock.
 * A connection whose cookie names no session in this JVM is sent `FORCE_REFRESH` and closed. After a JVM restart that
   reloads the page, which creates the session again and reconnects.
-* The cookie alone identifies the browser, and the server does not check `Origin`. Keep the session cookie SameSite
-  Lax or Strict: with `None`, another site's page could open the WebSocket as the user.
+* The cookie alone identifies the browser, so the server refuses a handshake that another origin's page sent, before
+  the connection opens (`SocketServer.onWebsocketHandshakeReceivedAsServer`), as `RequestOrigin` refuses such a POST:
+  a page on a sibling subdomain is the same site, so SameSite=Lax still sends it the cookie.
+  * The browser's `Sec-Fetch-Site` decides: only `same-origin` passes. A browser that does not send it is judged by
+    `Origin`: its host must be the host the browser connected to, `Host` or an entry of `X-Forwarded-Host` (host names
+    only, case-insensitive; behind a TLS proxy the scheme differs). Apache's `ProxyPass` replaces `Host` with
+    `127.0.0.1:1001` and puts the host it received in `X-Forwarded-Host`.
+  * The WebSocket is only for pages, so a handshake with neither `Sec-Fetch-Site` nor `Origin` is refused (a POST
+    without them passes `RequestOrigin`).
+  * A refused handshake gets no connection, and the JVM logs a warning with the four header values. The proxies in
+    front of the JVM must pass `Origin` and `Sec-Fetch-Site`, and pass the browser's host in `Host` or
+    `X-Forwarded-Host`.
+  * Keep the session cookie SameSite Lax or Strict all the same: the check relies on the browser's headers, and
+    SameSite keeps the cookie off another site's handshake even without them.
 * A message over `WEB_SOCKET_MAX_MESSAGE_SIZE` (default 1 MB) closes that connection with code 1009. The server checks
   the length a frame declares before it allocates the buffer, so a frame header that claims gigabytes costs nothing.
 * The server does not limit connections per address. Behind the proxy every connection comes from `127.0.0.1`, so limit

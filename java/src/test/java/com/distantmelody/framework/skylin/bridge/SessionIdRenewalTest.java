@@ -275,7 +275,7 @@ class SessionIdRenewalTest
 
 		Client(URI serverUri, String sessionId)
 		{
-			super(serverUri, Map.of("Cookie", "PHPSESSID=" + sessionId));
+			super(serverUri, Map.of("Cookie", "PHPSESSID=" + sessionId, "Origin", "http://127.0.0.1"));
 		}
 
 		public void onOpen(ServerHandshake handshake)

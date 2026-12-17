@@ -2,6 +2,8 @@ package com.distantmelody.framework.skylin.websocket;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
@@ -11,9 +13,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.java_websocket.WebSocket;
 import org.java_websocket.drafts.Draft;
 import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.exceptions.InvalidDataException;
 import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.java_websocket.extensions.IExtension;
+import org.java_websocket.framing.CloseFrame;
 import org.java_websocket.handshake.ClientHandshake;
+import org.java_websocket.handshake.ServerHandshakeBuilder;
 import org.java_websocket.server.WebSocketServer;
 
 import org.slf4j.Logger;
@@ -61,6 +66,67 @@ public class SocketServer extends WebSocketServer{
 	}
 	
 	/**
+	 * Refuses a handshake that another origin's page sent, before the connection opens. The connection acts on the
+	 * session cookie alone, and SameSite=Lax does not keep that cookie from a page on a sibling subdomain (the same site).
+	 * Each refusal is logged with the header values; the browser's page tries again a second later.
+	 */
+	@Override
+	public ServerHandshakeBuilder onWebsocketHandshakeReceivedAsServer(WebSocket conn, Draft draft, ClientHandshake request)
+		throws InvalidDataException {
+		ServerHandshakeBuilder response = super.onWebsocketHandshakeReceivedAsServer(conn, draft, request);
+		String site = request.getFieldValue("Sec-Fetch-Site");
+		String origin = request.getFieldValue("Origin");
+		String host = request.getFieldValue("Host");
+		String forwardedHost = request.getFieldValue("X-Forwarded-Host");
+		if (!fromThisOrigin(site, origin, host, forwardedHost)) {
+			LOG.warn("Refused a WebSocket handshake from another origin: sec-fetch-site={}, origin={}, host={}, x-forwarded-host={}",
+				cut(site, 50), cut(origin, 200), cut(host, 200), cut(forwardedHost, 200));
+			throw new InvalidDataException(CloseFrame.POLICY_VALIDATION, "The handshake is not from a page of this origin");
+		}
+		return response;
+	}
+
+	/**
+	 * Whether a handshake comes from a page of this origin, judged as RequestOrigin.php judges a POST. The browser's
+	 * Sec-Fetch-Site decides: only same-origin passes. A browser without it is judged by Origin, whose host must be the
+	 * host the browser connected to: Host, or an entry of X-Forwarded-Host, which a reverse proxy that replaces Host
+	 * (Apache's ProxyPass) sets to the Host it received. Only host names count, case-insensitively: behind a TLS proxy
+	 * the scheme differs. Unlike a POST, a handshake with neither header is refused: the WebSocket is only for pages.
+	 * A page can set none of these headers.
+	 */
+	static boolean fromThisOrigin(String site, String origin, String host, String forwardedHost) {
+		if (site != null && !site.isEmpty()) return "same-origin".equals(site);
+		if (origin == null || origin.isEmpty()) return false;
+		String originHost = hostOf(origin);
+		if (originHost == null) return false;
+		if (originHost.equalsIgnoreCase(hostOf("http://" + nullToEmpty(host).trim()))) return true;
+		for (String forwarded : nullToEmpty(forwardedHost).split(",")) {
+			if (originHost.equalsIgnoreCase(hostOf("http://" + forwarded.trim()))) return true;
+		}
+		return false;
+	}
+
+	/** The host name of a URL, or null when it has none. */
+	private static String hostOf(String url) {
+		try {
+			String host = new URI(url.trim()).getHost();
+			return host == null || host.isEmpty() ? null : host;
+		}
+		catch (URISyntaxException e) {
+			return null;
+		}
+	}
+
+	private static String nullToEmpty(String s) {
+		return s == null ? "" : s;
+	}
+
+	private static String cut(String s, int max) {
+		String value = nullToEmpty(s);
+		return value.length() > max ? value.substring(0, max) : value;
+	}
+
+	/**
 	 * Only a browser with a session this JVM holds may stay connected. Any other is told to reload, as before, and
 	 * closed before it can send anything; after a JVM restart that reload gives the page a new session. A browser with
 	 * an id its session just gave up (SessionExpiry.isRenewedId) is closed without a word instead: the response with the
@@ -68,8 +134,9 @@ public class SocketServer extends WebSocketServer{
 	 * renewed, a page that never got the new cookie is told to reload.
 	 * <p>
 	 * The connection keeps the session of its handshake cookie, and that cookie's id, so the cookie can be HttpOnly and
-	 * messages do not name a session. Nothing else stops another site from opening a connection with the user's cookie,
-	 * so the cookie must not be SameSite=None.
+	 * messages do not name a session. A handshake from another origin's page never gets here
+	 * (onWebsocketHandshakeReceivedAsServer). Keep the cookie SameSite Lax or Strict all the same: that check relies on
+	 * the browser's headers, and SameSite keeps the cookie off another site's handshake even without them.
 	 */
     public void onOpen(WebSocket session, ClientHandshake handshake) {
 		String id = sessionCookie(handshake.getFieldValue("Cookie"));
