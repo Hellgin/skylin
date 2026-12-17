@@ -7,7 +7,7 @@
   <parent>
     <groupId>com.distantmelody</groupId>
     <artifactId>skylin-parent</artifactId>
-    <version>1.4.0</version>
+    <version>1.4.1</version>
   </parent>
 
   <artifactId>skylin</artifactId>
@@ -45,11 +45,6 @@
       <version>${project.version}</version>
       <type>zip</type>
       <scope>runtime</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.distantmelody</groupId>
-      <artifactId>melody-json</artifactId>
-      <version>1.1.0</version>
     </dependency>
     <dependency>
       <groupId>com.distantmelody</groupId>
