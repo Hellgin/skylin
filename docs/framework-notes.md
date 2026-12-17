@@ -310,9 +310,11 @@ checked against the code in this repository.
 * **`AM.eval` that cannot wait for an answer runs on a new thread** (an eval from a bridge thread without a
   same-request eval, or with `forceNewRequest`). Its call to `BackendEval.php` waits at most 120 seconds for the answer
   (melody-http's default read timeout).
-* **`ServiceUtil` calls have limits** (melody-http 1.0.3): 10 seconds to connect, 120 seconds between bytes of the
+* **`ServiceUtil` calls have limits** (melody-http 1.0.4): 10 seconds to connect, 120 seconds between bytes of the
   response, 64 MB per response, and no redirects unless the call passes `SUFollowRedirects`. `SUTimeout` and
-  `SUMaxResponseSize` change them. A failed call without an `SUError` is logged through `java.util.logging`.
+  `SUMaxResponseSize` change them. A call answers with the body the service sent, whatever the status, and
+  `SUResponseCode` has the status. A call that fails (no connection, a timeout, a response over its limit) answers
+  empty; without an `SUError` it is logged through `java.util.logging`.
 * **A WebSocket connection without a known session is closed** after the server sends `FORCE_REFRESH`. The session comes
   from the `PHPSESSID` cookie of the WebSocket request, so the cookie must reach port 1001 through the proxy.
 * **The session cookie is HttpOnly**, so page scripts cannot read `PHPSESSID`. It is SameSite=Lax unless php.ini sets
@@ -582,6 +584,11 @@ checked against the code in this repository.
     closing bracket, now fails; before, it was cut off or read wrongly.
   * melody-http calls used to wait forever, read any size and follow redirects; see the `ServiceUtil` note above. A
     call that needs longer passes `SUTimeout` (`SUTimeout(0)` waits without a limit).
+* Since 1.4.2 Skylin uses melody-http 1.0.4. A status of 400 or more answers with the body the service sent and is no
+  longer a failure: nothing goes to `SUError` or the log. Before, it answered empty, with an exception in `SUError`. A
+  call that took an empty answer or an `SUError` for a refused request checks the status in `SUResponseCode`. The
+  `AM.eval` call to `BackendEval.php` checks that the answer starts with the length of a result that is there, so an
+  error page fails with "BackendEval.php did not answer with a result".
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and
