@@ -586,9 +586,7 @@ checked against the code in this repository.
     call that needs longer passes `SUTimeout` (`SUTimeout(0)` waits without a limit).
 * Since 1.4.2 Skylin uses melody-http 1.0.4. A status of 400 or more answers with the body the service sent and is no
   longer a failure: nothing goes to `SUError` or the log. Before, it answered empty, with an exception in `SUError`. A
-  call that took an empty answer or an `SUError` for a refused request checks the status in `SUResponseCode`. The
-  `AM.eval` call to `BackendEval.php` checks that the answer starts with the length of a result that is there, so an
-  error page fails with "BackendEval.php did not answer with a result".
+  call that took an empty answer or an `SUError` for a refused request checks the status in `SUResponseCode`.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

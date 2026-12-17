@@ -485,7 +485,7 @@ public class AM implements SkylinBridgeVirtualMethods
 		//bytes (PHP's strlen), so the answer is cut as bytes and only the two parts are decoded.
 		ByteReader ret = new ByteReader(ServiceUtil.dataService(base, input.getBytes(StandardCharsets.UTF_8)));
 		
-		int aLength = resultLength(ret);
+		int aLength = ret.integer(); 
 		ByteReader a = ret.slice(aLength);
 		
 		if (isWebsocketAvailable())
@@ -494,20 +494,6 @@ public class AM implements SkylinBridgeVirtualMethods
 			session.sendWebSocketText(topFrontEndApplicationId, b);
 		}
 		return session.bytesToObject(a);
-	}
-
-	/**
-	 * The length field that BackendEval.php writes before the result. An answer without it, such as an error page or
-	 * nothing, or one shorter than the length it gives, fails here.
-	 */
-	static int resultLength(ByteReader answer)
-	{
-		String field = answer.token(',');
-		if (!field.matches("\\d{1,9}") || Integer.parseInt(field) > answer.remaining())
-		{
-			throw new IllegalStateException("BackendEval.php did not answer with a result");
-		}
-		return Integer.parseInt(field);
 	}
 	
 	public void setBridgeSession(BridgeSession s)
