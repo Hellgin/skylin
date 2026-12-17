@@ -230,7 +230,7 @@ function response(data,status)
 		processMessage(message.substring(0,sep),message.substring(sep+1,data.length));
 		d = d.substring(sizes[i],d.length);
 	}	
-	$("body").removeClass("wait");
+	$("body").removeClass("sky-wait");
 	if (futureFocus != null)
 	{
 		$('#'+futureFocus).focus();
@@ -323,7 +323,7 @@ function decimalFormatInternal(numberString,amount)
 }
 
 /** Tables the page script sizes: frozen ones, and ones whose rows scroll inside them (setHeight, fillHeight). */
-var SIZED_TABLES = '.table_frozen, .skylin-table[data-scroll]';
+var SIZED_TABLES = '.sky-table_frozen, .sky-table[data-scroll]';
 
 function resizeTables(com)
 {
@@ -350,7 +350,7 @@ function resizeTable(table)
 	}
 	table.skylinFit = fit;
 	var parts = null;
-	if (table.classList.contains('table_frozen'))
+	if (table.classList.contains('sky-table_frozen'))
 	{
 		parts = frozenParts(table);
 		resizeFrozenTable(table, parts);
@@ -399,29 +399,29 @@ function tableFit(table)
  */
 function frozenParts(table)
 {
-	var body = $(table).children('.table_frozen_body');
+	var body = $(table).children('.sky-table_frozen_body');
 	if (body.length == 0)
 	{
 		return null;
 	}
-	var right = body.children('.table_frozen_row');
+	var right = body.children('.sky-table_frozen_row');
 	return {
-		left: body.children('.table_frozen_left').children('.container').children('.table-col')[0] || null,
+		left: body.children('.sky-table_frozen_left').children('.sky-container').children('.sky-table-col')[0] || null,
 		right: right[0] || null,
-		rightCol: right.children('.container').children('.table-col')[0] || null,
-		bar: body.children('.table_frozen_bar').children('.table_frozen_vscroll')[0] || null
+		rightCol: right.children('.sky-container').children('.sky-table-col')[0] || null,
+		bar: body.children('.sky-table_frozen_bar').children('.sky-table_frozen_vscroll')[0] || null
 	};
 }
 
 /** The rows areas of a table: one, or the two halves of a frozen table. */
 function tableCols(table)
 {
-	if (table.classList.contains('table_frozen'))
+	if (table.classList.contains('sky-table_frozen'))
 	{
 		var parts = frozenParts(table);
 		return parts == null ? [] : [parts.left, parts.rightCol].filter(function(col) { return col != null; });
 	}
-	return $(table).children('.container').children('.table-col').toArray();
+	return $(table).children('.sky-container').children('.sky-table-col').toArray();
 }
 
 var skylinScrollbarWidth = null;
@@ -531,7 +531,7 @@ function saveTableScrolls(el)
 			return;
 		}
 		var scroll = {left: 0, top: 0};
-		if (table.classList.contains('table_frozen'))
+		if (table.classList.contains('sky-table_frozen'))
 		{
 			var parts = frozenParts(table);
 			if (parts == null)
@@ -561,7 +561,7 @@ function restoreTableScroll(table)
 		return;
 	}
 	delete tableScrolls[table.id];
-	if (table.classList.contains('table_frozen'))
+	if (table.classList.contains('sky-table_frozen'))
 	{
 		var parts = frozenParts(table);
 		if (parts == null)
@@ -614,8 +614,8 @@ function resizeFrozenTable(table, parts)
 	var newRightwidth = Math.max($(table).attr("minrightwidth"),totalwidth-leftwidth);
 	var navLength = parseInt(leftwidth) + parseInt(newRightwidth) + barWidth;
 	newRightwidth = newRightwidth - $(table).attr("paddingRight");
-	$(table).find(".table_frozen_row").css({"width":newRightwidth});
-	$(table).find(".nav").css({"width":navLength});
+	$(table).find(".sky-table_frozen_row").css({"width":newRightwidth});
+	$(table).find(".sky-nav").css({"width":navLength});
 }
 
 function download(link)
@@ -714,16 +714,16 @@ function processMessage(type,message)
 	{
 		if (!$('#sk_message').length)       
 		{
-			var markup = '	<div id="sk_message" class="modalDialog">\
+			var markup = '	<div id="sk_message" class="sky-modalDialog">\
 								<div>\
 									<table id ="sk_message_list"></table>\
-									<button id="sk_message_ok_button" type="submit" class="sk_message_ok_button" value="create">OK</button>\
+									<button id="sk_message_ok_button" type="submit" class="sky-message_ok_button" value="create">OK</button>\
 								</div>\
 							</div>';
 
 			$(document.body).append(markup);
 			setTimeout(function() { 
-				$("#sk_message").prop("class","modalDialog modalDialog-open");
+				$("#sk_message").prop("class","sky-modalDialog sky-modalDialog-open");
 			}, 0);
 			
 			$("#sk_message_ok_button").on('click',function(){
@@ -924,8 +924,8 @@ $(document).on("keydown", function (e) {//prevents backspace back navigation
 
 
 eventHandlers = {};
-eventHandlers['.button'] = {};
-eventHandlers['.button']['click'] = function()
+eventHandlers['.sky-button'] = {};
+eventHandlers['.sky-button']['click'] = function()
 {
 	if ($(this).attr("action_name") !== 'undefined')
 	{
@@ -934,15 +934,15 @@ eventHandlers['.button']['click'] = function()
 			return;
 		}
 	}
-	$("body").addClass("wait");
+	$("body").addClass("sky-wait");
 	$(this).attr("disabled",true);
     var ajaxurl = 'skylin/Button.php',
     data =  {'click': $(this).attr("id")};
 	$.post(ajaxurl, data,responseAndEnable($(this).attr("id")));
 };
 
-eventHandlers['.group'] = {};
-eventHandlers['.group']['click'] = function()
+eventHandlers['.sky-group'] = {};
+eventHandlers['.sky-group']['click'] = function()
 {
 	var clickable = $(this).attr('clickable');
 	if (typeof clickable !== typeof undefined && clickable !== false) 
@@ -960,11 +960,11 @@ eventHandlers['.group']['click'] = function()
 	}
 };
 
-eventHandlers['.button_image'] = {};
-eventHandlers['.button_image']['click'] = eventHandlers['.button']['click']
+eventHandlers['.sky-button_image'] = {};
+eventHandlers['.sky-button_image']['click'] = eventHandlers['.sky-button']['click']
 
-eventHandlers['.LinkTextField'] = {};
-eventHandlers['.LinkTextField']['click'] = function()
+eventHandlers['.sky-LinkTextField'] = {};
+eventHandlers['.sky-LinkTextField']['click'] = function()
 {
 	if ($(this).attr("action_name") !== 'undefined')
 	{
@@ -973,15 +973,15 @@ eventHandlers['.LinkTextField']['click'] = function()
 			return;
 		}
 	}
-	$("body").addClass("wait");
+	$("body").addClass("sky-wait");
 	$(this).attr("disabled",true);
     var ajaxurl = 'skylin/TextField.php',
     data =  {'linkClick': $(this).attr("id")};
 	$.post(ajaxurl, data,responseAndEnable($(this).attr("id")));
 };	
 
-eventHandlers['.search_lov_button'] = {};
-eventHandlers['.search_lov_button']['click'] = function()
+eventHandlers['.sky-search_lov_button'] = {};
+eventHandlers['.sky-search_lov_button']['click'] = function()
 {
 	if ($(this).attr("action_name") !== 'undefined')
 	{
@@ -990,15 +990,15 @@ eventHandlers['.search_lov_button']['click'] = function()
 			return;
 		}
 	}
-	$("body").addClass("wait");
+	$("body").addClass("sky-wait");
 	$(this).attr("disabled",true);
     var ajaxurl = 'skylin/SearchLov.php',
     data =  {'searchLovClick': $(this).attr("id")};
 	$.post(ajaxurl, data,responseAndEnable($(this).attr("id")));
 };	
 
-eventHandlers['.TextField'] = {};
-eventHandlers['.TextField']['change'] = function(event)
+eventHandlers['.sky-TextField'] = {};
+eventHandlers['.sky-TextField']['change'] = function(event)
 {
 	var value = $(this).val();
 	if ($(this).attr("sk_type") == 'number')
@@ -1012,45 +1012,45 @@ eventHandlers['.TextField']['change'] = function(event)
 	}
     var ajaxurl = 'skylin/TextField.php',
     data =  {'change': $(this).attr("id")+","+value};
-    $(this).parent().prop('class','TextField_tip_disabled');
+    $(this).parent().prop('class','sky-TextField_tip_disabled');
     $.post(ajaxurl, data,response);
 };
-eventHandlers['.TextField']['mousedown'] = function(event)
+eventHandlers['.sky-TextField']['mousedown'] = function(event)
 {
 	if (event.target.getAttribute("draggablecontainer") != null)
 	{
 		document.getElementById(event.target.getAttribute("draggablecontainer")).draggable = false;
 	}
 }
-eventHandlers['.TextField']['mouseup'] = function(event)
+eventHandlers['.sky-TextField']['mouseup'] = function(event)
 {
 	if (event.target.getAttribute("draggablecontainer") != null)
 	{
 		document.getElementById(event.target.getAttribute("draggablecontainer")).draggable = true;
 	}
 }
-eventHandlers['.TextField']['mouseleave'] = eventHandlers['.TextField']['mouseup'];
+eventHandlers['.sky-TextField']['mouseleave'] = eventHandlers['.sky-TextField']['mouseup'];
 
 
-eventHandlers['.TextFieldMulti'] = {};
-eventHandlers['.TextFieldMulti']['change'] = function(event)
+eventHandlers['.sky-TextFieldMulti'] = {};
+eventHandlers['.sky-TextFieldMulti']['change'] = function(event)
 {
     var ajaxurl = 'skylin/TextField.php',
     data =  {'change': $(this).attr("id")+","+$(this).val()};
-    $(this).parent().prop('class','TextField_tip_disabled');
+    $(this).parent().prop('class','sky-TextField_tip_disabled');
     $.post(ajaxurl, data,response);
 };
 
-eventHandlers['.DateField'] = {};
-eventHandlers['.DateField']['change'] = function(event)
+eventHandlers['.sky-DateField'] = {};
+eventHandlers['.sky-DateField']['change'] = function(event)
 {	
 	var ajaxurl = 'skylin/Date.php',
     data =  {'changeDate': $(this).parent().parent().attr("id")+","+$(this).val()};
-	$(this).parent().prop('class','TextField_tip_disabled');
+	$(this).parent().prop('class','sky-TextField_tip_disabled');
     $.post(ajaxurl, data,response);
 };
 /* Enter sends the value and runs the action (setActionE), as in a TextField. */
-eventHandlers['.DateField']['keydown'] = function(e)
+eventHandlers['.sky-DateField']['keydown'] = function(e)
 {
 	if (e.keyCode != 13)
 	{
@@ -1065,10 +1065,10 @@ eventHandlers['.DateField']['keydown'] = function(e)
 	var ajaxurl = 'skylin/Date.php',
 	data = {'changeDate': $(this).parent().parent().attr("id")+","+$(this).val(),
 		'dateEnter': ''};
-	$(this).parent().prop('class','TextField_tip_disabled');
+	$(this).parent().prop('class','sky-TextField_tip_disabled');
 	$.post(ajaxurl, data,response);
 };
-eventHandlers['.DateField']['keyup'] = function(e)
+eventHandlers['.sky-DateField']['keyup'] = function(e)
 {
 	if (e.keyCode == 13)
 	{
@@ -1076,8 +1076,8 @@ eventHandlers['.DateField']['keyup'] = function(e)
 	}
 };
 
-eventHandlers['.calendarButton'] = {};
-eventHandlers['.calendarButton']['click'] = function(event)
+eventHandlers['.sky-calendarButton'] = {};
+eventHandlers['.sky-calendarButton']['click'] = function(event)
 {
 	event.preventDefault();
 	var field = document.getElementById(this.id.substr(0, this.id.length - '_calendarbutton'.length) + '_field');
@@ -1421,7 +1421,7 @@ function closeDatePicker(send)
 	}
 }
 
-eventHandlers['.TextField']['keydown'] = function(e)
+eventHandlers['.sky-TextField']['keydown'] = function(e)
 {
 	if (e.keyCode == 13) 
 	{
@@ -1471,7 +1471,7 @@ eventHandlers['.TextField']['keydown'] = function(e)
 		}
 	}	
 };
-eventHandlers['.TextField']['keyup'] = function(e)
+eventHandlers['.sky-TextField']['keyup'] = function(e)
 {
 	if (e.keyCode == 13) 
 	{
@@ -1479,8 +1479,8 @@ eventHandlers['.TextField']['keyup'] = function(e)
 	}
 }
 
-eventHandlers['.table-row-hover'] = {};
-eventHandlers['.table-row-hover']['mouseleave'] = function(event)
+eventHandlers['.sky-table-row-hover'] = {};
+eventHandlers['.sky-table-row-hover']['mouseleave'] = function(event)
 {
 	id = $(this).attr("id");
 	if (id)
@@ -1490,12 +1490,12 @@ eventHandlers['.table-row-hover']['mouseleave'] = function(event)
 		{
 			id = id.substring(0,id.length-suffix.length);
 		}
-		setattr(id,'class','table-row');
-		setattr(id+"_right",'class','table-row');
+		setattr(id,'class','sky-table-row');
+		setattr(id+"_right",'class','sky-table-row');
 	}
 };
 
-eventHandlers['.table-row-hover']['click'] = function(event)
+eventHandlers['.sky-table-row-hover']['click'] = function(event)
 {
 	var ajaxurl = 'skylin/Table.php';
 	id = $(this).attr("id");
@@ -1508,8 +1508,8 @@ eventHandlers['.table-row-hover']['click'] = function(event)
 	$.post(ajaxurl, data,response);
 };
 
-eventHandlers['.table-row'] = {};
-eventHandlers['.table-row']['mouseover'] = function(event)
+eventHandlers['.sky-table-row'] = {};
+eventHandlers['.sky-table-row']['mouseover'] = function(event)
 {
 	id = $(this).attr("id");
 	if (id)
@@ -1519,12 +1519,12 @@ eventHandlers['.table-row']['mouseover'] = function(event)
 		{
 			id = id.substring(0,id.length-suffix.length);
 		}
-		setattr(id,'class','table-row-hover');
-		setattr(id+"_right",'class','table-row-hover');
+		setattr(id,'class','sky-table-row-hover');
+		setattr(id+"_right",'class','sky-table-row-hover');
 	}
 };
 var dragDataTransferData;//becuz broken html drag spec...
-eventHandlers['.table-row']['dragstart'] = function(ev)
+eventHandlers['.sky-table-row']['dragstart'] = function(ev)
 {
 	var a = this.id.split("x"); 
 	var table = "x"+a[1]+"x"+a[2];
@@ -1536,7 +1536,7 @@ eventHandlers['.table-row']['dragstart'] = function(ev)
 	dragDataTransferData = "table-row,"+table+","+ev.target.id;
 }
 
-eventHandlers['.table-row']['dragover'] = function(ev)
+eventHandlers['.sky-table-row']['dragover'] = function(ev)
 {
 	if (ev.target instanceof HTMLInputElement)
 	{
@@ -1550,7 +1550,7 @@ eventHandlers['.table-row']['dragover'] = function(ev)
 	var table = "x"+a[1]+"x"+a[2];
 	if (data[1] != table) return;	
 	
-	$(this).addClass("table-row_drag-over");
+	$(this).addClass("sky-table-row_drag-over");
 	var id = $(this).attr("id");
 	//if (id.endsWith("_right"))
 	if (strEndsWith(id,"_right"))
@@ -1561,15 +1561,15 @@ eventHandlers['.table-row']['dragover'] = function(ev)
 	{
 		id = id + "_right";
 	}
-	$('#'+id).addClass("table-row_drag-over");
+	$('#'+id).addClass("sky-table-row_drag-over");
 	
 	
 	ev.preventDefault();
 }
 
-eventHandlers['.table-row']['dragleave'] = function(event)
+eventHandlers['.sky-table-row']['dragleave'] = function(event)
 {
-	$(this).removeClass("table-row_drag-over");
+	$(this).removeClass("sky-table-row_drag-over");
 	var id = $(this).attr("id");
 	//if (id.endsWith("_right"))
 	if (strEndsWith(id,"_right"))
@@ -1580,10 +1580,10 @@ eventHandlers['.table-row']['dragleave'] = function(event)
 	{
 		id = id + "_right";
 	}
-	$('#'+id).removeClass("table-row_drag-over");
+	$('#'+id).removeClass("sky-table-row_drag-over");
 }
 
-eventHandlers['.table-row']['drop'] = function(ev)
+eventHandlers['.sky-table-row']['drop'] = function(ev)
 {
 	//var data = ev.originalEvent.dataTransfer.getData("text").split(",");
 	var data = dragDataTransferData.split(",");
@@ -1606,18 +1606,18 @@ eventHandlers['.table-row']['drop'] = function(ev)
     $.post(ajaxurl, data,response);
 }
 
-eventHandlers['.table-row_selected'] = {};
-eventHandlers['.table-row_selected']['dragstart'] = eventHandlers['.table-row']['dragstart'];
-eventHandlers['.table-row_selected']['dragover'] = eventHandlers['.table-row']['dragover'];
-eventHandlers['.table-row_selected']['dragleave'] = eventHandlers['.table-row']['dragleave'];
-eventHandlers['.table-row_selected']['drop'] = eventHandlers['.table-row']['drop'];
-eventHandlers['.table-row-hover']['dragstart'] = eventHandlers['.table-row']['dragstart'];
-eventHandlers['.table-row-hover']['dragover'] = eventHandlers['.table-row']['dragover'];
-eventHandlers['.table-row-hover']['dragleave'] = eventHandlers['.table-row']['dragleave'];
-eventHandlers['.table-row-hover']['drop'] = eventHandlers['.table-row']['drop'];
+eventHandlers['.sky-table-row_selected'] = {};
+eventHandlers['.sky-table-row_selected']['dragstart'] = eventHandlers['.sky-table-row']['dragstart'];
+eventHandlers['.sky-table-row_selected']['dragover'] = eventHandlers['.sky-table-row']['dragover'];
+eventHandlers['.sky-table-row_selected']['dragleave'] = eventHandlers['.sky-table-row']['dragleave'];
+eventHandlers['.sky-table-row_selected']['drop'] = eventHandlers['.sky-table-row']['drop'];
+eventHandlers['.sky-table-row-hover']['dragstart'] = eventHandlers['.sky-table-row']['dragstart'];
+eventHandlers['.sky-table-row-hover']['dragover'] = eventHandlers['.sky-table-row']['dragover'];
+eventHandlers['.sky-table-row-hover']['dragleave'] = eventHandlers['.sky-table-row']['dragleave'];
+eventHandlers['.sky-table-row-hover']['drop'] = eventHandlers['.sky-table-row']['drop'];
 
-eventHandlers['.page_control_item'] = {};
-eventHandlers['.page_control_item']['dragover'] = function(ev)
+eventHandlers['.sky-page_control_item'] = {};
+eventHandlers['.sky-page_control_item']['dragover'] = function(ev)
 {
 	if (ev.target instanceof HTMLInputElement)
 	{
@@ -1630,16 +1630,16 @@ eventHandlers['.page_control_item']['dragover'] = function(ev)
 	var table = "x"+a[1]+"x"+a[2];
 	if (data[1] != table) return;	
 	
-	$(this).addClass("table-row_drag-over");
+	$(this).addClass("sky-table-row_drag-over");
 	
 	
 	ev.preventDefault();
 }
-eventHandlers['.page_control_item']['dragleave'] = function(event)
+eventHandlers['.sky-page_control_item']['dragleave'] = function(event)
 {
-	$(this).removeClass("table-row_drag-over");
+	$(this).removeClass("sky-table-row_drag-over");
 }
-eventHandlers['.page_control_item']['drop'] = function(ev)
+eventHandlers['.sky-page_control_item']['drop'] = function(ev)
 {
 	var data = dragDataTransferData.split(",");
 	if (data[0] != 'table-row')return;
@@ -1660,8 +1660,8 @@ eventHandlers['.page_control_item']['drop'] = function(ev)
     $.post(ajaxurl, data,response);
 }
 
-eventHandlers['.table-row_toggle'] = {};
-eventHandlers['.table-row_toggle']['click'] = function(event)
+eventHandlers['.sky-table-row_toggle'] = {};
+eventHandlers['.sky-table-row_toggle']['click'] = function(event)
 {
 	var ajaxurl = 'skylin/Table.php';
 	id = $(this).attr("id");
@@ -1670,8 +1670,8 @@ eventHandlers['.table-row_toggle']['click'] = function(event)
 	$.post(ajaxurl, data,response);
 };
 
-eventHandlers['.heading-sort-asc'] = {};
-eventHandlers['.heading-sort-asc']['mousedown'] = function(event)
+eventHandlers['.sky-heading-sort-asc'] = {};
+eventHandlers['.sky-heading-sort-asc']['mousedown'] = function(event)
 {
 	var ajaxurl = 'skylin/Table.php';
 	id = $(this).parent().parent().attr("id");
@@ -1682,8 +1682,8 @@ eventHandlers['.heading-sort-asc']['mousedown'] = function(event)
 	event.preventDefault();
 };
 
-eventHandlers['.heading-sort-desc'] = {};
-eventHandlers['.heading-sort-desc']['mousedown'] = function(event)
+eventHandlers['.sky-heading-sort-desc'] = {};
+eventHandlers['.sky-heading-sort-desc']['mousedown'] = function(event)
 {
 	var ajaxurl = 'skylin/Table.php';
 	id = $(this).parent().parent().attr("id");
@@ -1694,8 +1694,8 @@ eventHandlers['.heading-sort-desc']['mousedown'] = function(event)
 	event.preventDefault();
 };
 
-eventHandlers['.heading-sort-asc-selected'] = {};
-eventHandlers['.heading-sort-asc-selected']['mousedown'] = function(event)
+eventHandlers['.sky-heading-sort-asc-selected'] = {};
+eventHandlers['.sky-heading-sort-asc-selected']['mousedown'] = function(event)
 {
 	var ajaxurl = 'skylin/Table.php';
 	id = $(this).parent().parent().attr("id");
@@ -1705,11 +1705,11 @@ eventHandlers['.heading-sort-asc-selected']['mousedown'] = function(event)
 	$.post(ajaxurl, data,response);
 	event.preventDefault();
 };
-eventHandlers['.heading-sort-desc-selected'] = {};
-eventHandlers['.heading-sort-desc-selected']['mousedown'] = eventHandlers['.heading-sort-asc-selected']['mousedown'];
+eventHandlers['.sky-heading-sort-desc-selected'] = {};
+eventHandlers['.sky-heading-sort-desc-selected']['mousedown'] = eventHandlers['.sky-heading-sort-asc-selected']['mousedown'];
 
-eventHandlers['.heading-col'] = {};
-eventHandlers['.heading-col']['mousedown'] = function(event)
+eventHandlers['.sky-heading-col'] = {};
+eventHandlers['.sky-heading-col']['mousedown'] = function(event)
 {
 	var ajaxurl = 'skylin/Table.php';
 	id = $(this).attr("id");
@@ -1718,12 +1718,12 @@ eventHandlers['.heading-col']['mousedown'] = function(event)
 };
 
 
-eventHandlers['.heading-col']['dragstart'] = function(ev)
+eventHandlers['.sky-heading-col']['dragstart'] = function(ev)
 {
 	var table = "todo";
 	dragDataTransferData = "table-col,"+table+","+this.id;
 }
-eventHandlers['.heading-col']['dragover'] = function(ev)
+eventHandlers['.sky-heading-col']['dragover'] = function(ev)
 {
 	if (ev.target instanceof HTMLInputElement)
 	{
@@ -1736,19 +1736,19 @@ eventHandlers['.heading-col']['dragover'] = function(ev)
 	var table = 'todo';
 	if (data[1] != table) return;	
 	
-	$(this).addClass("table-row_drag-over");
+	$(this).addClass("sky-table-row_drag-over");
 	
 	ev.preventDefault();
 }
 
-eventHandlers['.heading-col']['dragleave'] = function(ev)
+eventHandlers['.sky-heading-col']['dragleave'] = function(ev)
 {
-	$(this).removeClass("table-row_drag-over");
+	$(this).removeClass("sky-table-row_drag-over");
 }
 
-eventHandlers['.heading-col']['drop'] = function(ev)
+eventHandlers['.sky-heading-col']['drop'] = function(ev)
 {
-	$(this).removeClass("table-row_drag-over");
+	$(this).removeClass("sky-table-row_drag-over");
 	
 	var data = dragDataTransferData.split(",");
 	
@@ -1757,10 +1757,10 @@ eventHandlers['.heading-col']['drop'] = function(ev)
     $.post(ajaxurl, data,response);
 }
 
-eventHandlers['.grid_next_button'] = {};
-eventHandlers['.grid_next_button']['click'] = function()
+eventHandlers['.sky-grid_next_button'] = {};
+eventHandlers['.sky-grid_next_button']['click'] = function()
 {
-	$("body").addClass("wait");
+	$("body").addClass("sky-wait");
     var id = $(this).attr("id");
     var ajaxurl = 'skylin/Table.php',
     data =  {'next': id};
@@ -1768,10 +1768,10 @@ eventHandlers['.grid_next_button']['click'] = function()
     //resizeTable($('#'+id.substr(0,id.length-5)));
 	//setTimeout(function(){resizeTable($('#'+id.substr(0,id.length-5))); }, 5000);
 };	
-eventHandlers['.grid_back_button'] = {};
-eventHandlers['.grid_back_button']['click'] = function()
+eventHandlers['.sky-grid_back_button'] = {};
+eventHandlers['.sky-grid_back_button']['click'] = function()
 {
-	$("body").addClass("wait");
+	$("body").addClass("sky-wait");
     var id = $(this).attr("id");
     var ajaxurl = 'skylin/Table.php',
     data =  {'back': id};
@@ -1780,8 +1780,8 @@ eventHandlers['.grid_back_button']['click'] = function()
 	//setTimeout(function(){resizeTable($('#'+id.substr(0,id.length-5))); }, 5000);
 };	
 
-eventHandlers['.table_frozen'] = {};
-eventHandlers['.table_frozen']['resize'] = function(event)
+eventHandlers['.sky-table_frozen'] = {};
+eventHandlers['.sky-table_frozen']['resize'] = function(event)
 {
 	/*
 	console.log("resizing");
@@ -1790,14 +1790,14 @@ eventHandlers['.table_frozen']['resize'] = function(event)
 	var leftwidth = $(this).attr("leftwidth");
 	totalwidth = Math.min(width,totalwidth);
 	var newRightwidth = totalwidth-leftwidth;
-	$(this).find(".table_frozen_row").css({"width":newRightwidth});
+	$(this).find(".sky-table_frozen_row").css({"width":newRightwidth});
 	*/
 }
 
 /** The parts of the frozen table whose rows area col is, when that table has a scrollbar; otherwise null. */
 function frozenPartsOfCol(col)
 {
-	var table = $(col).closest('.table_frozen')[0];
+	var table = $(col).closest('.sky-table_frozen')[0];
 	var parts = table == null ? null : frozenParts(table);
 	if (parts == null || parts.bar == null || (col !== parts.left && col !== parts.rightCol))
 	{
@@ -1806,19 +1806,19 @@ function frozenPartsOfCol(col)
 	return parts;
 }
 
-eventHandlers['.table_frozen_vscroll'] = {};
-eventHandlers['.table_frozen_vscroll']['scroll'] = function(event)
+eventHandlers['.sky-table_frozen_vscroll'] = {};
+eventHandlers['.sky-table_frozen_vscroll']['scroll'] = function(event)
 {
-	var parts = frozenParts($(this).closest('.table_frozen')[0]);
+	var parts = frozenParts($(this).closest('.sky-table_frozen')[0]);
 	if (parts != null)
 	{
 		syncFrozenRows(parts, this.scrollTop);
 	}
 }
 
-eventHandlers['.table-col'] = {};
+eventHandlers['.sky-table-col'] = {};
 // the browser scrolled a half itself (focus moved to a row out of view): the scrollbar, and so the other half, follow
-eventHandlers['.table-col']['scroll'] = function(event)
+eventHandlers['.sky-table-col']['scroll'] = function(event)
 {
 	var parts = frozenPartsOfCol(this);
 	if (parts == null || parts.bar.scrollTop == this.scrollTop)
@@ -1833,7 +1833,7 @@ eventHandlers['.table-col']['scroll'] = function(event)
 	parts.bar.scrollTop = this.scrollTop;
 }
 // the wheel over either half scrolls the rows; sideways (shift, a trackpad swipe) stays with the browser
-eventHandlers['.table-col']['wheel'] = function(event)
+eventHandlers['.sky-table-col']['wheel'] = function(event)
 {
 	var e = event.originalEvent;
 	if (e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
@@ -1873,8 +1873,8 @@ function isTextCutOff(el)
 	return text > box + 0.5;
 }
 
-eventHandlers['.RoTextField'] = {};
-eventHandlers['.RoTextField']['mouseover'] = function(event)
+eventHandlers['.sky-RoTextField'] = {};
+eventHandlers['.sky-RoTextField']['mouseover'] = function(event)
 {
 	if (isTextCutOff(this))
 	{
@@ -1885,14 +1885,14 @@ eventHandlers['.RoTextField']['mouseover'] = function(event)
 		positionHoverInfo(event);
 	}
 };
-eventHandlers['.RoTextField']['mouseleave'] = function(event)
+eventHandlers['.sky-RoTextField']['mouseleave'] = function(event)
 {
 	//alert(2);
 	$('#hover_info').html('');
 	$('#hover_info').hide();
 }
-eventHandlers['.tab'] = {};
-eventHandlers['.tab']['click'] = function(event)
+eventHandlers['.sky-tab'] = {};
+eventHandlers['.sky-tab']['click'] = function(event)
 {
     var ajaxurl = 'skylin/TabStrip.php',
     data =  {'changetab': $(this).attr("id")};
@@ -1909,18 +1909,18 @@ eventHandlers['.tab']['click'] = function(event)
     	setTimeout(function(){$d[0].style.zoom = 1; }, 50);
     }
 };
-eventHandlers['.image'] = {};
-eventHandlers['.image']['load'] = function(event)
+eventHandlers['.sky-image'] = {};
+eventHandlers['.sky-image']['load'] = function(event)
 {
     $("#"+$(this).attr("id")+"_l").hide();
 	$(this).show();
 };
-eventHandlers['.image']['error'] = function(event)
+eventHandlers['.sky-image']['error'] = function(event)
 {
     $("#"+$(this).attr("id")+"_l").hide();
 	$(this).show();
 };
-eventHandlers['.image']['click'] = function()
+eventHandlers['.sky-image']['click'] = function()
 {
 	if ($(this).attr("action_name") !== 'undefined')
 	{
@@ -1929,22 +1929,22 @@ eventHandlers['.image']['click'] = function()
 			return;
 		}
 	}
-	$("body").addClass("wait");
+	$("body").addClass("sky-wait");
 	$(this).attr("disabled",true);
     var ajaxurl = 'skylin/Image.php',
     data =  {'imageClick': $(this).attr("id")};
 	$.post(ajaxurl, data,responseAndEnable($(this).attr("id")));
 };	
 
-eventHandlers['.splitter_bar'] = {};
-eventHandlers['.splitter_bar']['mousedown'] = function(event)
+eventHandlers['.sky-splitter_bar'] = {};
+eventHandlers['.sky-splitter_bar']['mousedown'] = function(event)
 {
 	var id = $(this).attr("id").substr(0,$(this).attr("id").length-4);
-	$("#"+id).toggleClass('splitter_closed');
-	$("#"+id+"_left").toggleClass('splitter_left_closed');
-    $("#"+id+"_right").toggleClass('splitter_right_closed');
-	$("#"+id+"_bar").toggleClass('splitter_bar_closed');
-	$("#"+id+"_button").toggleClass('splitter_button_closed');
+	$("#"+id).toggleClass('sky-splitter_closed');
+	$("#"+id+"_left").toggleClass('sky-splitter_left_closed');
+    $("#"+id+"_right").toggleClass('sky-splitter_right_closed');
+	$("#"+id+"_bar").toggleClass('sky-splitter_bar_closed');
+	$("#"+id+"_button").toggleClass('sky-splitter_button_closed');
 	
 	resizeTables($("#"+id));
 
@@ -1954,15 +1954,15 @@ eventHandlers['.splitter_bar']['mousedown'] = function(event)
 	
 };
 
-eventHandlers['.splitter_bar_reverse'] = {};
-eventHandlers['.splitter_bar_reverse']['mousedown'] = function(event)
+eventHandlers['.sky-splitter_bar_reverse'] = {};
+eventHandlers['.sky-splitter_bar_reverse']['mousedown'] = function(event)
 {
 	var id = $(this).attr("id").substr(0,$(this).attr("id").length-4);
-	$("#"+id).toggleClass('splitter_closed_reverse');
-    $("#"+id+"_left").toggleClass('splitter_left_closed_reverse');
-	$("#"+id+"_right").toggleClass('splitter_right_closed_reverse');
-	$("#"+id+"_bar").toggleClass('splitter_bar_closed_reverse');
-	$("#"+id+"_button_reverse").toggleClass('splitter_button_closed_reverse');
+	$("#"+id).toggleClass('sky-splitter_closed_reverse');
+    $("#"+id+"_left").toggleClass('sky-splitter_left_closed_reverse');
+	$("#"+id+"_right").toggleClass('sky-splitter_right_closed_reverse');
+	$("#"+id+"_bar").toggleClass('sky-splitter_bar_closed_reverse');
+	$("#"+id+"_button_reverse").toggleClass('sky-splitter_button_closed_reverse');
 
 	resizeTables($("#"+id));
 	
@@ -1972,16 +1972,16 @@ eventHandlers['.splitter_bar_reverse']['mousedown'] = function(event)
 	
 };
 
-eventHandlers['.splitter_bar_reverse300'] = eventHandlers['.splitter_bar_reverse'];
+eventHandlers['.sky-splitter_bar_reverse300'] = eventHandlers['.sky-splitter_bar_reverse'];
 
 
-eventHandlers['.tab_close'] = {};
-eventHandlers['.tab_close']['click'] = function(event)
+eventHandlers['.sky-tab_close'] = {};
+eventHandlers['.sky-tab_close']['click'] = function(event)
 {
 	// Same choice as TabStrip::removeTabBySeq: the tab to the right, or to the left when closing the last one.
 	// The server response removes the tab and checks the same radio.
 	var tab = $(this).closest('li');
-	if (tab.children('input.tab').prop('checked'))
+	if (tab.children('input.sky-tab').prop('checked'))
 	{
 		var next = tab.nextAll('li').first();
 		if (next.length == 0)
@@ -1990,7 +1990,7 @@ eventHandlers['.tab_close']['click'] = function(event)
 		}
 		if (next.length > 0)
 		{
-			next.children('input.tab').prop('checked', true);
+			next.children('input.sky-tab').prop('checked', true);
 			resizeTables(next);
 		}
 	}
@@ -2000,8 +2000,8 @@ eventHandlers['.tab_close']['click'] = function(event)
 	$.post(ajaxurl, data, response);
 };
 
-eventHandlers['.search_lov_table-row'] = {};
-eventHandlers['.search_lov_table-row']['mousedown'] = function(event)
+eventHandlers['.sky-search_lov_table-row'] = {};
+eventHandlers['.sky-search_lov_table-row']['mousedown'] = function(event)
 {
 	var ajaxurl = 'skylin/SearchLov.php';
 	data =  {'selectLovRow': $(this).attr("id")};
@@ -2009,14 +2009,14 @@ eventHandlers['.search_lov_table-row']['mousedown'] = function(event)
 	
 };	
 
-eventHandlers['.searchLovFilter'] = {};
-eventHandlers['.searchLovFilter']['keyup'] = function(event)
+eventHandlers['.sky-searchLovFilter'] = {};
+eventHandlers['.sky-searchLovFilter']['keyup'] = function(event)
 {
-	var lovTable = $(this).parent().parent().parent().parent().find('.search_lov_container');
+	var lovTable = $(this).parent().parent().parent().parent().find('.sky-search_lov_container');
 	//alert(lovTable.attr('cols') + '   ' + $(this).attr('filter'));
 	var cols = lovTable.attr('cols').split(',');
 	var colValues = new Array(cols.length);
-	var filters = $(this).parent().parent().parent().find('.searchLovFilter');
+	var filters = $(this).parent().parent().parent().find('.sky-searchLovFilter');
 	filters.each(function(index,value)
 	{
 		//alert( index + ": " + value.getAttribute("filter") + ": " +value.value);
@@ -2040,7 +2040,7 @@ eventHandlers['.searchLovFilter']['keyup'] = function(event)
 	rows.each(function(rowIndex,rowValue)
 	{
 		var vis = true;
-		$(rowValue).find('.search_lov_col').each(function(colIndex,colValue)
+		$(rowValue).find('.sky-search_lov_col').each(function(colIndex,colValue)
 		{
 			//alert(rowIndex+":"+colIndex+":"+$(colValue).html());
 			if (colValues[colIndex] !== undefined)
@@ -2064,38 +2064,38 @@ eventHandlers['.searchLovFilter']['keyup'] = function(event)
 	});
 };	
 
-eventHandlers['.search_lov_close'] = {};
-eventHandlers['.search_lov_close']['click'] = function(event)
+eventHandlers['.sky-search_lov_close'] = {};
+eventHandlers['.sky-search_lov_close']['click'] = function(event)
 {
 	$(this).parent().parent().parent().html("");
 };
 
-eventHandlers['.anchor_panel_close'] = {};
-eventHandlers['.anchor_panel_close']['click'] = function(event)
+eventHandlers['.sky-anchor_panel_close'] = {};
+eventHandlers['.sky-anchor_panel_close']['click'] = function(event)
 {
 	$(this).parent().html("");
 };
 
-eventHandlers['.choiceLov'] = {};
-eventHandlers['.choiceLov']['change'] = function(event)
+eventHandlers['.sky-choiceLov'] = {};
+eventHandlers['.sky-choiceLov']['change'] = function(event)
 {
-	$(this).find('.blank').remove();
-	$(this).parent().prop('class','TextField_tip_disabled');
+	$(this).find('.sky-blank').remove();
+	$(this).parent().prop('class','sky-TextField_tip_disabled');
 	var ajaxurl = 'skylin/ChoiceLov.php';
 	data =  {'selectChoiceLovRow': $(this).val()};
 	$.post(ajaxurl, data,response);
 };
 
-eventHandlers['.check'] = {};
-eventHandlers['.check']['click'] = function(event)
+eventHandlers['.sky-check'] = {};
+eventHandlers['.sky-check']['click'] = function(event)
 {
 	var ajaxurl = 'skylin/Checkbox.php';
 	data =  {'checkBoxClick': $(this).attr("id")};
 	$.post(ajaxurl, data,response);
 };
 
-eventHandlers['.file_upload'] = {};
-eventHandlers['.file_upload']['change'] = function(event)
+eventHandlers['.sky-file_upload'] = {};
+eventHandlers['.sky-file_upload']['change'] = function(event)
 {
 	//alert(event.target.files[0].name);
 	var ajaxurl = 'skylin/File.php';
@@ -2110,14 +2110,14 @@ eventHandlers['.file_upload']['change'] = function(event)
 		   type: 'POST',
 		   success: response});
 }
-eventHandlers['.file_upload_trigger'] = {};
-eventHandlers['.file_upload_trigger']['click'] = function(event)
+eventHandlers['.sky-file_upload_trigger'] = {};
+eventHandlers['.sky-file_upload_trigger']['click'] = function(event)
 {
 	$(this).parent().children().first().trigger('click');
 }
 
-eventHandlers['.file_download'] = {};
-eventHandlers['.file_download']['click'] = function(event)
+eventHandlers['.sky-file_download'] = {};
+eventHandlers['.sky-file_download']['click'] = function(event)
 {
 	var parent = $(this).parent();
 	var ajaxurl = 'skylin/File.php';
@@ -2126,13 +2126,13 @@ eventHandlers['.file_download']['click'] = function(event)
 
 }
 
-eventHandlers['.file_area'] = {};
-eventHandlers['.file_area']['dragover'] = function(event)
+eventHandlers['.sky-file_area'] = {};
+eventHandlers['.sky-file_area']['dragover'] = function(event)
 {
 	event.preventDefault();//without this the browser opens the dropped file instead of firing drop
 	event.originalEvent.dataTransfer.dropEffect = this.getAttribute('uploadtoken') ? 'copy' : 'none';
 }
-eventHandlers['.file_area']['drop'] = function(event)
+eventHandlers['.sky-file_area']['drop'] = function(event)
 {
 	event.preventDefault();
 	var area = this;
@@ -2159,7 +2159,7 @@ eventHandlers['.file_area']['drop'] = function(event)
 		}
 		var labels = files.map(function(file)
 		{
-			if (!area.classList.contains('file_area_standalone'))
+			if (!area.classList.contains('sky-file_area_standalone'))
 			{
 				return null;
 			}
@@ -2175,7 +2175,7 @@ eventHandlers['.file_area']['drop'] = function(event)
 			{
 				if (msg.data.ok && labels[msg.data.index] != null)
 				{
-					labels[msg.data.index].classList.add('file_area_uploaded_text');
+					labels[msg.data.index].classList.add('sky-file_area_uploaded_text');
 				}
 			}
 			else if (msg.data.type == 'done')

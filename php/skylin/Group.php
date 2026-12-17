@@ -75,7 +75,7 @@
 				}
 				
 				$heading = $this->escape ? self::escapeHtml($this->text) : $this->text;
-				$ret = $ret.'<div class="group_heading" '.$textStyle.'>'.$heading.'</div>';
+				$ret = $ret.'<div class="sky-group_heading" '.$textStyle.'>'.$heading.'</div>';
 			}
 			
 			foreach($this->children as $child)
@@ -98,7 +98,7 @@
 		/** The class attribute of the group's element. A subclass adds its own class here. */
 		protected function groupClasses()
 		{
-			return $this->getClasses('group');
+			return $this->getClasses('sky-group');
 		}
 
 		/** Markup a subclass writes inside the group's element, after the children. */

@@ -208,19 +208,6 @@ public class AM implements SkylinBridgeVirtualMethods
 		return datasourceName;
 	}
 	
-	public void finalize()
-	{
-		try
-		{
-			//currentStatement.close();
-			//currentConnection.close();
-		}
-		catch (Exception e)
-		{
-			
-		}
-	}
-
 	@Deprecated
 	public void setCurrentStatement(Statement stmt) 
 	{
@@ -458,13 +445,7 @@ public class AM implements SkylinBridgeVirtualMethods
 			{
 				if (BridgeConnection.isBridgeConnection())
 				{
-					new Thread()
-					{
-						public void run()
-						{
-							evalNewRequest(code);
-						}
-					}.start();
+					Thread.ofVirtual().name("skylin-eval").start(() -> evalNewRequest(code));
 					return null;
 				}
 				else

@@ -77,7 +77,7 @@
 			{
 				$id = $this->getFullId();
 				$style = $this->getStyle();
-				return '<img id="'.$id.'" src="'.$source.'" style="'.$style.'"class="image" '.$this->getTitleFull().'>';	
+				return '<img id="'.$id.'" src="'.$source.'" style="'.$style.'"class="sky-image" '.$this->getTitleFull().'>';	
 			}
 			else
 			{
@@ -85,7 +85,7 @@
 				$style = $this->getStyle();
 				$styleHidden = $this->getStyle().';display: none;';
 				return '<img id="'.$id.'_l" src="skylin/images/loading.gif" style="'.$style.'" '.$this->getTitleFull().'>
-						<img id="'.$id.'" src="'.$source.'" style="'.$styleHidden.'"class="image" '.$this->getTitleFull().'>';
+						<img id="'.$id.'" src="'.$source.'" style="'.$styleHidden.'"class="sky-image" '.$this->getTitleFull().'>';
 			}
 		}
 		

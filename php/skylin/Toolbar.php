@@ -9,23 +9,23 @@ class Toolbar extends Component
 	
 	function render()
 	{
-		$ret = $ret.'<nav id="'.$this->getFullId().'" class="nav" style="'.$this->getStyle().'">'; 
-		$ret = $ret.'<ul class="nav_ul">';
+		$ret = $ret.'<nav id="'.$this->getFullId().'" class="sky-nav" style="'.$this->getStyle().'">'; 
+		$ret = $ret.'<ul class="sky-nav_ul">';
 		foreach ($this->toolArray as $tool => $toolItems)
 		{
-	    	$ret = $ret.'<li class="nav_ul_li">';
+	    	$ret = $ret.'<li class="sky-nav_ul_li">';
 	    	if (!is_string($toolItems) && !is_array($toolItems))
 	    	{
 	    		$com = $toolItems->renderInContext($this->getContext());
 	    		if ($toolItems->getRendered())
 	    		{
-	    			$ret = $ret.'<div class="nav_ul_li_div">'.$com.'</div>';
+	    			$ret = $ret.'<div class="sky-nav_ul_li_div">'.$com.'</div>';
 	    		}
 	    	}
 	    	else
 	    	{
-	    		$ret = $ret.'<button class="nav_ul_li_button"><img src="skylin/images/black_arrow_down.png">'.$tool.'</button>';
-	    		$ret = $ret.'<ul class="nav_ul_li_ul">';
+	    		$ret = $ret.'<button class="sky-nav_ul_li_button"><img src="skylin/images/black_arrow_down.png">'.$tool.'</button>';
+	    		$ret = $ret.'<ul class="sky-nav_ul_li_ul">';
 	    		foreach($toolItems as $toolItem => $action)
 	    		{
 	    			if (ctype_xdigit($toolItem)) 
@@ -34,7 +34,7 @@ class Toolbar extends Component
 	    			}
 	    			else
 	    			{
-	    				$ret = $ret.'<li><div class="nav_ul_li_ul_div" >'.$action->renderInContext($this->getContext()).'</div></li>';
+	    				$ret = $ret.'<li><div class="sky-nav_ul_li_ul_div" >'.$action->renderInContext($this->getContext()).'</div></li>';
 	    			}
 	    		}
 	    		$ret = $ret.'</ul>';

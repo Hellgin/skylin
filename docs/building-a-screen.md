@@ -66,13 +66,15 @@ $this->add($button);
   its rules win at equal specificity. The path is relative to the document root. The file's modification time is added
   as `?v=`, so an edited file is picked up on the next page load. `setIcon`, `setTitle` and `setHead` work the same way.
   The first application rendered on the page decides; later ones do not replace the values.
-* `addClass('name')` adds a class next to the framework's own class (`group`, `label`, `RoTextField`, `button`, ...).
-  Anything but letters, digits, `_`, `-` and spaces is dropped. Use classes for the look and keep `setStyle` for layout
+* `addClass('name')` adds a class next to the framework's own class (`sky-group`, `sky-label`, `sky-RoTextField`,
+  `sky-button`, ...). Every class of the framework starts with `sky-`, so an application's classes (and a library's in
+  a `Template`) do not meet them; leave that prefix to the framework. Anything but letters, digits, `_`, `-` and spaces
+  is dropped. Use classes for the look and keep `setStyle` for layout
   that belongs to one screen.
 * An inline `style` cannot be overridden from a stylesheet without `!important`. Several components write inline
   styles of their own (for example the tab panels of `TabStrip` have `overflow:hidden`, and table cells have their
   pixel widths).
-* `Label` and read-only `TextField` render `div.label` / `div.RoTextField`: the container's font size, no wrapping,
+* `Label` and read-only `TextField` render `div.sky-label` / `div.sky-RoTextField`: the container's font size, no wrapping,
   ellipsis.
   Hovering a read-only `TextField` whose text is clipped (cut off or ellipsized) shows the whole text in a tooltip at the
   pointer, above it when there is no room below. A field whose text fits, or that does not clip (`overflow: visible`),
@@ -573,7 +575,7 @@ $save->setActionE(function () {
 * `validate()` (defined in `skylin/InitRequest.php`) sets a flag for the current request. While it is set, every editable
   `TextField` (single or multi-line), `Date` and `ChoiceLov` that renders asks its row for
   `getCurrentValueValidation(col)` and, when there is a sentence, draws a red frame with the sentence as tooltip
-  (`TextField_tip error`, `data-tip`). The same frame appears straight after a typed value or a choice that the row
+  (`sky-TextField_tip sky-error`, `data-tip`). The same frame appears straight after a typed value or a choice that the row
   refuses, and goes away with the next change.
 * So a failed save just draws the page again. The typed values come from the row, the refused fields carry their error,
   and a message line can show the joined sentences. `Checkbox` draws no error mark; show its problems in a message line.
@@ -721,7 +723,7 @@ $back->setActionE(function () {
 ```php
 $dialog = $page->add(new ModalPanel());
 $dialog->setId('editDialog');
-$dialog->addClass('edit-dialog');            // on the inner div (id ..._group); the outer div is .modalDialog
+$dialog->addClass('edit-dialog');            // on the inner div (id ..._group); the outer div is .sky-modalDialog
 $dialog->setProp('row', ...);
 // ... title, fields, a Save and a Close button
 
@@ -731,7 +733,7 @@ $close->setActionE(function () { $this->com('editDialog')->close(); });
 
 * `open()`, `close()`, `refreshAndOpen()`. A refresh of the page (or of the panel itself) renders it closed; call
   `open()` after the refresh to keep it open. `startOpen()` renders it open the first time.
-* `setStyle` on the panel styles the dialog box (the inner div). `skylin.css` gives `.modalDialog > div` a width of
+* `setStyle` on the panel styles the dialog box (the inner div). `skylin.css` gives `.sky-modalDialog > div` a width of
   400px, `margin: 10% auto`, padding and a white background. An inline style wins over all of these, so a dialog with
   its own size and look needs no stylesheet rule.
 * Save follows the `validate()` idiom: on failure `validate()` and `refreshAndOpen()`; on success `close()` and refresh
@@ -887,7 +889,7 @@ $table->setContent('File', new TextField('fileName'), 200);
 ```
 
 * `setView($view)` or `setViewE(code)` gives the view. With `setChild`, the area draws that component (a `Table` of the
-  view); without one it lists the names of the view's rows itself (`file_area_standalone`, 100 by 100 pixels in
+  view); without one it lists the names of the view's rows itself (`sky-file_area_standalone`, 100 by 100 pixels in
   `skylin.css`), and a dropped file shows as a line that turns green once it is stored.
 * The browser sends the files one at a time from a web worker (`skylin/file-upload-worker.js`) to
   `restless.php?com.distantmelody.framework.skylin.services.builtin.FileUpload`, in the user's own session. A dropped
@@ -904,7 +906,7 @@ $table->setContent('File', new TextField('fileName'), 200);
   refresh the list beside it, or the `setChild` component, rather than the area or a container around it. A
   `FileArea` drawn for another view, or for none, withdraws its token from the view it drew before.
 * `setEditableE(code)` (or `setEditable('false')`) closes the area: it still draws its child or its list, with the class
-  `file_area_disabled` and no token, the browser refuses drops on it, and `afterUploadE` does not run. A render while
+  `sky-file_area_disabled` and no token, the browser refuses drops on it, and `afterUploadE` does not run. A render while
   the area is not editable, and a render while its own `setRenderedE` is false, withdraws its token from the view, so
   the server refuses uploads too. The expression is read when the area renders, so `refresh()` the area after the
   answer changes (that also stops uploads in progress, as above). Hiding a container around the area does not reach
@@ -1056,7 +1058,7 @@ $lines->add(new TextField('productName'));
 * Inline `<script>` and `<style>` run and apply when the HTML is inserted. A look that belongs to one template (a
   dialog, a panel) can live in its own `<style>`, with every rule under the root element's class, so it comes and goes
   with the component and the shared stylesheet does not grow. Those rules may style the Skylin components inside the
-  template, including over `skylin.css` (for example `.root .label, .root .RoTextField { white-space: normal; }`
+  template, including over `skylin.css` (for example `.root .sky-label, .root .sky-RoTextField { white-space: normal; }`
   against the cut-off default) and over classes added with `addClass`. `setStyle` on a component
   works as well.
 * Every `setCom` component renders each time the template renders, even when the HTML around its binding point hides
@@ -1137,7 +1139,7 @@ $lines->add(new TextField('productName'));
   plain values. `Long`, `Timestamp` and other objects arrive as proxies. A `BigDecimal` arrives as a 64-bit float, which
   is exact for ordinary amounts and for integers up to 2^53.
 * **Leave column types alone.** Select a number as a number: the field becomes a number field, right-aligned
-  (`number-align`), and a null is drawn blank. Ids with leading zeros (codes, account numbers) stay text.
+  (`sky-number-align`), and a null is drawn blank. Ids with leading zeros (codes, account numbers) stay text.
 * **Dates.** Use a date column (`View.date`, a `java.sql.Timestamp`) with `new Date('col')`. JDBC `java.sql.Date`,
   `LocalDateTime` and `LocalDate` columns are mapped to `Timestamp`. The component shows and parses `dd-MMM-yyyy`,
   and its calendar cannot limit or mark days. For a date and time, `(new Date('col'))->includeTime()` shows and parses

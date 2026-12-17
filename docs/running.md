@@ -7,7 +7,7 @@ a Unix socket at a fixed path (see [architecture.md](architecture.md#bridge-tran
 
 | What | Notes |
 |---|---|
-| Java 21 | The jar is built with `--release 21` |
+| Java 25 | The jar is built with `--release 25` |
 | PHP 8 | With the `sockets` and `mbstring` extensions, and `tokenizer` (usually built in) |
 | A web server that runs PHP and can proxy a WebSocket | The examples use Apache 2.4 with `mod_php`, `mod_proxy` and `mod_proxy_wstunnel`. Use a server that handles several requests at once; PHP's built-in development server handles one at a time |
 | A JDBC driver | Not bundled. Oracle, MySQL and PostgreSQL URLs are built in |
@@ -79,12 +79,10 @@ java -Djava.net.preferIPv4Stack=true -cp "lib/*" com.distantmelody.framework.sky
 ```
 
 * The classpath needs the `skylin` jar and its dependencies (melody-http and the melody-json it brings,
-  javax.servlet-api, Java-WebSocket, slf4j-api, junixsocket-common and junixsocket-native-common), the JDBC driver, and
+  jakarta.servlet-api, Java-WebSocket and slf4j-api), the JDBC driver, and
   the classes named
   in `SECURITY_PROVIDERS`, `CONFIG_CLASS` and `STARTUP_THREAD`. `mvn dependency:copy-dependencies` collects them.
 * slf4j-api comes without a binding. Add one (for example slf4j-simple) to see the framework's log lines.
-* junixsocket unpacks its native library to a temporary directory at start. `-Dorg.newsclub.net.unix.library.tmpdir=<dir>`
-  chooses the directory.
 * At start the JVM probes port 1001 with address reuse (and port 1400 when it uses TCP), so a restart can listen while
   connections from the previous process are still closing. If the port still cannot be bound it retries every 20
   seconds. It then reads the configuration, runs
@@ -124,8 +122,10 @@ ProxyPassReverse /SessionSocket ws://127.0.0.1:1001/SessionSocket
 
 ## Permissions of the socket
 
-* The JVM creates the socket directory when it is missing (`/sky` on Linux, `/tmp/sky` on macOS, `C:\sky` on Windows).
-  Creating `/sky` needs the right to write in `/`, so on Linux create it once and give it to the JVM user.
+* The JVM creates the socket directory when it is missing (`/run/skylin` on Linux, `/tmp/skylin` on macOS,
+  `C:\ProgramData\skylin` on Windows). On Linux `/run` belongs to root and is emptied at every boot, so a JVM that
+  does not run as root needs the directory made for it: `RuntimeDirectory=skylin` in its systemd unit, or created in
+  the container image or entrypoint.
 * PHP (the web server user) must be able to connect to the socket file. The simplest setup runs both processes as the
   same user. Otherwise give both users access to the directory and the socket file. Allow no one else: whoever can
   connect to the socket can call into the JVM.

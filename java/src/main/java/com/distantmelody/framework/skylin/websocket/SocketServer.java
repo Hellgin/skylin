@@ -158,7 +158,15 @@ public class SocketServer extends WebSocketServer{
 			TemplateChannel.Target target = target(websocketSession, bs, m[1]);
 			if (target != null)
 			{
-				target.receiveBinary(message);
+				//the library logs a RuntimeException of a handler, but stops the whole server on a StackOverflowError
+				try
+				{
+					target.receiveBinary(message);
+				}
+				catch (StackOverflowError e)
+				{
+					LOG.error("Template {} overflowed the stack handling a binary message", target.templateId(), e);
+				}
 			}
 		}
     }
@@ -212,12 +220,20 @@ public class SocketServer extends WebSocketServer{
     			{
     				in = J.fromString(m[2]);
     			}
-    			catch (RuntimeException | StackOverflowError e)
+    			catch (RuntimeException e)
     			{
     				LOG.warn("Dropped a message for template {} that is not JSON ({})", target.templateId(), e.getClass().getSimpleName());
     				return;
     			}
-    			target.receive(in);
+    			//the library logs a RuntimeException of a handler, but stops the whole server on a StackOverflowError
+    			try
+    			{
+    				target.receive(in);
+    			}
+    			catch (StackOverflowError e)
+    			{
+    				LOG.error("Template {} overflowed the stack handling a message", target.templateId(), e);
+    			}
     		}
     		else if ("CONNECTED".equals(m[0]))
     		{

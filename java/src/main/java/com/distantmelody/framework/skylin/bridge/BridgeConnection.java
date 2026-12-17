@@ -3,17 +3,17 @@ package com.distantmelody.framework.skylin.bridge;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
+import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.regex.Pattern;
 
-import javax.servlet.ServletContext;
-import javax.servlet.http.HttpServlet;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServlet;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,7 +43,7 @@ public class BridgeConnection implements Runnable{
 	private static final Logger LOG = LoggerFactory.getLogger(BridgeConnection.class);
 
 	Thread thread;
-	Socket socket;
+	BridgeChannel channel;
 	InputStream is;
 	OutputStream os;
 	ServletContext context;
@@ -92,27 +92,34 @@ public class BridgeConnection implements Runnable{
 		return sameRequestEvalSupported.get() != null && sameRequestEvalSupported.get();
 	}
 	
-	public BridgeConnection(Socket clientSocket, ServletContext context) 
+	public BridgeConnection(SocketChannel clientChannel, ServletContext context) 
 	{
-		this(clientSocket, context, IDLE_TIMEOUT_MILLIS);
+		this(clientChannel, context, IDLE_TIMEOUT_MILLIS);
 	}
 
-	BridgeConnection(Socket clientSocket, ServletContext context, int idleTimeoutMillis) 
+	BridgeConnection(SocketChannel clientChannel, ServletContext context, int idleTimeoutMillis) 
 	{
-		socket = clientSocket;
 		this.context = context;
 		this.idleTimeoutMillis = idleTimeoutMillis;
+		channel = new BridgeChannel(clientChannel, this.idleTimeoutMillis);
+		is = channel.in;
+		os = channel.out;
+		thread = new Thread(this);
 		try
 		{
-			socket.setSoTimeout(this.idleTimeoutMillis);
-			is = socket.getInputStream();
-			os = socket.getOutputStream();
-			thread = new Thread(this);
 			thread.start();
 		}
-		catch (IOException e)
+		catch (OutOfMemoryError e)
 		{
-			e.printStackTrace();
+			//the OS refused another thread ("unable to create native thread"): release the socket before giving up
+			try
+			{
+				channel.close();
+			}
+			catch (IOException closing)
+			{
+			}
+			throw e;
 		}
 	}
 
@@ -149,14 +156,15 @@ public class BridgeConnection implements Runnable{
 				keepAlive = false;//the stream cannot be trusted any more
 				LOG.warn("Bridge connection closed: " + e.getMessage());
 			}
-			catch (Exception e)
+			catch (Exception | StackOverflowError e)
 			{
-				e.printStackTrace();
+				keepAlive = false;//PHP waits for a reply that will not come; closing the connection ends its wait
+				LOG.error("A bridge command failed; closing the connection", e);
 			}
 		}
 		try 
 		{
-			socket.close();
+			channel.close();
 		} 
 		catch (IOException e) 
 		{

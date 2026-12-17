@@ -11,17 +11,17 @@ import java.util.Set;
 import java.util.Vector;
 import java.util.concurrent.ConcurrentHashMap;
 
-import javax.servlet.Filter;
-import javax.servlet.FilterRegistration;
-import javax.servlet.FilterRegistration.Dynamic;
-import javax.servlet.RequestDispatcher;
-import javax.servlet.Servlet;
-import javax.servlet.ServletContext;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRegistration;
-import javax.servlet.SessionCookieConfig;
-import javax.servlet.SessionTrackingMode;
-import javax.servlet.descriptor.JspConfigDescriptor;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterRegistration;
+import jakarta.servlet.FilterRegistration.Dynamic;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.Servlet;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRegistration;
+import jakarta.servlet.SessionCookieConfig;
+import jakarta.servlet.SessionTrackingMode;
+import jakarta.servlet.descriptor.JspConfigDescriptor;
 
 public class SkylinServletContext implements ServletContext{
 
@@ -62,21 +62,21 @@ public class SkylinServletContext implements ServletContext{
 	}
 
 	@Override
-	public javax.servlet.ServletRegistration.Dynamic addServlet(String arg0,
+	public jakarta.servlet.ServletRegistration.Dynamic addServlet(String arg0,
 			String arg1) {
 		// TODO Auto-generated method stub
 		return null;
 	}
 
 	@Override
-	public javax.servlet.ServletRegistration.Dynamic addServlet(String arg0,
+	public jakarta.servlet.ServletRegistration.Dynamic addServlet(String arg0,
 			Servlet arg1) {
 		// TODO Auto-generated method stub
 		return null;
 	}
 
 	@Override
-	public javax.servlet.ServletRegistration.Dynamic addServlet(String arg0,
+	public jakarta.servlet.ServletRegistration.Dynamic addServlet(String arg0,
 			Class<? extends Servlet> arg1) {
 		// TODO Auto-generated method stub
 		return null;
@@ -258,19 +258,47 @@ public class SkylinServletContext implements ServletContext{
 	}
 
 	@Override
-	public Servlet getServlet(String arg0) throws ServletException {
-		// TODO Auto-generated method stub
+	public String getVirtualServerName() {
 		return null;
+	}
+
+	@Override
+	public ServletRegistration.Dynamic addJspFile(String servletName, String jspFile) {
+		return null;
+	}
+
+	@Override
+	public int getSessionTimeout() {
+		return 0;
+	}
+
+	@Override
+	public void setSessionTimeout(int sessionTimeout) {
+		
+	}
+
+	@Override
+	public String getRequestCharacterEncoding() {
+		return null;
+	}
+
+	@Override
+	public void setRequestCharacterEncoding(String encoding) {
+		
+	}
+
+	@Override
+	public String getResponseCharacterEncoding() {
+		return null;
+	}
+
+	@Override
+	public void setResponseCharacterEncoding(String encoding) {
+		
 	}
 
 	@Override
 	public String getServletContextName() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public Enumeration<String> getServletNames() {
 		// TODO Auto-generated method stub
 		return null;
 	}
@@ -288,12 +316,6 @@ public class SkylinServletContext implements ServletContext{
 	}
 
 	@Override
-	public Enumeration<Servlet> getServlets() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
 	public SessionCookieConfig getSessionCookieConfig() {
 		// TODO Auto-generated method stub
 		return null;
@@ -301,12 +323,6 @@ public class SkylinServletContext implements ServletContext{
 
 	@Override
 	public void log(String arg0) {
-		// TODO Auto-generated method stub
-		
-	}
-
-	@Override
-	public void log(Exception arg0, String arg1) {
 		// TODO Auto-generated method stub
 		
 	}

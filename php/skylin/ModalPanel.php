@@ -13,10 +13,10 @@
 
 		function render()
 		{
-			$class = 'modalDialog';
+			$class = 'sky-modalDialog';
 			if ($this->startOpen)
 			{
-				$class = 'modalDialog modalDialog-open';
+				$class = 'sky-modalDialog sky-modalDialog-open';
 				$this->startOpen = false;
 			}
 			return '<div id="'.$this->getFullId().'" class="'.$class.'">'.parent::render().'</div>';
@@ -24,12 +24,12 @@
 		
 		function open()
 		{
-			Response::addMessage('setattr',$this->getFullId().',class,modalDialog modalDialog-open');
+			Response::addMessage('setattr',$this->getFullId().',class,sky-modalDialog sky-modalDialog-open');
 		}
 		
 		function close()
 		{
-			Response::addMessage('setattr',$this->getFullId().',class,modalDialog');
+			Response::addMessage('setattr',$this->getFullId().',class,sky-modalDialog');
 		}
 		
 		function getRenderId()

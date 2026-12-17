@@ -50,17 +50,17 @@ function skylinBridgeUsesTcp()
 
 /**
  * Path of the bridge Unix domain socket, fixed per OS (same values as BridgeListener.bridgeSocketPath in Java):
- * Windows C:\sky\bridge.sock, macOS /tmp/sky/bridge.sock (read-only root volume, no /sky), everything else
- * /sky/bridge.sock. The directory has to be usable by the web server's PHP and by the JVM.
+ * Windows C:\ProgramData\skylin\bridge.sock, macOS /tmp/skylin/bridge.sock, everything else
+ * /run/skylin/bridge.sock. The directory has to be usable by the web server's PHP and by the JVM.
  *
  * @param string|null $osFamily PHP_OS_FAMILY by default (parameter for tests)
  */
 function skylinBridgeSocketPath($osFamily = null)
 {
 	if ($osFamily === null) $osFamily = PHP_OS_FAMILY;
-	if ($osFamily === 'Windows') return 'C:\\sky\\bridge.sock';
-	if ($osFamily === 'Darwin') return '/tmp/sky/bridge.sock';
-	return '/sky/bridge.sock';
+	if ($osFamily === 'Windows') return 'C:\\ProgramData\\skylin\\bridge.sock';
+	if ($osFamily === 'Darwin') return '/tmp/skylin/bridge.sock';
+	return '/run/skylin/bridge.sock';
 }
 class BridgeConnection
 {

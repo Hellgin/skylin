@@ -70,7 +70,7 @@
 
 		protected function groupClasses()
 		{
-			return $this->getClasses('group TipGroup');
+			return $this->getClasses('sky-group sky-TipGroup');
 		}
 
 		protected function renderAfterChildren($context)
@@ -82,10 +82,10 @@
 			$id = $this->getRenderId().'_tip';
 			if ($this->deferred)
 			{
-				return '<div class="TipGroup_tip" id="'.$id.'" data-defer="'.($this->alwaysReload ? 'always' : 'once').'">'
-					.'<div class="TipGroup_loading">Loading...</div><div class="TipGroup_body" id="'.$id.'body"></div></div>';
+				return '<div class="sky-TipGroup_tip" id="'.$id.'" data-defer="'.($this->alwaysReload ? 'always' : 'once').'">'
+					.'<div class="sky-TipGroup_loading">Loading...</div><div class="sky-TipGroup_body" id="'.$id.'body"></div></div>';
 			}
-			return '<div class="TipGroup_tip" id="'.$id.'">'.$this->tooltip->renderInContext($context).'</div>';
+			return '<div class="sky-TipGroup_tip" id="'.$id.'">'.$this->tooltip->renderInContext($context).'</div>';
 		}
 
 		/**
@@ -117,7 +117,7 @@
 				$context['parent'] = $this;
 				$body = $this->tooltip->renderInContext($context);
 			}
-			Response::addMessage('setdiv', $id.'-<div class="TipGroup_body" id="'.$id.'">'.$body.'</div>');
+			Response::addMessage('setdiv', $id.'-<div class="sky-TipGroup_body" id="'.$id.'">'.$body.'</div>');
 		}
 	}
 

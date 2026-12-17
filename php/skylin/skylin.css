@@ -5,7 +5,10 @@
    calendar's own stylesheet. skylin-classic.css has the look Skylin had before 1.3.0.
 
    The page is in standards mode (<!DOCTYPE html>). Text has the font size of its container: the components set none,
-   so one size on body (or on any container) sizes everything in it. */
+   so one size on body (or on any container) sizes everything in it.
+
+   Every class Skylin renders or sets starts with sky-, so it cannot meet a class of a library whose markup and
+   stylesheet a page brings in (in a Template, for example). A new class gets the prefix too. */
 
 :where(html, body) {
   margin: 0;
@@ -25,17 +28,17 @@
 /* A percentage height counts only from a parent that has a height. The page and the applications that make it up
    (Application::fillsPage) fill the window, so an application can fill it with height: 100%. The same goes for the two
    sides of a Splitter. */
-:where(html, body, .skylin-page, .splitter-pane) {
+:where(html, body, .sky-page, .sky-splitter-pane) {
   height: 100%;
 }
 
-:where(body.wait, body.wait *) {
+:where(body.sky-wait, body.sky-wait *) {
   cursor: progress !important;
 }
 
 /* ------------------------------------------------------------------ text and fields */
 
-:where(.label, .RoTextField, .LinkTextField) {
+:where(.sky-label, .sky-RoTextField, .sky-LinkTextField) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -43,72 +46,72 @@
 
 /* An inline-block that clips its overflow stands on the text baseline with its bottom edge, which leaves room for
    descenders under it and makes a table row taller than its other cells (and the halves of a frozen table unequal). */
-:where(.LinkTextField) {
+:where(.sky-LinkTextField) {
   display: inline-block;
   vertical-align: middle;
   cursor: pointer;
   color: LinkText;
 }
 
-:where(.LinkTextField:hover) {
+:where(.sky-LinkTextField:hover) {
   text-decoration: underline;
 }
 
 /* An image on the baseline has room for descenders under it, so an icon alone in a table cell sits above the middle of
    the row. */
-:where(.image) {
+:where(.sky-image) {
   vertical-align: middle;
 }
 
-:where(.LinkTextField[disabled]) {
+:where(.sky-LinkTextField[disabled]) {
   color: GrayText;
   pointer-events: none;
 }
 
-:where(.number-align) {
+:where(.sky-number-align) {
   text-align: right;
 }
 
-:where(.number-align-center) {
+:where(.sky-number-align-center) {
   text-align: center;
 }
 
-:where(.TextField, .TextFieldMulti, .DateField, .choiceLov) {
+:where(.sky-TextField, .sky-TextFieldMulti, .sky-DateField, .sky-choiceLov) {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
 }
 
-:where(.DateField) {
+:where(.sky-DateField) {
   width: calc(100% - 20px);
 }
 
 /* TextField::focusEdit: reads as text until it has the focus */
-:where(.TextField_focusedit:not(:focus)) {
+:where(.sky-TextField_focusedit:not(:focus)) {
   border-color: transparent;
   background-color: transparent;
 }
 
-:where(.TextFieldMulti[readonly]) {
+:where(.sky-TextFieldMulti[readonly]) {
   border: none;
 }
 
-:where(.check) {
+:where(.sky-check) {
   margin: 0;
   padding: 0;
 }
 
 /* An editable field renders inside its tip, which shows the field's error when the pointer is on it. */
-:where(.TextField_tip, .TextField_tip_disabled) {
+:where(.sky-TextField_tip, .sky-TextField_tip_disabled) {
   width: 100%;
   display: inline;
 }
 
-:where(.TextField_tip[data-tip]) {
+:where(.sky-TextField_tip[data-tip]) {
   position: relative;
 }
 
-:where(.TextField_tip[data-tip])::before {
+:where(.sky-TextField_tip[data-tip])::before {
   content: '';
   display: none;
   position: absolute;
@@ -122,7 +125,7 @@
   border-bottom: 5px solid #1a1a1a;
 }
 
-:where(.TextField_tip[data-tip])::after {
+:where(.sky-TextField_tip[data-tip])::after {
   content: attr(data-tip);
   display: none;
   position: absolute;
@@ -138,12 +141,12 @@
   white-space: nowrap;
 }
 
-:where(.TextField_tip[data-tip]:hover)::before,
-:where(.TextField_tip[data-tip]:hover)::after {
+:where(.sky-TextField_tip[data-tip]:hover)::before,
+:where(.sky-TextField_tip[data-tip]:hover)::after {
   display: block;
 }
 
-:where(.error) {
+:where(.sky-error) {
   display: inline-block;
   outline: 3px solid red;
   outline-offset: -2px;
@@ -151,17 +154,17 @@
 
 /* ------------------------------------------------------------------ buttons */
 
-:where(.button) {
+:where(.sky-button) {
   white-space: nowrap;
 }
 
-:where(.button[disabled]) {
+:where(.sky-button[disabled]) {
   pointer-events: none;
 }
 
 /* Buttons that show only their image */
-:where(.button_image, .file_upload_trigger, .file_download, .search_lov_button, .search_lov_close, .calendarButton,
-       .anchor_panel_close, .tab_close) {
+:where(.sky-button_image, .sky-file_upload_trigger, .sky-file_download, .sky-search_lov_button, .sky-search_lov_close, .sky-calendarButton,
+       .sky-anchor_panel_close, .sky-tab_close) {
   margin: 0;
   padding: 0;
   border: none;
@@ -171,55 +174,55 @@
   cursor: pointer;
 }
 
-:where(.button_image, .file_upload_trigger, .file_download) {
+:where(.sky-button_image, .sky-file_upload_trigger, .sky-file_download) {
   text-indent: 16px;
   user-select: none;
 }
 
 /* These hold only an image, so they are as high as the image (a line is otherwise at least as high as the text). */
-:where(.search_lov_button, .search_lov_close, .calendarButton, .anchor_panel_close, .tab_close) {
+:where(.sky-search_lov_button, .sky-search_lov_close, .sky-calendarButton, .sky-anchor_panel_close, .sky-tab_close) {
   line-height: 0;
 }
 
 /* ------------------------------------------------------------------ search LOV and Date */
 
-:where(.searchLov, .DateContainer) {
+:where(.sky-searchLov, .sky-DateContainer) {
   position: relative;
 }
 
-:where(.nestedTextField) {
+:where(.sky-nestedTextField) {
   margin-right: 20px;
 }
 
 /* Centred on the field, whatever its height */
-:where(.search_lov_button, .calendarButton) {
+:where(.sky-search_lov_button, .sky-calendarButton) {
   position: absolute;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
 }
 
-:where(.search_lov_close) {
+:where(.sky-search_lov_close) {
   position: absolute;
   top: 2px;
   right: 0;
 }
 
-:where(.search_lov_popup) {
+:where(.sky-search_lov_popup) {
   text-align: left;
 }
 
-:where(.search_lov_heading) {
+:where(.sky-search_lov_heading) {
   display: table-cell;
   font-weight: bold;
 }
 
-:where(.search_lov_table-row) {
+:where(.sky-search_lov_table-row) {
   display: table-row;
   text-align: left;
 }
 
-:where(.search_lov_table-row:hover) {
+:where(.sky-search_lov_table-row:hover) {
   outline: 2px solid #888;
   outline-offset: -2px;
 }
@@ -227,12 +230,12 @@
 /* Each cell draws its right and bottom line (the first also its left) and the list its top one, so every line is one
    pixel and a column's width includes its lines: the list is as wide as its columns and fits a search LOV as wide as
    them. */
-:where(.search_lov_container) {
+:where(.sky-search_lov_container) {
   display: table;
   border-top: 1px solid #ccc;
 }
 
-:where(.search_lov_col) {
+:where(.sky-search_lov_col) {
   display: table-cell;
   box-sizing: border-box;
   border: solid #ccc;
@@ -243,13 +246,13 @@
   cursor: pointer;
 }
 
-:where(.search_lov_col:first-child) {
+:where(.sky-search_lov_col:first-child) {
   border-left-width: 1px;
 }
 
 /* A filter is as wide as its cell (width: 100%) with its padding and border in that width, so it ends where the list
    does. */
-:where(.searchLovFilter) {
+:where(.sky-searchLovFilter) {
   box-sizing: border-box;
 }
 
@@ -351,70 +354,70 @@ div[data-skylin-date-picker]
 
 /* ------------------------------------------------------------------ files */
 
-:where(.file_area_standalone) {
+:where(.sky-file_area_standalone) {
   width: 100px;
   height: 100px;
   overflow-y: auto;
   overflow-x: hidden;
 }
 
-:where(.file_area_standalone.file_area_disabled) {
+:where(.sky-file_area_standalone.sky-file_area_disabled) {
   opacity: 0.5;
 }
 
 /* a dropped file, once it is stored */
-:where(.file_area_uploaded_text) {
+:where(.sky-file_area_uploaded_text) {
   color: green;
   font-weight: bold;
 }
 
 /* ------------------------------------------------------------------ groups and grids */
 
-:where(.group_heading) {
+:where(.sky-group_heading) {
   font-weight: bold;
 }
 
 /* ------------------------------------------------------------------ tables */
 
-:where(.heading, .footer) {
+:where(.sky-heading, .sky-footer) {
   display: table-row;
   text-align: left;
   background-color: #f0f4fa;
 }
 
-:where(.heading) {
+:where(.sky-heading) {
   height: 26px;
 }
 
-:where(.footer) {
+:where(.sky-footer) {
   height: 15px;
 }
 
 /* The rows, as wide as they are. A block, not an inline-block: an inline-block stands on a text line, which is a line
    high also when there are no rows and leaves an empty strip under the heading of an empty table. */
-:where(.table-col) {
+:where(.sky-table-col) {
   display: block;
   width: fit-content;
 }
 
-:where(.table-row, .table-row-hover, .table-row_selected) {
+:where(.sky-table-row, .sky-table-row-hover, .sky-table-row_selected) {
   display: table-row;
   text-align: left;
   height: 22px;
 }
 
-:where(.table-row_selected, .heading-selected) {
+:where(.sky-table-row_selected, .sky-heading-selected) {
   background-color: #b3c6db;
 }
 
-:where(.table-row_drag-over) {
+:where(.sky-table-row_drag-over) {
   outline: 2px solid #64a064;
   outline-offset: -2px;
 }
 
 /* The expand arrow of a tree row is as high as the arrow and its padding. With a text line in it, it is higher than the
    text beside it, and the cell, which centres it, puts that text higher than the rest of the row. */
-:where(.table-row_toggle) {
+:where(.sky-table-row_toggle) {
   line-height: 0;
 }
 
@@ -422,7 +425,7 @@ div[data-skylin-date-picker]
    the heading drifts away from the data. Table.php gives all three the same min/max width, so the same box model here
    keeps them exactly aligned. An application may change the border colour and width, but only equally for the three
    (or draw a separator with box-shadow). */
-:where(.col, .heading-col, .footer-col) {
+:where(.sky-col, .sky-heading-col, .sky-footer-col) {
   display: table-cell;
   vertical-align: middle;
   box-sizing: content-box;
@@ -430,116 +433,116 @@ div[data-skylin-date-picker]
   border: 1px solid #eee;
 }
 
-:where(.heading-col, .footer-col) {
+:where(.sky-heading-col, .sky-footer-col) {
   border-color: #d6dfe6;
 }
 
-:where(.heading-col) {
+:where(.sky-heading-col) {
   position: relative;
 }
 
-:where(.inner-col) {
+:where(.sky-inner-col) {
   box-sizing: content-box;
   padding-left: 2px;
 }
 
-:where(.last-frozen-col) {
+:where(.sky-last-frozen-col) {
   border-right-color: #999;
 }
 
-:where(.heading-sort, .heading-sort-selected) {
+:where(.sky-heading-sort, .sky-heading-sort-selected) {
   position: absolute;
   top: -5px;
   right: 0;
 }
 
-:where(.heading-sort) {
+:where(.sky-heading-sort) {
   display: none;
 }
 
-:where(.heading-col:hover .heading-sort) {
+:where(.sky-heading-col:hover .sky-heading-sort) {
   display: block;
 }
 
-:where(.heading-sort-asc) {
+:where(.sky-heading-sort-asc) {
   content: url("images/col_sort_asc.png");
 }
 
-:where(.heading-sort-desc) {
+:where(.sky-heading-sort-desc) {
   content: url("images/col_sort_desc.png");
 }
 
-:where(.heading-sort-asc-selected) {
+:where(.sky-heading-sort-asc-selected) {
   content: url("images/col_sort_asc_selected.png");
 }
 
-:where(.heading-sort-desc-selected) {
+:where(.sky-heading-sort-desc-selected) {
   content: url("images/col_sort_desc_selected.png");
 }
 
-:where(.table_frozen_row) {
+:where(.sky-table_frozen_row) {
   overflow-x: scroll;
   overflow-y: hidden;
 }
 
 /* The scrollbar of a frozen table with setHeight or fillHeight, right of the sideways scrolling half. The page script
    sets its width, puts it level with the rows and gives its inner div the rows' height. */
-:where(.table_frozen_bar) {
+:where(.sky-table_frozen_bar) {
   display: table-cell;
   vertical-align: top;
 }
 
-:where(.table_frozen_vscroll) {
+:where(.sky-table_frozen_vscroll) {
   width: 17px;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
-:where(.table_frozen_vscroll > div) {
+:where(.sky-table_frozen_vscroll > div) {
   width: 1px;
 }
 
-:where(.page_control) {
+:where(.sky-page_control) {
   margin-top: 5px;
 }
 
-:where(.page_control_item) {
+:where(.sky-page_control_item) {
   display: inline-block;
 }
 
-:where(.page_control_item > div) {
+:where(.sky-page_control_item > div) {
   margin-left: 5px;
 }
 
-:where(.grid_back_button, .grid_next_button) {
+:where(.sky-grid_back_button, .sky-grid_next_button) {
   all: unset;
   line-height: 0;
   cursor: pointer;
 }
 
-:where(.grid_next_button) {
+:where(.sky-grid_next_button) {
   margin-left: 5px;
 }
 
 /* the toolbar of a Table (Table::addToolbar...) */
-:where(.nav) {
+:where(.sky-nav) {
   border: 1px solid #ddd;
   background: #f5f5f5;
 }
 
-:where(.nav .nav_ul) {
+:where(.sky-nav .sky-nav_ul) {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-:where(.nav_ul .nav_ul_li) {
+:where(.sky-nav_ul .sky-nav_ul_li) {
   all: unset;
   display: inline-block;
   position: relative;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_div) {
   all: inherit;
   padding: 3px 10px 0 10px;
   border-right: 1px solid #ddd;
@@ -547,17 +550,17 @@ div[data-skylin-date-picker]
   height: auto;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div:hover, .nav_ul .nav_ul_li .nav_ul_li_button:hover,
-       .nav_ul .nav_ul_li .nav_ul_li_button:focus) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_div:hover, .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button:hover,
+       .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button:focus) {
   background: #e6e6e6;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div .button_image[disabled]) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_div .sky-button_image[disabled]) {
   opacity: 0.6;
   pointer-events: none;
 }
 
-:where(.nav_ul .nav_ul_li .nav_ul_li_button) {
+:where(.sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button) {
   all: inherit;
   margin: 2px;
   padding: 2px 10px 2px 0;
@@ -566,11 +569,11 @@ div[data-skylin-date-picker]
   cursor: pointer;
 }
 
-:where(.nav_ul .nav_ul_li .nav_ul_li_button img) {
+:where(.sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button img) {
   margin-right: 5px;
 }
 
-:where(.nav_ul_li_ul) {
+:where(.sky-nav_ul_li_ul) {
   display: none;
   position: absolute;
   top: 100%;
@@ -578,7 +581,7 @@ div[data-skylin-date-picker]
   background: #fff;
 }
 
-:where(.nav_ul_li_button:focus + .nav_ul_li_ul, .nav_ul_li_ul:hover) {
+:where(.sky-nav_ul_li_button:focus + .sky-nav_ul_li_ul, .sky-nav_ul_li_ul:hover) {
   display: block;
   top: 30px;
   left: 10px;
@@ -588,35 +591,35 @@ div[data-skylin-date-picker]
   box-shadow: 0 0 3px;
 }
 
-:where(.nav_ul_li_ul > li) {
+:where(.sky-nav_ul_li_ul > li) {
   display: block;
 }
 
-:where(.nav_ul_li_ul > li > div) {
+:where(.sky-nav_ul_li_ul > li > div) {
   all: inherit;
   display: inherit;
   background-color: #fff;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_ul .sky-nav_ul_li_ul_div .sky-LinkTextField) {
   all: inherit;
   padding: 5px;
   cursor: pointer;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div .LinkTextField[disabled]) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_ul .sky-nav_ul_li_ul_div .sky-LinkTextField[disabled]) {
   opacity: 0.6;
   pointer-events: none;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div:hover) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_ul .sky-nav_ul_li_ul_div:hover) {
   background-color: #e6e6e6;
 }
 
 /* ------------------------------------------------------------------ ModalPanel, AnchorPanel, tooltips */
 
 /* A closed panel is hidden, so Tab does not walk into its fields. */
-:where(.modalDialog) {
+:where(.sky-modalDialog) {
   position: fixed;
   inset: 0;
   z-index: 9998;
@@ -626,13 +629,13 @@ div[data-skylin-date-picker]
   pointer-events: none;
 }
 
-:where(.modalDialog-open) {
+:where(.sky-modalDialog-open) {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
 }
 
-:where(.modalDialog > div) {
+:where(.sky-modalDialog > div) {
   position: relative;
   width: 400px;
   margin: 10% auto;
@@ -640,7 +643,7 @@ div[data-skylin-date-picker]
   background: #fff;
 }
 
-:where(.close) {
+:where(.sky-close) {
   position: absolute;
   top: -10px;
   right: -12px;
@@ -654,20 +657,20 @@ div[data-skylin-date-picker]
   font-weight: bold;
 }
 
-:where(.AnchorPanel) {
+:where(.sky-AnchorPanel) {
   position: absolute;
   z-index: 3;
   border: 1px solid #ccc;
   background-color: #fff;
 }
 
-:where(.anchor_panel_close) {
+:where(.sky-anchor_panel_close) {
   position: absolute;
   top: -3px;
   right: -8px;
 }
 
-:where(#hover_info, .TipGroup_tip) {
+:where(#hover_info, .sky-TipGroup_tip) {
   position: absolute;
   padding: 7px;
   border-radius: 4px;
@@ -678,7 +681,7 @@ div[data-skylin-date-picker]
 
 /* The tooltip of a TipGroup (TipGroup::setTooltip): hidden until skylin-postcontent.js shows it at the pointer. Fixed,
    so an ancestor's overflow does not clip it; it ignores the pointer, so it never takes the hover from the TipGroup. */
-:where(.TipGroup_tip) {
+:where(.sky-TipGroup_tip) {
   display: none;
   position: fixed;
   z-index: 1000;
@@ -688,39 +691,39 @@ div[data-skylin-date-picker]
 }
 
 /* A deferred TipGroup tooltip (TipGroup::deferTooltip): "Loading..." while the server renders it into the body. */
-:where(.TipGroup_loading) {
+:where(.sky-TipGroup_loading) {
   display: none;
   white-space: nowrap;
 }
 
-:where(.TipGroup_tip[data-state="loading"] > .TipGroup_loading) {
+:where(.sky-TipGroup_tip[data-state="loading"] > .sky-TipGroup_loading) {
   display: block;
 }
 
-:where(.TipGroup_tip[data-state="loading"] > .TipGroup_body) {
+:where(.sky-TipGroup_tip[data-state="loading"] > .sky-TipGroup_body) {
   display: none;
 }
 
 /* ------------------------------------------------------------------ TabStrip */
 
-:where(.css3-tabstrip) {
+:where(.sky-css3-tabstrip) {
   position: relative;
   width: 100%;
   height: 100%;
 }
 
-:where(.css3-tabstrip ul, .css3-tabstrip li) {
+:where(.sky-css3-tabstrip ul, .sky-css3-tabstrip li) {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-:where(.css3-tabstrip li) {
+:where(.sky-css3-tabstrip li) {
   display: inline-block;
   vertical-align: top;
 }
 
-:where(.css3-tabstrip li > div) {
+:where(.sky-css3-tabstrip li > div) {
   position: absolute;
   top: 20px;
   bottom: 0;
@@ -732,12 +735,12 @@ div[data-skylin-date-picker]
   background: #fff;
 }
 
-:where(.css3-tabstrip input[type="radio"]) {
+:where(.sky-css3-tabstrip input[type="radio"]) {
   position: absolute;
   opacity: 0;
 }
 
-:where(.css3-tabstrip input[type="radio"] + label) {
+:where(.sky-css3-tabstrip input[type="radio"] + label) {
   display: inline-block;
   margin: 0 2px 0 0;
   padding: 0 10px;
@@ -749,7 +752,7 @@ div[data-skylin-date-picker]
   user-select: none;
 }
 
-:where(.css3-tabstrip input[type="radio"]:checked + label) {
+:where(.sky-css3-tabstrip input[type="radio"]:checked + label) {
   position: relative;
   z-index: 1;
   background: #fff;
@@ -758,62 +761,62 @@ div[data-skylin-date-picker]
   font-weight: bold;
 }
 
-:where(.css3-tabstrip input[type="radio"] ~ div) {
+:where(.sky-css3-tabstrip input[type="radio"] ~ div) {
   display: none;
 }
 
-:where(.css3-tabstrip input[type="radio"]:checked:not(:disabled) ~ div) {
+:where(.sky-css3-tabstrip input[type="radio"]:checked:not(:disabled) ~ div) {
   display: block;
 }
 
-:where(.css3-tabstrip input[type="radio"]:disabled + label) {
+:where(.sky-css3-tabstrip input[type="radio"]:disabled + label) {
   opacity: .5;
   cursor: no-drop;
 }
 
 /* ------------------------------------------------------------------ Splitter */
 
-:where(.new_splitter) {
+:where(.sky-new_splitter) {
   position: absolute;
   width: 100%;
   height: 100%;
   white-space: nowrap;
 }
 
-:where(.splitter_left, .splitter_right) {
+:where(.sky-splitter_left, .sky-splitter_right) {
   display: inline-block;
   height: 100%;
   overflow: auto;
 }
 
-:where(.splitter_left) {
+:where(.sky-splitter_left) {
   width: calc(100% - 410px);
 }
 
-:where(.splitter_left_closed) {
+:where(.sky-splitter_left_closed) {
   width: 100%;
 }
 
-:where(.splitter_right) {
+:where(.sky-splitter_right) {
   vertical-align: top;
   width: 410px;
 }
 
-:where(.splitter_right_closed) {
+:where(.sky-splitter_right_closed) {
   display: none;
 }
 
-:where(.splitter) {
+:where(.sky-splitter) {
   overflow-x: auto;
   margin-right: 410px;
   height: 100%;
 }
 
-:where(.splitter_closed) {
+:where(.sky-splitter_closed) {
   margin-right: 0;
 }
 
-:where(.splitter_bar, .splitter_bar_reverse, .splitter_bar_reverse300) {
+:where(.sky-splitter_bar, .sky-splitter_bar_reverse, .sky-splitter_bar_reverse300) {
   position: absolute;
   top: 0;
   width: 1px;
@@ -821,16 +824,16 @@ div[data-skylin-date-picker]
   background-color: #ccc;
 }
 
-:where(.splitter_bar) {
+:where(.sky-splitter_bar) {
   z-index: 2;
   right: 410px;
 }
 
-:where(.splitter_bar_closed) {
+:where(.sky-splitter_bar_closed) {
   right: 0;
 }
 
-:where(.splitter_button, .splitter_button_reverse) {
+:where(.sky-splitter_button, .sky-splitter_button_reverse) {
   position: absolute;
   bottom: 50%;
   width: 7px;
@@ -839,84 +842,84 @@ div[data-skylin-date-picker]
 }
 
 /* the arrow image points right; flipped it points left */
-:where(.splitter_button) {
+:where(.sky-splitter_button) {
   left: 0;
   right: auto;
   transform: scaleX(-1);
 }
 
-:where(.splitter_button_closed) {
+:where(.sky-splitter_button_closed) {
   right: 0;
   left: auto;
   transform: none;
 }
 
-:where(.splitter_reverse) {
+:where(.sky-splitter_reverse) {
   height: 100%;
 }
 
-:where(.splitter_left_reverse, .splitter_left_reverse300) {
+:where(.sky-splitter_left_reverse, .sky-splitter_left_reverse300) {
   display: inline-block;
   height: 100%;
 }
 
-:where(.splitter_right_reverse, .splitter_right_reverse300) {
+:where(.sky-splitter_right_reverse, .sky-splitter_right_reverse300) {
   float: right;
   height: 100%;
 }
 
-:where(.splitter_left_reverse) {
+:where(.sky-splitter_left_reverse) {
   width: 205px;
 }
 
-:where(.splitter_right_reverse) {
+:where(.sky-splitter_right_reverse) {
   width: calc(100% - 205px);
 }
 
-:where(.splitter_bar_reverse) {
+:where(.sky-splitter_bar_reverse) {
   z-index: 1;
   left: 205px;
 }
 
-:where(.splitter_left_reverse300) {
+:where(.sky-splitter_left_reverse300) {
   width: 300px;
 }
 
-:where(.splitter_right_reverse300) {
+:where(.sky-splitter_right_reverse300) {
   width: calc(100% - 300px);
 }
 
-:where(.splitter_bar_reverse300) {
+:where(.sky-splitter_bar_reverse300) {
   z-index: 1;
   left: 300px;
 }
 
-:where(.splitter_button_reverse) {
+:where(.sky-splitter_button_reverse) {
   right: 0;
   left: auto;
 }
 
-:where(.splitter_button_closed_reverse) {
+:where(.sky-splitter_button_closed_reverse) {
   left: 0;
   right: auto;
   transform: scaleX(-1);
 }
 
-:where(.splitter_left_closed_reverse) {
+:where(.sky-splitter_left_closed_reverse) {
   width: 0;
   overflow: hidden;
 }
 
-:where(.splitter_right_closed_reverse) {
+:where(.sky-splitter_right_closed_reverse) {
   float: left;
   width: 100%;
 }
 
-:where(.splitter_bar_closed_reverse) {
+:where(.sky-splitter_bar_closed_reverse) {
   left: 0;
 }
 
-:where(.splitter_closed_reverse) {
+:where(.sky-splitter_closed_reverse) {
   margin-left: 0;
   margin-right: 0;
 }

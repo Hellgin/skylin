@@ -245,7 +245,7 @@ $areaView = new StubView(array(new StubRow(array('fileName' => '<b>a&b.txt</b>')
 $area->setView($areaView);
 $html = $area->render();
 check('standalone: lists the file names, escaped', strpos($html, '&lt;b&gt;a&amp;b.txt&lt;/b&gt;') !== false && strpos($html, '<b>') === false && strpos($html, '>c.txt<') !== false);
-check('standalone: class and view id', strpos($html, 'class="file_area file_area_standalone"') !== false && strpos($html, 'viewid="12"') !== false
+check('standalone: class and view id', strpos($html, 'class="sky-file_area sky-file_area_standalone"') !== false && strpos($html, 'viewid="12"') !== false
 	&& strpos($html, 'id="x1xareax0"') !== false);
 check('rendering asks the view for an upload grant on its two columns, owned by the area', $areaView->grants === array(array('x1xareax0', 'fileName', 'file')));
 check('the upload token is in the page, escaped', strpos($html, 'uploadtoken="token1&lt;&quot;&amp;&gt;"') !== false);
@@ -272,7 +272,7 @@ $withChild->setContextParam('application', $app);
 $withChild->setView(new StubView(array(new StubRow(array('fileName' => 'a.txt')))));
 check('setChild returns the child', $withChild->setChild(new StubText('the table')) instanceof StubText);
 $html = $withChild->render();
-check('with a child: draws the child, not the names', strpos($html, 'the table') !== false && strpos($html, 'a.txt') === false && strpos($html, 'file_area_standalone') === false);
+check('with a child: draws the child, not the names', strpos($html, 'the table') !== false && strpos($html, 'a.txt') === false && strpos($html, 'sky-file_area_standalone') === false);
 $withViewE = new FileArea('file', 'fileName');
 $withViewE->setId('withViewE');
 $withViewE->setContextParam('application', $app);
@@ -296,12 +296,12 @@ $context['canUpload'] = false;
 $html = $gated->renderInContext($context);
 check('a render while not editable revokes the grant', $gatedView->revoked === array('x1xgatedx0'));
 check('and asks for no new one', count($gatedView->grants) == 1);
-check('and puts no token in the page, marked disabled', strpos($html, 'uploadtoken=""') !== false && strpos($html, 'file_area_disabled') !== false && strpos($html, 'viewid="12"') !== false);
+check('and puts no token in the page, marked disabled', strpos($html, 'uploadtoken=""') !== false && strpos($html, 'sky-file_area_disabled') !== false && strpos($html, 'viewid="12"') !== false);
 $gated->renderInContext($context);
 check('a second render while not editable has nothing left to revoke', $gatedView->revoked === array('x1xgatedx0'));
 $context['canUpload'] = true;
 $html = $gated->renderInContext($context);
-check('editable again: a new grant and token', count($gatedView->grants) == 2 && strpos($html, 'uploadtoken="token2') !== false && strpos($html, 'file_area_disabled') === false);
+check('editable again: a new grant and token', count($gatedView->grants) == 2 && strpos($html, 'uploadtoken="token2') !== false && strpos($html, 'sky-file_area_disabled') === false);
 $gated->setRendered('false');
 $html = $gated->renderInContext($context);
 check('a render while not rendered revokes the grant', $gatedView->revoked === array('x1xgatedx0', 'x1xgatedx0') && count($gatedView->grants) == 2);
@@ -396,7 +396,7 @@ $formRow->editable = true;
 
 // ---- ChoiceLov: the drop-down sits in a tip, which shows a validation error while validate() is active
 $html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
-check('ChoiceLov: the drop-down is inside its tip', strpos($html, '<div id = "x1xchoicex0_tip" class = "TextField_tip_disabled"><select id="x1xchoicex0"') === 0
+check('ChoiceLov: the drop-down is inside its tip', strpos($html, '<div id = "x1xchoicex0_tip" class = "sky-TextField_tip_disabled"><select id="x1xchoicex0"') === 0
 	&& substr($html, -15) === '</select></div>');
 $formRow->error = 'Choose a <city> & "go"';
 $html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
@@ -404,10 +404,10 @@ check('ChoiceLov: no error is drawn while validate() is not active', strpos($htm
 $_REQUEST['SKYLIN_VALIDATE'] = true;
 $html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
 check('ChoiceLov: validate() draws the error frame with the error escaped as tip',
-	strpos($html, '<div id = "x1xchoicex0_tip" class = "TextField_tip error" data-tip="Choose a &lt;city&gt; &amp; &quot;go&quot;"><select') === 0);
+	strpos($html, '<div id = "x1xchoicex0_tip" class = "sky-TextField_tip sky-error" data-tip="Choose a &lt;city&gt; &amp; &quot;go&quot;"><select') === 0);
 $formRow->error = null;
 $html = $choice->renderInContext(array('application' => $app, 'row' => $formRow));
-check('ChoiceLov: without an error the tip is plain again', strpos($html, 'class = "TextField_tip_disabled"') !== false && strpos($html, 'data-tip') === false);
+check('ChoiceLov: without an error the tip is plain again', strpos($html, 'class = "sky-TextField_tip_disabled"') !== false && strpos($html, 'data-tip') === false);
 unset($_REQUEST['SKYLIN_VALIDATE']);
 
 $search = new SearchLov('city');
@@ -552,23 +552,23 @@ $tipGroup->setContextParam('row', $tipRow);
 $tipGroup->add(new StubText('<b>child</b>'));
 $html = $tipGroup->render();
 check('TipGroup: without a tooltip it draws as a Group with the TipGroup class',
-	strpos($html, 'class="group TipGroup" id="'.$tipGroup->getFullId().'"') !== false && strpos($html, '<b>child</b>') !== false
-	&& strpos($html, 'TipGroup_tip') === false);
+	strpos($html, 'class="sky-group sky-TipGroup" id="'.$tipGroup->getFullId().'"') !== false && strpos($html, '<b>child</b>') !== false
+	&& strpos($html, 'sky-TipGroup_tip') === false);
 $probe = new ContextProbe();
 $probe->setId('probe');
 check('TipGroup::setTooltip returns the group', $tipGroup->setTooltip($probe) === $tipGroup && $tipGroup->getTooltip() === $probe);
 $html = $tipGroup->render();
-$wrapper = '<div class="TipGroup_tip" id="'.$tipGroup->getFullId().'_tip"><i>probe</i></div>';
+$wrapper = '<div class="sky-TipGroup_tip" id="'.$tipGroup->getFullId().'_tip"><i>probe</i></div>';
 check('TipGroup: the tooltip follows the children in its wrapper, inside the group',
 	strpos($html, '<b>child</b>'.$wrapper.'</div>') !== false);
 check('TipGroup: the tooltip is drawn on the group\'s row, with the group as its parent',
 	$probe->seen['row'] === $tipRow && $probe->seen['parent'] === $tipGroup);
 $probe->setRendered('false');
 check('TipGroup: a tooltip that is not rendered leaves its placeholder for refresh()',
-	strpos($tipGroup->render(), '<div class="TipGroup_tip" id="'.$tipGroup->getFullId().'_tip"><div id="'.$probe->getFullId().'" style="display:none"></div></div>') !== false);
+	strpos($tipGroup->render(), '<div class="sky-TipGroup_tip" id="'.$tipGroup->getFullId().'_tip"><div id="'.$probe->getFullId().'" style="display:none"></div></div>') !== false);
 $tipGroup->setTooltip(null)->addClass('wide');
 check('TipGroup: setTooltip(null) removes the tooltip; added classes stay',
-	strpos($tipGroup->render(), 'TipGroup_tip') === false && strpos($tipGroup->render(), 'class="group TipGroup wide"') !== false);
+	strpos($tipGroup->render(), 'sky-TipGroup_tip') === false && strpos($tipGroup->render(), 'class="sky-group sky-TipGroup wide"') !== false);
 try
 {
 	$tipGroup->noTag();
@@ -598,7 +598,7 @@ check('TipGroup::deferTooltip returns the group', $deferred->setTooltip($deferPr
 $html = $deferred->render();
 $tipId = $deferred->getFullId().'_tip';
 check('TipGroup deferred: the box holds "Loading..." and an empty body, and the tooltip is not rendered',
-	strpos($html, '<div class="TipGroup_tip" id="'.$tipId.'" data-defer="once"><div class="TipGroup_loading">Loading...</div><div class="TipGroup_body" id="'.$tipId.'body"></div></div>') !== false
+	strpos($html, '<div class="sky-TipGroup_tip" id="'.$tipId.'" data-defer="once"><div class="sky-TipGroup_loading">Loading...</div><div class="sky-TipGroup_body" id="'.$tipId.'body"></div></div>') !== false
 	&& $deferProbe->seen === null);
 $GLOBALS['deferredRow'] = null;
 check('TipGroup::setOnDeferredRenderE returns the group', $deferred->setOnDeferredRenderE('$GLOBALS["deferredRow"] = $this->r();') === $deferred);
@@ -606,18 +606,18 @@ $before = responses();
 $deferred->deferredRender('7');
 check('TipGroup deferredRender: runs the handler on the row, then renders the tooltip on it into the body',
 	responses() == $before + 1 && $GLOBALS['deferredRow'] === $deferRow && $deferProbe->seen['row'] === $deferRow
-	&& end($_SESSION['RESPONSE']) === 'setdiv,'.$tipId.'body-<div class="TipGroup_body" id="'.$tipId.'body"><i>probe</i></div>');
+	&& end($_SESSION['RESPONSE']) === 'setdiv,'.$tipId.'body-<div class="sky-TipGroup_body" id="'.$tipId.'body"><i>probe</i></div>');
 $GLOBALS['deferredRow'] = null;
 $deferred->deferredRender('8');
 check('TipGroup deferredRender: a row that is gone gets an empty body, without the handler',
-	end($_SESSION['RESPONSE']) === 'setdiv,x1xdgx8_tipbody-<div class="TipGroup_body" id="x1xdgx8_tipbody"></div>' && $GLOBALS['deferredRow'] === null);
+	end($_SESSION['RESPONSE']) === 'setdiv,x1xdgx8_tipbody-<div class="sky-TipGroup_body" id="x1xdgx8_tipbody"></div>' && $GLOBALS['deferredRow'] === null);
 $deferred->deferredRender('7');
 check('TipGroup deferredRender: the next hover finds its row again', $GLOBALS['deferredRow'] === $deferRow);
 $GLOBALS['deferredRow'] = null;
 $deferred->setRendered('false');
 $deferred->deferredRender('7');
 check('TipGroup deferredRender: a group that is not rendered gets an empty body, without the handler',
-	end($_SESSION['RESPONSE']) === 'setdiv,'.$tipId.'body-<div class="TipGroup_body" id="'.$tipId.'body"></div>' && $GLOBALS['deferredRow'] === null);
+	end($_SESSION['RESPONSE']) === 'setdiv,'.$tipId.'body-<div class="sky-TipGroup_body" id="'.$tipId.'body"></div>' && $GLOBALS['deferredRow'] === null);
 $deferred->setRendered('true');
 check('TipGroup::alwaysReload defers and asks again on every hover',
 	$deferred->alwaysReload() === $deferred && strpos($deferred->render(), 'data-defer="always"') !== false);
@@ -629,7 +629,7 @@ $offRow->setTooltip($offRowProbe)->deferTooltip();
 $offRow->render();
 $offRow->deferredRender('0');
 check('TipGroup deferredRender: a group off the rows renders without a row lookup',
-	end($_SESSION['RESPONSE']) === 'setdiv,x1xogx0_tipbody-<div class="TipGroup_body" id="x1xogx0_tipbody"><i>probe</i></div>');
+	end($_SESSION['RESPONSE']) === 'setdiv,x1xogx0_tipbody-<div class="sky-TipGroup_body" id="x1xogx0_tipbody"><i>probe</i></div>');
 $plain = new TipGroup();
 $plain->setId('pg');
 $plain->setContextParam('application', $app);
@@ -639,7 +639,7 @@ $plain->render();
 $plainProbe->seen = null;
 $plain->deferredRender('0');
 check('TipGroup deferredRender: a tooltip that is not deferred is not rendered again',
-	end($_SESSION['RESPONSE']) === 'setdiv,x1xpgx0_tipbody-<div class="TipGroup_body" id="x1xpgx0_tipbody"></div>' && $plainProbe->seen === null);
+	end($_SESSION['RESPONSE']) === 'setdiv,x1xpgx0_tipbody-<div class="sky-TipGroup_body" id="x1xpgx0_tipbody"></div>' && $plainProbe->seen === null);
 
 $savedUtil = $_SESSION['UTIL'];
 $_SESSION['UTIL'] = new class { function dateToString($v, $format) { return $v; } };
@@ -1051,9 +1051,9 @@ $frozen = new Table();
 $frozen->setId('frozen');
 $frozen->setContextParam('application', $app);
 $frozen->addClass('dark-table');
-check('Table: a table renders skylin-table and its classes', strpos($frozen->render(), 'class="skylin-table dark-table"') !== false);
+check('Table: a table renders sky-table and its classes', strpos($frozen->render(), 'class="sky-table dark-table"') !== false);
 $frozen->setFrozen(1);
-check('Table: a frozen table renders table_frozen and its classes', strpos($frozen->render(), 'class="table_frozen dark-table"') !== false);
+check('Table: a frozen table renders sky-table_frozen and its classes', strpos($frozen->render(), 'class="sky-table_frozen dark-table"') !== false);
 
 // ---- rows that scroll inside the table: setHeight and fillHeight
 function newSizedTable($frozenCols)
@@ -1070,7 +1070,7 @@ function newSizedTable($frozenCols)
 }
 $html = newSizedTable(0)->render();
 check('Table: without a height the rows do not scroll and there is no scrollbar of its own',
-	strpos($html, 'data-scroll') === false && strpos($html, 'overflow-y') === false && strpos($html, 'table_frozen_vscroll') === false);
+	strpos($html, 'data-scroll') === false && strpos($html, 'overflow-y') === false && strpos($html, 'sky-table_frozen_vscroll') === false);
 $html = newSizedTable(0)->setHeight(300)->render();
 check('Table: setHeight in pixels caps the rows, which scroll themselves', strpos($html, 'style="max-height:300px;overflow-x:hidden;overflow-y:auto"') !== false
 	&& strpos($html, 'data-scroll="1"') !== false && strpos($html, 'data-fill') === false);
@@ -1087,9 +1087,9 @@ check('Table: fillHeight returns the table', ($sized = newSizedTable(0)) && $siz
 $html = newSizedTable(1)->setHeight(300)->render();
 check('Table: both halves of a frozen table follow one scrollbar right of the scrolling half',
 	substr_count($html, 'style="max-height:300px;overflow-x:hidden;overflow-y:hidden"') == 2
-	&& preg_match('/<div class="table_frozen_row"[^>]*>.*<\/div><div class="table_frozen_bar"><div class="table_frozen_vscroll"><div><\/div><\/div><\/div><\/div><\/div>$/s', $html) === 1);
+	&& preg_match('/<div class="sky-table_frozen_row"[^>]*>.*<\/div><div class="sky-table_frozen_bar"><div class="sky-table_frozen_vscroll"><div><\/div><\/div><\/div><\/div><\/div>$/s', $html) === 1);
 $html = newSizedTable(1)->render();
-check('Table: a frozen table without a height has no scrollbar of its own', strpos($html, 'table_frozen_bar') === false && strpos($html, 'overflow-y') === false);
+check('Table: a frozen table without a height has no scrollbar of its own', strpos($html, 'sky-table_frozen_bar') === false && strpos($html, 'overflow-y') === false);
 
 echo $failures == 0 ? "\nAll passed\n" : "\n$failures FAILED\n";
 exit($failures == 0 ? 0 : 1);

@@ -6,7 +6,7 @@
    here: since 1.3.0 the components take the font size of their container, 0.7rem on body, which is the size they had
    at the top level of a page before (see framework-notes.md). */
 
-:where(.button) {
+:where(.sky-button) {
   height: 21px;
   border: none;
   border-radius: 2.5px;
@@ -18,128 +18,128 @@
   user-select: none;
 }
 
-:where(.button:hover) {
+:where(.sky-button:hover) {
   box-shadow: inset 0 0 0 1px #27496d, 0 2px 5px #193047;
 }
 
-:where(.button:active, .grid_back_button:active, .grid_next_button:active) {
+:where(.sky-button:active, .sky-grid_back_button:active, .sky-grid_next_button:active) {
   box-shadow: inset 0 0 0 1px #27496d, inset 0 5px 30px #193047;
 }
 
-:where(.button[disabled]) {
+:where(.sky-button[disabled]) {
   color: lightgrey;
 }
 
-:where(.TextField, .TextFieldMulti, .DateField, .choiceLov) {
+:where(.sky-TextField, .sky-TextFieldMulti, .sky-DateField, .sky-choiceLov) {
   border: 1px solid #dee4e7;
   border-radius: 3px;
 }
 
-:where(.choiceLov) {
+:where(.sky-choiceLov) {
   height: 17px;
 }
 
-:where(.TextField_focusedit:not(:focus)) {
+:where(.sky-TextField_focusedit:not(:focus)) {
   color: #005aff;
 }
 
-:where(.LinkTextField) {
+:where(.sky-LinkTextField) {
   color: #003c5b;
   transition: all 0.4s linear 0s;
 }
 
-:where(.LinkTextField:hover) {
+:where(.sky-LinkTextField:hover) {
   text-decoration: none;
   background-color: lightblue;
   color: darkred;
 }
 
-:where(.LinkTextField[disabled]) {
+:where(.sky-LinkTextField[disabled]) {
   color: grey;
 }
 
-:where(.group_heading) {
+:where(.sky-group_heading) {
   color: #003c5b;
 }
 
-:where(.table-col) {
+:where(.sky-table-col) {
   background-color: #fff;
 }
 
-:where(.table-row-hover) {
+:where(.sky-table-row-hover) {
   background-color: #ffeea8;
 }
 
-:where(.last-frozen-col) {
+:where(.sky-last-frozen-col) {
   border-right-color: #00afd6;
 }
 
-:where(.search_lov_heading) {
+:where(.sky-search_lov_heading) {
   color: #003c5b;
 }
 
-:where(.search_lov_table-row:hover) {
+:where(.sky-search_lov_table-row:hover) {
   outline-color: #003c5b;
 }
 
-:where(.modalDialog) {
+:where(.sky-modalDialog) {
   font-family: Arial, Helvetica, sans-serif;
   background: rgba(0, 0, 0, 0.8);
   transition: opacity 400ms ease-in;
 }
 
-:where(.modalDialog > div) {
+:where(.sky-modalDialog > div) {
   border-radius: 10px;
   background: linear-gradient(#fff, #999);
 }
 
-:where(.close) {
+:where(.sky-close) {
   box-shadow: 1px 1px 3px #000;
 }
 
-:where(.close:hover) {
+:where(.sky-close:hover) {
   background: #00d9ff;
 }
 
-:where(.AnchorPanel) {
+:where(.sky-AnchorPanel) {
   border: 2px solid lightgrey;
   border-radius: 10px 0 10px 10px;
 }
 
-:where(.css3-tabstrip input[type="radio"] + label) {
+:where(.sky-css3-tabstrip input[type="radio"] + label) {
   border-radius: 5px 5px 0 0;
 }
 
-:where(.css3-tabstrip input[type="radio"]:checked:not(:disabled) ~ div) {
+:where(.sky-css3-tabstrip input[type="radio"]:checked:not(:disabled) ~ div) {
   border-radius: 0 2px 2px 2px;
 }
 
-:where(.splitter_bar, .splitter_bar_reverse, .splitter_bar_reverse300) {
+:where(.sky-splitter_bar, .sky-splitter_bar_reverse, .sky-splitter_bar_reverse300) {
   background-color: #003c5b;
 }
 
-:where(.nav) {
+:where(.sky-nav) {
   border-color: lightgrey;
   background: linear-gradient(to bottom, #fcfcfc, #dfdfdf);
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_div) {
   border-right-color: lightgrey;
 }
 
-:where(.nav_ul .nav_ul_li .nav_ul_li_button) {
+:where(.sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button) {
   box-shadow: 1px 1px 5px lightgrey;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_div:hover, .nav_ul .nav_ul_li .nav_ul_li_button:hover) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_div:hover, .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button:hover) {
   background: linear-gradient(lightyellow, orange);
 }
 
-:where(.nav_ul .nav_ul_li .nav_ul_li_button:active, .nav_ul .nav_ul_li .nav_ul_li_button:focus) {
+:where(.sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button:active, .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_button:focus) {
   background: linear-gradient(lightyellow, orange);
   box-shadow: 0 2px 5px #193047;
 }
 
-:where(.nav .nav_ul .nav_ul_li .nav_ul_li_ul .nav_ul_li_ul_div:hover) {
+:where(.sky-nav .sky-nav_ul .sky-nav_ul_li .sky-nav_ul_li_ul .sky-nav_ul_li_ul_div:hover) {
   background-color: lightgoldenrodyellow;
 }

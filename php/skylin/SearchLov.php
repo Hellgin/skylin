@@ -7,7 +7,7 @@
     	
 		function getClasses($base = '')
 		{
-			return trim(parent::getClasses($base).' searchLovField');
+			return trim(parent::getClasses($base).' sky-searchLovField');
 		}
 
 		function render()
@@ -17,10 +17,10 @@
 			{
 				return parent::render();
 			}
-			return '<div class="searchLov" id="'.$this->getFullId().'_lov" style="'.parent::getStyle().'">
-						<div class="nestedTextField">'.parent::render().'</div>
-						<button class="search_lov_button" id="'.$this->getFullId().'xlov_button"><img src="skylin/images/search.png"></button>
-						<div class="search_lov_popup" id="'.$this->getFullId().'_lov_popup"></div>
+			return '<div class="sky-searchLov" id="'.$this->getFullId().'_lov" style="'.parent::getStyle().'">
+						<div class="sky-nestedTextField">'.parent::render().'</div>
+						<button class="sky-search_lov_button" id="'.$this->getFullId().'xlov_button"><img src="skylin/images/search.png"></button>
+						<div class="sky-search_lov_popup" id="'.$this->getFullId().'_lov_popup"></div>
 					</div>';
 		}
 		
@@ -41,7 +41,7 @@
 				return;
 			}
 			Response::addMessage('setdiv',$this->getFullId().'_'.'lov_popup-'.$this->renderPopup());
-			Response::addMessage('setprop',$this->getFullId().'_lov_dialog,class,modalDialog modalDialog-open');
+			Response::addMessage('setprop',$this->getFullId().'_lov_dialog,class,sky-modalDialog sky-modalDialog-open');
 		}// modalDialog-open
 		
 		function renderPopup()
@@ -53,12 +53,12 @@
 			}
 			$rows = $lov->getRows();
 			
-			$table = $table.'<div class="container">';
+			$table = $table.'<div class="sky-container">';
 			foreach($lov->getUserFilterColumns() as $filter)
 			{
-				$table = $table.'<div class="table-row" style="border-style:none">';
-				$table = $table.'<div class="col" style="border-style:none;white-space:nowrap"><div>'.self::escapeHtml($filter->getFilterLabel()).'</div></div>';
-				$table = $table.'<div class="col" style="width:100%;padding-left: 5px;border-style:none"><input class ="searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
+				$table = $table.'<div class="sky-table-row" style="border-style:none">';
+				$table = $table.'<div class="sky-col" style="border-style:none;white-space:nowrap"><div>'.self::escapeHtml($filter->getFilterLabel()).'</div></div>';
+				$table = $table.'<div class="sky-col" style="width:100%;padding-left: 5px;border-style:none"><input class ="sky-searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
 				$table = $table.'</div>';
 			}
 			$table = $table.'</div>';
@@ -66,7 +66,7 @@
 			foreach($lov->getDisplayColumns() as $col)
 			{
 				$width = self::escapeHtml($col->getDisplayWidth()).'px';
-				$table = $table.'<div class="search_lov_heading" style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.'">'.self::escapeHtml($col->getDisplayLabel()).'</div>';
+				$table = $table.'<div class="sky-search_lov_heading" style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.'">'.self::escapeHtml($col->getDisplayLabel()).'</div>';
 				$cols=$cols.$col->getDisplayColumn().',';
 			}
 			if (strlen($cols) > 0)
@@ -74,14 +74,14 @@
 				$cols = substr($cols,0,strlen($cols) - 1);
 			}
 			$table = $table.'<div style="max-height: 60vh;overflow-y:auto;overflow-x:hidden;">';
-			$table = $table.'<div class="search_lov_container" cols="'.self::escapeHtml($cols).'">';
+			$table = $table.'<div class="sky-search_lov_container" cols="'.self::escapeHtml($cols).'">';
 			foreach ($rows as $row)
 			{
-				$table = $table.'<div id="'.$this->getFullId().'X'.$row->getLinkId().'" class="search_lov_table-row">';
+				$table = $table.'<div id="'.$this->getFullId().'X'.$row->getLinkId().'" class="sky-search_lov_table-row">';
 				foreach($lov->getDisplayColumns() as $col)
 				{
 					$width = self::escapeHtml($col->getDisplayWidth()).'px';
-					$table = $table.'<div class="search_lov_col" style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.'">'.self::escapeHtml($row->getValue($col->getDisplayColumn())).'</div>';
+					$table = $table.'<div class="sky-search_lov_col" style="width: '.$width.'; min-width: '.$width.'; max-width: '.$width.'">'.self::escapeHtml($row->getValue($col->getDisplayColumn())).'</div>';
 				}
 				
 				$table = $table.'</div>';
@@ -89,11 +89,11 @@
 			$table = $table.'</div>';
 			$table = $table.'</div>';
 			
-			//$table=$table.'<button class="search_lov_close"><img src="'.$_SESSION['WEB_APP'].'/skylin/images/tab_close.png"></button>';
-			$table=$table.'<button class="search_lov_close"><img src="skylin/images/tab_close.png"></button>';
+			//$table=$table.'<button class="sky-search_lov_close"><img src="'.$_SESSION['WEB_APP'].'/skylin/images/tab_close.png"></button>';
+			$table=$table.'<button class="sky-search_lov_close"><img src="skylin/images/tab_close.png"></button>';
 			
-			return '<div class="search_lov_popup" id="'.$this->getFullId().'_lov_popup">
-						<div id="'.$this->getFullId().'_lov_dialog" class="modalDialog">
+			return '<div class="sky-search_lov_popup" id="'.$this->getFullId().'_lov_popup">
+						<div id="'.$this->getFullId().'_lov_dialog" class="sky-modalDialog">
 							<div style="width: '.self::escapeHtml($lov->getWidth()).'px;">
 									'.$table.'
 							</div>

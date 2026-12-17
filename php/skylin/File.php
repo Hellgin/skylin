@@ -35,15 +35,15 @@
 			}
 			if (eval($this->downloadRenderedE))
 			{
-				$download = '<button id='.$this->getFullId().'_download class="file_download" style="background-image:url(skylin/images/download.png)">'.$this->downloadText.'</button></a>';
+				$download = '<button id='.$this->getFullId().'_download class="sky-file_download" style="background-image:url(skylin/images/download.png)">'.$this->downloadText.'</button></a>';
 			}
 			if (eval($this->uploadRenderedE))
 			{
-				$upload = '<button class="file_upload_trigger" style="background-image:url(skylin/images/upload.png)" '.$dis.'>'.$this->uploadText.'</button>';
+				$upload = '<button class="sky-file_upload_trigger" style="background-image:url(skylin/images/upload.png)" '.$dis.'>'.$this->uploadText.'</button>';
 			}
 
 			return '<div id='.$this->getFullId().' urltodownload= "">
-					<input type=file class="file_upload" value="upload file" style="display:none">
+					<input type=file class="sky-file_upload" value="upload file" style="display:none">
 					'.$upload.'
 					'.$download.'
 					</div>';

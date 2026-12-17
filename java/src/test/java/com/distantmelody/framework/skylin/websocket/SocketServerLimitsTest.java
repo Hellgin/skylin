@@ -194,6 +194,50 @@ class SocketServerLimitsTest
 	}
 
 	@Test
+	void aHandlerThatOverflowsTheStackDoesNotStopTheServer() throws Exception
+	{
+		BridgeSession own = BridgeSession.sessions.get(ID);
+		String amId = own.instantiateByName(OverflowingAM.class.getName());
+		OverflowingAM am = (OverflowingAM) own.getObject(Integer.parseInt(amId));
+		am.setObjectId(Integer.parseInt(amId));
+		am.setFrontEndApplicationId(1);
+
+		Client client = new Client("PHPSESSID=" + ID);
+		assertTrue(client.connectBlocking(5, TimeUnit.SECONDS));
+		client.send("AM," + am.channel("game") + "," + "[".repeat(J.MAX_DEPTH + 1) + "]".repeat(J.MAX_DEPTH + 1));
+		client.send("AM," + am.channel("game") + ",{\"overflow\":true}");
+		client.send("AM," + am.channel("game") + ",{\"overflow\":false}");
+
+		assertTrue(am.received.await(5, TimeUnit.SECONDS), "the connection still delivers messages");
+		assertEquals(1, am.overflows.get(), "the message nested past the limit was dropped before the handler");
+		assertTrue(connectsAndStaysOpen(), "the server still accepts browsers");
+		client.closeBlocking();
+	}
+
+	public static class OverflowingAM extends AM
+	{
+		final CountDownLatch received = new CountDownLatch(1);
+		final AtomicInteger overflows = new AtomicInteger();
+
+		@Override
+		public byte[] receiveChannelMessage(J in, String templateId, ViewRow row)
+		{
+			if (in.getBoolean("overflow"))
+			{
+				overflows.incrementAndGet();
+				return recurse(0);
+			}
+			received.countDown();
+			return null;
+		}
+
+		private byte[] recurse(int depth)
+		{
+			return depth < 0 ? null : recurse(depth + 1);
+		}
+	}
+
+	@Test
 	void aMessageOverTheLimitClosesOnlyThatConnection() throws Exception
 	{
 		Client big = new Client("PHPSESSID=" + ID);

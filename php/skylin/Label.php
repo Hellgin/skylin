@@ -31,7 +31,7 @@ class Label extends Component
 		}
 		*/
 		$text = $this->escape ? self::escapeHtml($this->text) : $this->text;
-		return '<div id="'.$this->getFullId().'" class="'.$this->getClasses('label').'" '.$this->getStyleFull().'>'.$text.'</div>';
+		return '<div id="'.$this->getFullId().'" class="'.$this->getClasses('sky-label').'" '.$this->getStyleFull().'>'.$text.'</div>';
 	}
 }
 

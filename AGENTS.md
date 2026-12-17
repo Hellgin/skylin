@@ -111,6 +111,8 @@ DOM updates.
 * `php php/tests/session-renew.php` needs `php-cgi` next to `php` (it runs itself with it, for the response headers).
 * `php php/tests/version.php` needs PHP with `simplexml`. It checks that `SKYLIN_VERSION` in `php/skylin/Version.php`
   is the pom version; a release bumps both.
+* `php php/tests/socket-path.php` needs only PHP. It checks that the PHP bridge computes the same socket path as
+  `BridgeListener.bridgeSocketPath` for every OS.
 * `php php/tests/bridge-roundtrip.php` needs a running JVM.
 
 ## Working on this repository

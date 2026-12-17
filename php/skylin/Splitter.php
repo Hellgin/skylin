@@ -14,8 +14,8 @@ class Splitter extends Component
 		parent::__construct();
 		$this->groupLeft = new Group();
 		$this->groupRight = new Group();
-		$this->groupLeft->addClass('splitter-pane');
-		$this->groupRight->addClass('splitter-pane');
+		$this->groupLeft->addClass('sky-splitter-pane');
+		$this->groupRight->addClass('sky-splitter-pane');
 	}
 	
 	function setClosedE($c)
@@ -53,21 +53,21 @@ class Splitter extends Component
 		if (!$this->reverse)
 		{
 			/*
-			$splitter = 'splitter';
-			$bar = 'splitter_bar';
-			$right = 'splitter_right';
-			$button = 'splitter_button';
+			$splitter = 'sky-splitter';
+			$bar = 'sky-splitter_bar';
+			$right = 'sky-splitter_right';
+			$button = 'sky-splitter_button';
 			if ($this->getClosed())
 			{
-				$splitter = $splitter.' splitter_closed';
-				$bar = $bar.' splitter_bar_closed';
-				$right = $right.' splitter_right_closed';
-				$button = $button.' splitter_button_closed';
+				$splitter = $splitter.' sky-splitter_closed';
+				$bar = $bar.' sky-splitter_bar_closed';
+				$right = $right.' sky-splitter_right_closed';
+				$button = $button.' sky-splitter_button_closed';
 			}
 			
 			$id = $this->getFullId();
 			return '<div class="'.$splitter.'" id="'.$id.'" '.$this->getStyleFull().'>
-						<div class="splitter_left">'.$this->groupLeft->renderInContext($this->getContext()).'</div>
+						<div class="sky-splitter_left">'.$this->groupLeft->renderInContext($this->getContext()).'</div>
 						<div class="'.$bar.'" id="'.$id.'_bar">
 							<div class = "'.$button.'" id="'.$id.'_button" style="background-image: url(skylin/images/splitter_arrow.png)"></div>
 						</div>
@@ -76,22 +76,22 @@ class Splitter extends Component
 			*/
 			
 			
-			 $right = 'splitter_right'.$this->width;
-			 $left = 'splitter_left'.$this->width;
-			 $bar = 'splitter_bar'.$this->width;
-			 $button = 'splitter_button';
+			 $right = 'sky-splitter_right'.$this->width;
+			 $left = 'sky-splitter_left'.$this->width;
+			 $bar = 'sky-splitter_bar'.$this->width;
+			 $button = 'sky-splitter_button';
 			 if ($this->getClosed())
 			 {
-			 	 $right = $right.' splitter_right_closed';
-			 	 $left = $left.' splitter_left_closed';
-				 $bar = $bar.' splitter_bar_closed';
-				 $button = $button.' splitter_button_closed';
+			 	 $right = $right.' sky-splitter_right_closed';
+			 	 $left = $left.' sky-splitter_left_closed';
+				 $bar = $bar.' sky-splitter_bar_closed';
+				 $button = $button.' sky-splitter_button_closed';
 			 }
 			
 			 $id = $this->getFullId();
 			 
 			// no white space between the two sides: they are inline blocks that together take the whole width
-			return '<div class="new_splitter" id="'.$id.'">'
+			return '<div class="sky-new_splitter" id="'.$id.'">'
 				.'<div class="'.$left.'" id="'.$id.'_left">'.$this->groupLeft->renderInContext($this->getContext()).'</div>'
 				.'<div class="'.$bar.'" id="'.$id.'_bar" '.$this->barStyle.'>'
 				.'<div class = "'.$button.'" id="'.$id.'_button" style="background-image: url(skylin/images/splitter_arrow.png)"></div>'
@@ -102,18 +102,18 @@ class Splitter extends Component
 		else
 		{
 			
-			$splitter = 'splitter_reverse';
-			$bar = 'splitter_bar_reverse'.$this->width;
-			$left = 'splitter_left_reverse'.$this->width;
-			$button = 'splitter_button_reverse';
-			$right = 'splitter_right_reverse'.$this->width;
+			$splitter = 'sky-splitter_reverse';
+			$bar = 'sky-splitter_bar_reverse'.$this->width;
+			$left = 'sky-splitter_left_reverse'.$this->width;
+			$button = 'sky-splitter_button_reverse';
+			$right = 'sky-splitter_right_reverse'.$this->width;
 			if ($this->getClosed())
 			{
-				$splitter = $splitter.' splitter_closed_reverse';
-				$bar = $bar.' splitter_bar_closed_reverse';
-				$left = $left.' splitter_left_closed_reverse';
-				$button = $button.' splitter_button_closed_reverse';
-				$right = $right.' splitter_right_closed_reverse';
+				$splitter = $splitter.' sky-splitter_closed_reverse';
+				$bar = $bar.' sky-splitter_bar_closed_reverse';
+				$left = $left.' sky-splitter_left_closed_reverse';
+				$button = $button.' sky-splitter_button_closed_reverse';
+				$right = $right.' sky-splitter_right_closed_reverse';
 			}
 			
 			$id = $this->getFullId();

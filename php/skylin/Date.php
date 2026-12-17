@@ -37,19 +37,19 @@ class Date extends TextField
 			$value = $this->getValue();
 			$type = $this->getType($value);
 			$time = $this->timePrecision < 0 ? '' : ' sk_time="'.$this->timePrecision.'"';
-			return '<div id = "'.$id.'" class="DateContainer">
+			return '<div id = "'.$id.'" class="sky-DateContainer">
 					'.$this->getTipMarkup($id, $this->getValidationError()).'
-					<input id = "'.$id.'_field" type="text" class="DateField" sk_type="'.$type.'"'.$time.' name="fname" value = "'.$this->markup($value).'" '.$this->getStyleFull().'>
+					<input id = "'.$id.'_field" type="text" class="sky-DateField" sk_type="'.$type.'"'.$time.' name="fname" value = "'.$this->markup($value).'" '.$this->getStyleFull().'>
 
 					</div>
-							<button id="'.$id.'_calendarbutton" class="calendarButton"><img src="skylin/images/calendar.png"></button>
+							<button id="'.$id.'_calendarbutton" class="sky-calendarButton"><img src="skylin/images/calendar.png"></button>
 					</div>';
 
 		}
 		else
 		{
 			$value = $this->getValue();
-			return '<div class = "RoTextField" id = "'.$id.'" '.$this->getStyleFull().'>'.$this->markup($value).'</div>';
+			return '<div class = "sky-RoTextField" id = "'.$id.'" '.$this->getStyleFull().'>'.$this->markup($value).'</div>';
 		}
 	}
 	

@@ -51,11 +51,11 @@ class Button extends Component
 		$image = $this->getImage();
 		if (strlen($image) > 0)
 		{
-			$class = 'button_image';
+			$class = 'sky-button_image';
 		}
 		else
 		{
-			$class = 'button';
+			$class = 'sky-button';
 		}
 		
 		$class = $this->getClasses($class);

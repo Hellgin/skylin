@@ -18,8 +18,8 @@ class AnchorPanel extends Component
 		}
 		$this->rendering = false;
 		//$close = '<button class="anchor_panel_close"><img src="'.$_SESSION['WEB_APP'].'/skylin/images/tab_close.png"></button>';
-		$close = '<button class="anchor_panel_close"><img src="skylin/images/tab_close.png"></button>';
-		return '<div id="'.$this->getFullId().'" class="AnchorPanel" '.$this->getStyleFull().'>'.$this->root->renderInContext($this->getContext()).$close.'</div>';
+		$close = '<button class="sky-anchor_panel_close"><img src="skylin/images/tab_close.png"></button>';
+		return '<div id="'.$this->getFullId().'" class="sky-AnchorPanel" '.$this->getStyleFull().'>'.$this->root->renderInContext($this->getContext()).$close.'</div>';
 	}
 	
 	function refreshInRow($row)

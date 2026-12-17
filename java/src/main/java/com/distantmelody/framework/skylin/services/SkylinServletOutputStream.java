@@ -3,7 +3,8 @@ package com.distantmelody.framework.skylin.services;
 import java.io.IOException;
 import java.util.ArrayList;
 
-import javax.servlet.ServletOutputStream;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.WriteListener;
 
 public class SkylinServletOutputStream extends ServletOutputStream//minimal implementation. Expand later.
 {
@@ -54,6 +55,18 @@ public class SkylinServletOutputStream extends ServletOutputStream//minimal impl
 		}
 		System.arraycopy(current, 0, all, data.size() * BLOCK_SIZE, position);
 		return all;
+	}
+
+	@Override
+	public boolean isReady()
+	{
+		return true;
+	}
+
+	@Override
+	public void setWriteListener(WriteListener writeListener)
+	{
+		throw new IllegalStateException("Skylin services do not write asynchronously");
 	}
 
 }

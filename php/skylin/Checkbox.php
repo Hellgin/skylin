@@ -24,7 +24,7 @@
 				$disabled = 'disabled';
 			}
 			
-			return '<input id="'.$this->getFullId().'" class="check" type="checkbox" '.$checked.' '.$disabled.'>';
+			return '<input id="'.$this->getFullId().'" class="sky-check" type="checkbox" '.$checked.' '.$disabled.'>';
 		}
 		
 		function click($linkId)

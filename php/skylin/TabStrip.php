@@ -39,7 +39,7 @@
 				$seq = $tab->getSeqNo();
 				if ($tab->getCloseable())
 				{
-					$closeButton = '<button id="'.$tabStripId.'x'.$seq.'xclose" type="submit" class="tab_close">
+					$closeButton = '<button id="'.$tabStripId.'x'.$seq.'xclose" type="submit" class="sky-tab_close">
 										<img src="skylin/images/tab_close.png">
 									</button>';
 					$labelStyle = 'style="padding: 0 0 0 10px;"';
@@ -55,7 +55,7 @@
 				}
 				$tabsData = $tabsData.'
 				<li>
-					<input type="radio"'.$disabled.' class="tab"'.$extra.' name="'.$tabStripId.'" id="'.$tabStripId.'x'.$seq.'" /><label '.$labelStyle.' class="tab_label" for="'.$tabStripId.'x'.$seq.'"><div id="'.$labelId.'" style="display:inline">'.Component::escapeHtml($tab->getHeading()).'</div>'.$closeButton.'</label>
+					<input type="radio"'.$disabled.' class="sky-tab"'.$extra.' name="'.$tabStripId.'" id="'.$tabStripId.'x'.$seq.'" /><label '.$labelStyle.' class="sky-tab_label" for="'.$tabStripId.'x'.$seq.'"><div id="'.$labelId.'" style="display:inline">'.Component::escapeHtml($tab->getHeading()).'</div>'.$closeButton.'</label>
 					<div id="'.$tabStripId.'_'.$seq.'"  style="overflow:hidden">
 						'.$content.'
 					</div>
@@ -75,7 +75,7 @@
 
 		
 			$ret = 
-			'<div id="'.$tabStripId.'" class="'.$this->getClasses('css3-tabstrip').'" '.$extra.'>
+			'<div id="'.$tabStripId.'" class="'.$this->getClasses('sky-css3-tabstrip').'" '.$extra.'>
 				<ul>
 					'.$tabsData.'
 				</ul>
@@ -141,7 +141,7 @@
 				$tabStripId = $this->getFullId();
 				if ($tab->getCloseable())
 				{
-					$closeButton = '<button id="'.$tabStripId.'x'.$seq.'xclose" type="submit" class="tab_close">
+					$closeButton = '<button id="'.$tabStripId.'x'.$seq.'xclose" type="submit" class="sky-tab_close">
 										<img src="skylin/images/tab_close.png">
 									</button>';
 					$labelStyle = 'style="padding: 0 0 0 10px;"';
@@ -161,7 +161,7 @@
 					$disabled = '';
 				}
 				$t = '<li>
-						<input type="radio"'.$disabled.' class="tab"'.$extra.' name="'.$tabStripId.'" id="'.$tabStripId.'x'.$seq.'" /><label '.$labelStyle.' class="tab_label" for="'.$tabStripId.'x'.$seq.'"><div id="'.$labelId.'" style="display:inline">'.Component::escapeHtml($tab->getHeading()).'</div>'.$closeButton.'</label>
+						<input type="radio"'.$disabled.' class="sky-tab"'.$extra.' name="'.$tabStripId.'" id="'.$tabStripId.'x'.$seq.'" /><label '.$labelStyle.' class="sky-tab_label" for="'.$tabStripId.'x'.$seq.'"><div id="'.$labelId.'" style="display:inline">'.Component::escapeHtml($tab->getHeading()).'</div>'.$closeButton.'</label>
 						<div id="'.$tabStripId.'_'.$seq.'"  style="overflow:hidden">
 							'.$renderedContent.'
 						</div>

@@ -5,7 +5,7 @@ and business logic live in a Java process (the Skylin JVM). PHP calls into the J
 it shows.
 
 ```
-Browser --HTTP--> web server + PHP 8 --Unix socket--> Skylin JVM (Java 21) --JDBC--> database
+Browser --HTTP--> web server + PHP 8 --Unix socket--> Skylin JVM (Java 25) --JDBC--> database
    |              (skylin-web: components,              AM / View / ViewRow
    |               index.php, rest.php)                 SecurityProvider
    +--WebSocket (proxied to 127.0.0.1:1001)-----------> SocketServer
@@ -206,21 +206,31 @@ function registered with `register()`, then forwards to the first AM.
 
 ## Bridge transport and protocol
 
-* **Unix domain socket on every OS**, including Windows 10 and later. Java side: junixsocket (`BridgeListener`). PHP side:
+* **Unix domain socket on every OS**, including Windows 10 and later. Java side: the JDK's own Unix domain sockets (`BridgeListener`). PHP side:
   `socket_create(AF_UNIX)` from the `sockets` extension (`skylin/bridge/BridgeConnection.php`).
 * **The path is fixed, with no configuration.** It is derived from the OS in `BridgeListener.bridgeSocketPath` (Java) and
   `skylinBridgeSocketPath()` (PHP):
 
   | OS | Socket file |
   |---|---|
-  | Windows | `C:\sky\bridge.sock` |
-  | macOS | `/tmp/sky/bridge.sock` |
-  | Linux and anything else | `/sky/bridge.sock` |
+  | Windows | `C:\ProgramData\skylin\bridge.sock` |
+  | macOS | `/tmp/skylin/bridge.sock` |
+  | Linux and anything else | `/run/skylin/bridge.sock` |
 
   The JVM creates the directory if it is missing, deletes a stale socket file at start, and removes the file at shutdown
   (a killed JVM leaves it behind, which is why it is deleted at start). The path must fit AF_UNIX (107 bytes).
 * **TCP fallback.** Only when AF_UNIX is not supported: `127.0.0.1:1400` with `TCP_NODELAY`. Each side probes for AF_UNIX
-  support on its own (`AFUNIXSocket.isSupported()` in Java, creating an AF_UNIX socket in PHP).
+  support on its own (opening an AF_UNIX channel in Java, creating an AF_UNIX socket in PHP).
+* **Idle connections.** A connection that waits 10 seconds for PHP's next frame is closed. A JDK channel has no read
+  timeout, so each read notes its deadline and one watchdog thread for the whole JVM closes, every 100 ms, a channel
+  whose read is past it (`BridgeChannel`). That takes no file descriptor per connection and wakes no other thread per
+  read.
+* **Accepting.** Every connection gets its own platform thread. A virtual thread starts faster, but every wait for
+  PHP's next frame then parks it and a JDK poller thread has to wake it: on JDK 25 that made each bridge call about
+  twice as slow (15 µs to 32 µs on Windows, more on Linux), while Linux starts platform threads cheaply. When the JVM cannot accept a connection (it has as many files
+  open as the OS allows) or the OS refuses a thread for it, the listener closes that connection, logs it once, pauses
+  100 ms before the next one and logs again when it takes connections again. The PHP request of a refused connection
+  fails; the listener keeps running.
 * **Request (PHP to JVM):** 7 ASCII decimal digits `N`, then `N` bytes: `<command>[,<arguments>]`. Lengths inside the
   arguments are byte lengths of UTF-8 text. A request over 1 MB is written to a temporary file and sent as `e,<path>`.
 * **Reply (JVM to PHP):** 7 ASCII hex digits `M`, then `M` bytes: a type character and the reply. Type `3` is the reply
@@ -360,7 +370,7 @@ function registered with `register()`, then forwards to the first AM.
 
 ## Services: `rest.php` and `restless.php`
 
-* `rest.php?<fully.qualified.ServletClass>` calls a class that extends `javax.servlet.http.HttpServlet` in the JVM
+* `rest.php?<fully.qualified.ServletClass>` calls a class that extends `jakarta.servlet.http.HttpServlet` in the JVM
   (bridge command `9`). The HTTP method, the `Authorization` header and the request body reach the servlet; the body is
   its input stream. Text after a second `?` in the URL is passed as the input when the request has no body (that is how
   `SessionBlob` receives its id). Response headers and body come back to the caller. There is no PHP session.

@@ -8,9 +8,9 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Locale;
 
-import javax.servlet.ServletOutputStream;
-import javax.servlet.http.Cookie;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 
 import com.distantmelody.framework.skylin.bridge.ByteWriter;
 
@@ -99,6 +99,11 @@ public class SkylinHttpServletResponse implements HttpServletResponse{
 	}
 
 	@Override
+	public void setContentLengthLong(long length) {
+		
+	}
+
+	@Override
 	public void setContentType(String v) {
 		setHeader("Content-Type",v);
 	}
@@ -151,19 +156,7 @@ public class SkylinHttpServletResponse implements HttpServletResponse{
 	}
 
 	@Override
-	public String encodeRedirectUrl(String arg0) {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
 	public String encodeURL(String arg0) {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public String encodeUrl(String arg0) {
 		// TODO Auto-generated method stub
 		return null;
 	}
@@ -213,6 +206,11 @@ public class SkylinHttpServletResponse implements HttpServletResponse{
 	}
 
 	@Override
+	public void sendRedirect(String location, int sc, boolean clearBuffer) throws IOException {
+		
+	}
+
+	@Override
 	public void setDateHeader(String arg0, long arg1) {
 		// TODO Auto-generated method stub
 		
@@ -233,12 +231,6 @@ public class SkylinHttpServletResponse implements HttpServletResponse{
 
 	@Override
 	public void setStatus(int arg0) {
-		// TODO Auto-generated method stub
-		
-	}
-
-	@Override
-	public void setStatus(int arg0, String arg1) {
 		// TODO Auto-generated method stub
 		
 	}

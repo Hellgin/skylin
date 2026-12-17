@@ -90,7 +90,7 @@
 		}
 
 		/** True for the applications that make up the page: the root, the application it shows and one pushed on top of
-		 *  either. Their root div has the class skylin-page, which fills the window (skylin.css). */
+		 *  either. Their root div has the class sky-page, which fills the window (skylin.css). */
 		function fillsPage()
 		{
 			$root = self::getRootApplication();
@@ -103,7 +103,7 @@
 
 		protected function groupClasses()
 		{
-			return $this->getClasses($this->fillsPage() ? 'group skylin-page' : 'group');
+			return $this->getClasses($this->fillsPage() ? 'sky-group sky-page' : 'sky-group');
 		}
 		
 
@@ -668,7 +668,7 @@
 		
 		function getHtmlInputType()
 		{
-			return '"type="text" class="TextField"';
+			return '"type="text" class="sky-TextField"';
 		}
 		
 		function getValue()

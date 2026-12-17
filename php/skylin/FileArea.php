@@ -83,7 +83,7 @@ class FileArea extends Component
 				$this->view = null;
 			}
 		}
-		$class = 'file_area';
+		$class = 'sky-file_area';
 		$files = '';
 		if ($this->child != null)
 		{
@@ -93,12 +93,12 @@ class FileArea extends Component
 		}
 		else
 		{
-			$class = $class.' file_area_standalone';
+			$class = $class.' sky-file_area_standalone';
 			if ($this->view != null)
 			{
 				foreach ($this->view->getRows() as $row)
 				{
-					$files = $files.'<div class="file_area_uploaded_text">'.Component::escapeHtml($row->getValue($this->nameCol)).'</div>';
+					$files = $files.'<div class="sky-file_area_uploaded_text">'.Component::escapeHtml($row->getValue($this->nameCol)).'</div>';
 				}
 			}
 		}
@@ -122,7 +122,7 @@ class FileArea extends Component
 		}
 		else
 		{
-			$class = $class.' file_area_disabled';
+			$class = $class.' sky-file_area_disabled';
 		}
 		$style = is_null($this->getStyle()) ? '' : ' style="'.$this->getStyle().'"';
 		return '<div id="'.$owner.'" viewid="'.Component::escapeHtml($viewId).'" uploadtoken="'.Component::escapeHtml($token).'" class="'.$this->getClasses($class).'"'.$style.'>'.$files.'</div>';

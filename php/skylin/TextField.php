@@ -205,9 +205,9 @@ class TextField extends Component
 	{
 		if ($error != null)
 		{
-			return '<div id = "'.$id.'_tip" class = "TextField_tip error" data-tip="'.$error.'">';
+			return '<div id = "'.$id.'_tip" class = "sky-TextField_tip sky-error" data-tip="'.$error.'">';
 		}
-		return '<div id = "'.$id.'_tip" class = "TextField_tip_disabled">';
+		return '<div id = "'.$id.'_tip" class = "sky-TextField_tip_disabled">';
 	}
 
 	/** Class for a number field's alignment. The stylesheet decides the side; a theme can override it. */
@@ -215,11 +215,11 @@ class TextField extends Component
 	{
 		if ($type == 'number')
 		{
-			return 'number-align';
+			return 'sky-number-align';
 		}
 		if ($type == 'number_center')
 		{
-			return 'number-align-center';
+			return 'sky-number-align-center';
 		}
 		return '';
 	}
@@ -254,11 +254,11 @@ class TextField extends Component
 			$value = $this->getValue();
 			if ($this->getEditable())
 			{
-				return '<div id="'.$id.'" class = "'.$this->getClasses('LinkTextField').'" '.$this->getStyleFull().'>'.$this->markup($value).'</div>';
+				return '<div id="'.$id.'" class = "'.$this->getClasses('sky-LinkTextField').'" '.$this->getStyleFull().'>'.$this->markup($value).'</div>';
 			}
 			else 
 			{
-				return '<div id="'.$id.'" class = "'.$this->getClasses('LinkTextField').'" '.$this->getStyleFull().' disabled>'.$this->markup($value).'</div>';
+				return '<div id="'.$id.'" class = "'.$this->getClasses('sky-LinkTextField').'" '.$this->getStyleFull().' disabled>'.$this->markup($value).'</div>';
 			}		
 		}
 		else if ($this->controlType == 2)
@@ -267,7 +267,7 @@ class TextField extends Component
 			{
 				$value = $this->getValue();
 				$type = $this->getType($value);
-				return $this->getTipMarkup($id, $this->getValidationError()).'<textarea class="'.$this->getClasses('TextFieldMulti').'" id = "'.$id.'" sk_type="'.$type.'" name="fname" '.$this->getStyleFull().' '.$draggableContainer.$placeValueCommas.'>'.$this->markup($value).'</textarea></div>';
+				return $this->getTipMarkup($id, $this->getValidationError()).'<textarea class="'.$this->getClasses('sky-TextFieldMulti').'" id = "'.$id.'" sk_type="'.$type.'" name="fname" '.$this->getStyleFull().' '.$draggableContainer.$placeValueCommas.'>'.$this->markup($value).'</textarea></div>';
 			}
 			else
 			{
@@ -275,7 +275,7 @@ class TextField extends Component
 				//return '<div class = "'.$this->getClasses('RoTextField').'" id = "'.$id.'" '.$this->getStyleFull().'>'.$value.'</div>';
 				$value = $this->getValue();
 				$type = $this->getType($value);
-				return '<div id = "'.$id.'_tip" class = "TextField_tip_disabled"><textarea readonly class="'.$this->getClasses('TextFieldMulti').'" id = "'.$id.'" sk_type="'.$type.'" name="fname" '.$this->getStyleFull().'>'.$this->markup($value).'</textarea></div>';
+				return '<div id = "'.$id.'_tip" class = "sky-TextField_tip_disabled"><textarea readonly class="'.$this->getClasses('sky-TextFieldMulti').'" id = "'.$id.'" sk_type="'.$type.'" name="fname" '.$this->getStyleFull().'>'.$this->markup($value).'</textarea></div>';
 			}
 		}
 		if ($this->getEditable())
@@ -305,10 +305,10 @@ class TextField extends Component
 				if ($this->getPlaceValueCommas() != null)$value = $this->decimalFormat($value,$this->getPlaceValueCommas());
 				$type = 'number';
 			}
-			$classes = $this->getClasses("TextField ".$align);
+			$classes = $this->getClasses("sky-TextField ".$align);
 			if($this->c("skylin_focusEdit"))
 			{
-				$classes = $classes.' TextField_focusedit';
+				$classes = $classes.' sky-TextField_focusedit';
 			}
 			
 			return $this->getTipMarkup($id, $this->getValidationError()).'<input id = "'.$id.'" type="'.$htmlType.'" class="'.$classes.'" sk_type="'.$type.'" name="fname" value = "'.$this->markup($value).'" style="'.$style.'" placeholder="'.self::escapeHtml($placeholder).'" '.$draggableContainer.$placeValueCommas.'></div>';
@@ -338,7 +338,7 @@ class TextField extends Component
 				if ($this->getPlaceValueCommas() != null)$value = $this->decimalFormat($value,$this->getPlaceValueCommas());
 				$type = 'number';
 			}
-			return '<div class = "'.$this->getClasses('RoTextField '.$align).'" id = "'.$id.'" style="'.$style.'">'.$this->markup($value).'</div>';
+			return '<div class = "'.$this->getClasses('sky-RoTextField '.$align).'" id = "'.$id.'" style="'.$style.'">'.$this->markup($value).'</div>';
 		}
 	}
 	
@@ -477,7 +477,7 @@ class TextField extends Component
 	{
 		if (!java_is_null($result))
 		{
-			Response::addMessage('setprop',$id.'_tip,class,TextField_tip error');
+			Response::addMessage('setprop',$id.'_tip,class,sky-TextField_tip sky-error');
 			Response::addMessage('setattr',$id.'_tip,data-tip,'.$result);
 			$ba = $this->c()['block_action'];
 			if (!is_null($ba))
@@ -488,7 +488,7 @@ class TextField extends Component
 		}
 		else
 		{
-			Response::addMessage('setprop',$id.'_tip,class,TextField_tip_disabled');
+			Response::addMessage('setprop',$id.'_tip,class,sky-TextField_tip_disabled');
 			Response::addMessage('setattr',$id.'_tip,block_action,');
 			$this->setContextParam('ERROR',null);
 		}		

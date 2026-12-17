@@ -10,8 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Proxy;
-import java.net.Socket;
 import java.net.URLEncoder;
+import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +31,7 @@ import com.distantmelody.framework.skylin.SkylinClassLoader;
 import com.distantmelody.framework.skylin.View;
 import com.distantmelody.framework.skylin.ViewRow;
 import com.distantmelody.framework.skylin.server.Server;
+import com.distantmelody.framework.skylin.server.SkylinServletContext;
 import com.distantmelody.library.json.J;
 import com.distantmelody.framework.skylin.websocket.SessionSocket;
 
@@ -50,13 +51,19 @@ abstract class BridgeProtocolTestBase
 
 	@TempDir
 	Path tmp;
-	Socket client;
+	BridgeChannel client;
 	InputStream in;
 	OutputStream out;
 	BridgeConnection connection;
 
 	/** @return {server side, client side} of one connected socket pair */
-	abstract Socket[] connectedPair(Path dir) throws IOException;
+	abstract SocketChannel[] connectedPair(Path dir) throws IOException;
+
+	/** PHP's side of a connection; a read that waits 15 s fails the test instead of hanging it. */
+	static BridgeChannel php(SocketChannel channel) throws IOException
+	{
+		return new BridgeChannel(channel, 15000);
+	}
 
 	record Reply(char type, byte[] payload) {}
 
@@ -65,12 +72,11 @@ abstract class BridgeProtocolTestBase
 	{
 		Server.frameworkParams.put("UPLOAD_TMP", tmp.toString());
 		Server.bridgeSessionHandler = new BridgeSessionHandler();
-		Socket[] pair = connectedPair(tmp);
-		connection = new BridgeConnection(pair[0], null, 5000);
-		client = pair[1];
-		client.setSoTimeout(15000);
-		in = client.getInputStream();
-		out = client.getOutputStream();
+		SocketChannel[] pair = connectedPair(tmp);
+		connection = new BridgeConnection(pair[0], new SkylinServletContext(), 5000);
+		client = php(pair[1]);
+		in = client.in;
+		out = client.out;
 		assertEquals("1", text(call(PhpWire.utf8("8," + SESSION))), "new session");
 		BridgeSession.sessions.get(SESSION).objects.put(1, new EchoTarget());
 	}
@@ -283,6 +289,17 @@ abstract class BridgeProtocolTestBase
 	}
 
 	@Test
+	void requestAndReplyBiggerThanTheSocketBufferArriveWhole() throws Exception
+	{
+		String value = EURO.repeat(300_000);//900 KB, under the 1 MB that goes through a file
+		send(PhpWire.frame(PhpWire.call(1, "echo", value)));
+		Thread.sleep(300);//PHP reads late: the reply fills the socket buffer and the bridge waits until it can write
+		Reply reply = readReply();
+		assertEquals('3', reply.type());
+		assertEquals(value, decodeCall(reply.payload()));
+	}
+
+	@Test
 	void smallReplyIsInline() throws Exception
 	{
 		send(PhpWire.frame(PhpWire.call(1, "echo", MIXED)));
@@ -304,24 +321,91 @@ abstract class BridgeProtocolTestBase
 	}
 
 	@Test
+	void aCommandThatFailsClosesTheConnectionInsteadOfLeavingPhpWaiting() throws Exception
+	{
+		send(PhpWire.frame(PhpWire.utf8("7,not-a-number,text")));
+		assertClosed(in);
+	}
+
+	@Test
+	void aHandlerThatOverflowsTheStackClosesOnlyItsConnection() throws Exception
+	{
+		String[] packages = SkylinClassLoader.applicationPackages;
+		SkylinClassLoader.applicationPackages = new String[] {"no.application.package."};
+		OverflowingAM am = new OverflowingAM();
+		am.setObjectId(2);
+		am.setFrontEndApplicationId(1);
+		BridgeSession.sessions.get(SESSION).objects.put(2, am);
+		try
+		{
+			send(PhpWire.frame(PhpWire.utf8("9,POST,,com.distantmelody.framework.skylin.services.builtin.MessageAM?"
+				+ "{\"channel\":\"2x1xchat\",\"message\":{}}")));
+			assertClosed(in);
+
+			SocketChannel[] pair = connectedPair(tmp);
+			new BridgeConnection(pair[0], new SkylinServletContext(), 5000);
+			try (BridgeChannel next = php(pair[1]))
+			{
+				next.out.write(PhpWire.frame(PhpWire.utf8("h," + SESSION)));
+				InputStream nextIn = next.in;
+				int size = Integer.parseInt(new String(nextIn.readNBytes(7), StandardCharsets.US_ASCII), 16);
+				assertEquals("31", text(nextIn.readNBytes(size)), "a new connection still binds the session");
+			}
+		}
+		finally
+		{
+			SkylinClassLoader.applicationPackages = packages;
+			BridgeSession.sessions.get(SESSION).objects.remove(2);
+		}
+	}
+
+	static class OverflowingAM extends AM
+	{
+		@Override
+		public byte[] receiveChannelMessage(J in, String templateId, ViewRow row)
+		{
+			return recurse(0);
+		}
+
+		private byte[] recurse(int depth)
+		{
+			return depth < 0 ? null : recurse(depth + 1);
+		}
+	}
+
+	private static void assertClosed(InputStream in)
+	{
+		try
+		{
+			assertEquals(-1, in.read(), "the server closes the connection");
+		}
+		catch (IOException reset)
+		{
+			//closing with bytes left unread may reset a TCP connection instead of ending it: also closed
+		}
+	}
+
+	@Test
 	void idleConnectionIsClosed() throws Exception
 	{
-		Socket[] pair = connectedPair(tmp);
-		new BridgeConnection(pair[0], null, 300);
+		SocketChannel[] pair = connectedPair(tmp);
+		new BridgeConnection(pair[0], new SkylinServletContext(), 300);
 		long start = System.currentTimeMillis();
-		assertEquals(-1, pair[1].getInputStream().read());
+		try (BridgeChannel php = php(pair[1]))
+		{
+			assertEquals(-1, php.in.read());
+		}
 		assertTrue(System.currentTimeMillis() - start < 5000);
-		pair[1].close();
 	}
 
 	@Test
 	void peerClosingEndsTheConnectionAtOnce() throws Exception
 	{
-		Socket[] pair = connectedPair(tmp);
-		new BridgeConnection(pair[0], null, 60000);
+		SocketChannel[] pair = connectedPair(tmp);
+		new BridgeConnection(pair[0], new SkylinServletContext(), 60000);
 		pair[1].close();
 		Thread.sleep(300);
-		assertTrue(pair[0].isClosed(), "EOF is noticed without waiting for the idle timeout");
+		assertFalse(pair[0].isOpen(), "EOF is noticed without waiting for the idle timeout");
 	}
 
 	// ---------------------------------------------------------------- the other commands

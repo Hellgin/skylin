@@ -50,15 +50,15 @@ class ChoiceLov extends Lov
 		
 		if (!$this->getEditable())
 		{
-			return '<div id="'.$fullId.'" class="label" '.$this->getStyleFull().'>'.$selectedDisplay.'</div>';
+			return '<div id="'.$fullId.'" class="sky-label" '.$this->getStyleFull().'>'.$selectedDisplay.'</div>';
 		}
 		else if (is_null($selectedDisplay))
 		{
-			$render='<option class="blank" selected></option>'.$render;
+			$render='<option class="sky-blank" selected></option>'.$render;
 		}
 		
 		return 	$this->getTipMarkup($fullId, $this->getValidationError())
-				.'<select id="'.$fullId.'" class="choiceLov" '.$this->getStyleFull().'>'
+				.'<select id="'.$fullId.'" class="sky-choiceLov" '.$this->getStyleFull().'>'
 					.$render.
 				'</select></div>';
 	}

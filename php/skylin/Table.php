@@ -280,8 +280,8 @@ class Table extends Component
         
         if ($this->pageSize > 0 && $this->view != null && $rowCount.'' > $this->pageSize.'')
         {
-            $pageControls = $pageControls.'<div class="page_control">';
-            $pageControls = $pageControls.'<button id="'.$this->getFullId().'iback" type="submit" value="create" class = "grid_back_button"><img src="skylin/images/back.png"></button>';
+            $pageControls = $pageControls.'<div class="sky-page_control">';
+            $pageControls = $pageControls.'<button id="'.$this->getFullId().'iback" type="submit" value="create" class = "sky-grid_back_button"><img src="skylin/images/back.png"></button>';
             $a = (int)($rowCount.'');
             $a = $a - 1;
             $b = (int)($this->pageSize.'');
@@ -311,7 +311,7 @@ class Table extends Component
 				                          $this->c("SKYLIN_TABLE")->refresh();');
                     }
                     
-                    $pageControls = $pageControls.'<div class="page_control_item" id="'.$this->getFullId().'xpage'.$i.'">'.$link->renderInContext($this->getContext()).'</div>';
+                    $pageControls = $pageControls.'<div class="sky-page_control_item" id="'.$this->getFullId().'xpage'.$i.'">'.$link->renderInContext($this->getContext()).'</div>';
                 }
                 else
                 {
@@ -333,7 +333,7 @@ class Table extends Component
                     }
                 }
             }
-            $pageControls = $pageControls.'<button id="'.$this->getFullId().'inext" type="submit" value="create" class = "grid_next_button"><img src="skylin/images/next.png"></button>';
+            $pageControls = $pageControls.'<button id="'.$this->getFullId().'inext" type="submit" value="create" class = "sky-grid_next_button"><img src="skylin/images/next.png"></button>';
             $pageControls = $pageControls.'</div>';
         }
         
@@ -365,13 +365,13 @@ class Table extends Component
             }
             $rightWidth = $totalWidth - $leftWidth;
             // the rows of both halves follow this scrollbar, which sits right of the sideways scrolling half
-            $bar = $this->isScrolling() ? '<div class="table_frozen_bar"><div class="table_frozen_vscroll"><div></div></div></div>' : '';
+            $bar = $this->isScrolling() ? '<div class="sky-table_frozen_bar"><div class="sky-table_frozen_vscroll"><div></div></div></div>' : '';
             
-            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('table_frozen').'"'.$this->scrollAttributes().'>'.$toolbar.'<div class="table_frozen_body" style="display: table-row"><div class="table_frozen_left" style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="table_frozen_row" style="width:'.$rightWidth.'px">'.$right.'</div>'.$bar.'</div></div>';
+            return '<div id="'.$this->getFullId().'" style="width:100%" totalwidth='.$totalWidth.' leftwidth='.$leftWidth.' minrightwidth='.$this->minFrozenWidth.' paddingRight='.$this->rightPadding.' class="'.$this->getClasses('sky-table_frozen').'"'.$this->scrollAttributes().'>'.$toolbar.'<div class="sky-table_frozen_body" style="display: table-row"><div class="sky-table_frozen_left" style="display:table-cell;vertical-align:top">'.$left.$pageControls.'</div><div class="sky-table_frozen_row" style="width:'.$rightWidth.'px">'.$right.'</div>'.$bar.'</div></div>';
         }
         else
         {
-            return '<div id="'.$this->getFullId().'" class="'.$this->getClasses('skylin-table').'"'.$this->scrollAttributes().'>'.$toolbar.$this->renderCollsInRange($rows,$rowCount,0,10000,false).$pageControls.'</div>';
+            return '<div id="'.$this->getFullId().'" class="'.$this->getClasses('sky-table').'"'.$this->scrollAttributes().'>'.$toolbar.$this->renderCollsInRange($rows,$rowCount,0,10000,false).$pageControls.'</div>';
         }
         
         
@@ -395,7 +395,7 @@ class Table extends Component
             $footerData = $this->renderFooter($start,$end,$renderFrozenLine);
             
             $footer=
-            '<div class="footer">
+            '<div class="sky-footer">
 				'.$footerData.'
 				</div>';
         }
@@ -403,7 +403,7 @@ class Table extends Component
         $tableColStyle = '';
         if ($this->isScrolling())
         {
-            // a frozen table's halves scroll with its table_frozen_vscroll bar; fillHeight's height is set by the page script.
+            // a frozen table's halves scroll with its sky-table_frozen_vscroll bar; fillHeight's height is set by the page script.
             // The rows never scroll sideways themselves: a pixel of overflow would give them a scrollbar of their own.
             $tableColStyle = 'style="'.($this->height != null ? 'max-height:'.$this->height.';' : '')
                 .'overflow-x:hidden;overflow-y:'.($this->frozenCols > 0 ? 'hidden' : 'auto').'"';
@@ -411,11 +411,11 @@ class Table extends Component
 
         return '
             
-        <div class="container">
-          <div class="heading">
+        <div class="sky-container">
+          <div class="sky-heading">
         		'.$headingData.'
           </div>
-          <div class="table-col" '.$tableColStyle.'>
+          <div class="sky-table-col" '.$tableColStyle.'>
         				'.$rowData.'
           </div>
         				'.$footer.'
@@ -436,8 +436,8 @@ class Table extends Component
         $old = $row->getView()->getCurrentRow();
         $row->getView()->setCurrentRow($row);
         //Response::addMessage('setdiv',$this->getFullRowId($row).'-'.$this->renderRow($row));
-        Response::addMessage('setprop',$this->getFullRowId($row).',class,table-row_selected');
-        Response::addMessage('setprop',$this->getFullRowId($row).'_right,class,table-row_selected');
+        Response::addMessage('setprop',$this->getFullRowId($row).',class,sky-table-row_selected');
+        Response::addMessage('setprop',$this->getFullRowId($row).'_right,class,sky-table-row_selected');
         
         if ($this->rowStyleE != null)
         {
@@ -453,8 +453,8 @@ class Table extends Component
         if (!java_is_null($old))
         {
             //Response::addMessage('setdiv',$this->getFullRowId($old).'-'.$this->renderRow($old));
-            Response::addMessage('setprop',$this->getFullRowId($old).',class,table-row');
-            Response::addMessage('setprop',$this->getFullRowId($old).'_right,class,table-row');
+            Response::addMessage('setprop',$this->getFullRowId($old).',class,sky-table-row');
+            Response::addMessage('setprop',$this->getFullRowId($old).'_right,class,sky-table-row');
             
             if ($this->rowStyleE != null)
             {
@@ -542,11 +542,11 @@ class Table extends Component
         $rowContext['skylin_firstCol'] = true;
         if ($row->isCurrentRow())
         {
-            $class = 'table-row_selected';
+            $class = 'sky-table-row_selected';
         }
         else
         {
-            $class = 'table-row';
+            $class = 'sky-table-row';
         }
         
         if ($this->rowStyleE != null)
@@ -1024,11 +1024,11 @@ class GridColumn extends Component
         $this->setProp('skylin_isTableContent',true);
         if ($this->c("skylin_renderFrozenLine"))
         {
-            $classes = "col last-frozen-col";
+            $classes = "sky-col sky-last-frozen-col";
         }
         else
         {
-            $classes = "col";
+            $classes = "sky-col";
         }
         
         if ($this->table->getCellStyleE() != null)
@@ -1037,7 +1037,7 @@ class GridColumn extends Component
         }
         
         $ret =      '<div class="'.$classes.'" style="min-width:'.$this->getWidthSingle().'px;max-width:'.$this->getWidthSingle().'px;'.$cellStyle.'">';
-        $ret = $ret.'<div class="inner-col" style="min-width:'.($this->getWidthSingle()-4).'px;max-width:'.($this->getWidthSingle()-4).'px">';
+        $ret = $ret.'<div class="sky-inner-col" style="min-width:'.($this->getWidthSingle()-4).'px;max-width:'.($this->getWidthSingle()-4).'px">';
         
         $content = $this->content->renderInContext(parent::getContext());
         if ($this->c('skylin_firstCol'))
@@ -1052,7 +1052,7 @@ class GridColumn extends Component
                 {
                     $image = "item_collapsed.png";
                 }
-                $content = '<div id="'.$this->table->getFullRowId($this->c("row")).'_toggle" class="table-row_toggle" style="display: inline-block;padding-top:3px"><img src="skylin/images/'.$image.'"></div><div style="display: inline-block;vertical-align:top;width:calc(100% - 12px);float:right">'.$content.'</div>';
+                $content = '<div id="'.$this->table->getFullRowId($this->c("row")).'_toggle" class="sky-table-row_toggle" style="display: inline-block;padding-top:3px"><img src="skylin/images/'.$image.'"></div><div style="display: inline-block;vertical-align:top;width:calc(100% - 12px);float:right">'.$content.'</div>';
             }
             $depth = $this->r()->getTreeDepth();
             if ($depth > 0)
@@ -1156,14 +1156,14 @@ class GridHeading extends Component
     
     function render()
     {
-        $classes = 'heading-col';
+        $classes = 'sky-heading-col';
         if ($this->c('skylin_renderFrozenLine'))
         {
-            $classes = $classes.' last-frozen-col';
+            $classes = $classes.' sky-last-frozen-col';
         }
         if ($this->getKey() != null && $this->c("SKYLIN_TABLE")->getView() != null && $this->c("SKYLIN_TABLE")->getView()->getCurrentCol() == $this->getKey())
         {
-            $classes = $classes.' heading-selected';
+            $classes = $classes.' sky-heading-selected';
         }
         //$col = $this->c('skylin_col');
         $col = $this->gridColumn;
@@ -1179,24 +1179,24 @@ class GridHeading extends Component
         {
             if ($this->c('SKYLIN_TABLE')->getView()->getSortCol() == $col->getSortCol())
             {
-                $classHeadingSort = 'heading-sort-selected';
+                $classHeadingSort = 'sky-heading-sort-selected';
                 $dir = $this->c('SKYLIN_TABLE')->getView()->getSortDir();
                 if ($dir == 'asc')
                 {
-                    $classAsc = 'heading-sort-asc-selected';
-                    $classDesc = 'heading-sort-desc';
+                    $classAsc = 'sky-heading-sort-asc-selected';
+                    $classDesc = 'sky-heading-sort-desc';
                 }
                 else
                 {
-                    $classAsc = 'heading-sort-asc';
-                    $classDesc = 'heading-sort-desc-selected';
+                    $classAsc = 'sky-heading-sort-asc';
+                    $classDesc = 'sky-heading-sort-desc-selected';
                 }
             }
             else
             {
-                $classHeadingSort = 'heading-sort';
-                $classAsc = 'heading-sort-asc';
-                $classDesc = 'heading-sort-desc';
+                $classHeadingSort = 'sky-heading-sort';
+                $classAsc = 'sky-heading-sort-asc';
+                $classDesc = 'sky-heading-sort-desc';
             }
             
             
@@ -1211,7 +1211,7 @@ class GridHeading extends Component
         $ret = $ret.$sort;
         $align = $col->getAlignment();
         $alignStyle = ($align != null) ? ';text-align:'.$align : '';
-        $ret = $ret.'<div class="inner-col" style="min-width:'.($col->getWidthSingle()-4).'px;max-width:'.($col->getWidthSingle()-4).'px'.$alignStyle.'">';
+        $ret = $ret.'<div class="sky-inner-col" style="min-width:'.($col->getWidthSingle()-4).'px;max-width:'.($col->getWidthSingle()-4).'px'.$alignStyle.'">';
         $ret = $ret.$this->header->renderInContext(parent::getContext());
         $ret = $ret.'</div>';
         $ret = $ret.'</div>';
@@ -1308,16 +1308,16 @@ class GridFooter extends Component
     
     function render()
     {
-        $classes = 'footer-col';
+        $classes = 'sky-footer-col';
         if ($this->c('skylin_renderFrozenLine'))
         {
-            $classes = $classes.' last-frozen-col';
+            $classes = $classes.' sky-last-frozen-col';
         }
         $col = $this->c('skylin_col');
         
         
         $ret = '<div id="'.$this->getFullId().'" class="'.$classes.'" style="min-width:'.$col->getWidthSingle().'px;max-width:'.$col->getWidthSingle().'px" '.$draggable.'>';
-        $ret = $ret.'<div class="inner-col" style="min-width:'.($col->getWidthSingle()-4).'px;max-width:'.($col->getWidthSingle()-4).'px">';
+        $ret = $ret.'<div class="sky-inner-col" style="min-width:'.($col->getWidthSingle()-4).'px;max-width:'.($col->getWidthSingle()-4).'px">';
         if ($this->footer != null)
         {
             $ret = $ret.$this->footer->renderInContext(parent::getContext());

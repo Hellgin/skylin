@@ -2,23 +2,25 @@ package com.distantmelody.framework.skylin.bridge;
 
 import java.io.IOException;
 import java.net.InetAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
+import java.net.InetSocketAddress;
+import java.net.StandardSocketOptions;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
 import java.nio.file.Path;
 
 /** The bridge protocol over TCP, the fallback transport. */
 class BridgeProtocolTcpTest extends BridgeProtocolTestBase
 {
 	@Override
-	Socket[] connectedPair(Path dir) throws IOException
+	SocketChannel[] connectedPair(Path dir) throws IOException
 	{
-		try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress()))
+		try (ServerSocketChannel server = ServerSocketChannel.open().bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 1))
 		{
-			Socket client = new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort());
-			client.setTcpNoDelay(true);
-			Socket accepted = server.accept();
-			accepted.setTcpNoDelay(true);
-			return new Socket[] {accepted, client};
+			SocketChannel client = SocketChannel.open(server.getLocalAddress());
+			client.setOption(StandardSocketOptions.TCP_NODELAY, true);
+			SocketChannel accepted = server.accept();
+			accepted.setOption(StandardSocketOptions.TCP_NODELAY, true);
+			return new SocketChannel[] {accepted, client};
 		}
 	}
 }

@@ -56,7 +56,7 @@ checked against the code in this repository.
 * **`Template` renders every `setCom` component** each time it renders, whatever the HTML around the binding point
   hides. To hold the whole template back (a dialog before it opens), put `setRenderedE` on the template, not on its
   components.
-* **`ModalPanel::setStyle`** goes on the inner div and overrides the `.modalDialog > div` rule of `skylin.css` (400px,
+* **`ModalPanel::setStyle`** goes on the inner div and overrides the `.sky-modalDialog > div` rule of `skylin.css` (400px,
   margin, padding, white).
 * **`ModalPanel::open` leaves other panels open.** Every panel is `position: fixed` at `z-index: 9998`, so of two open
   panels the one later in the page is on top, and each adds its own dimming. Close the first panel, or place a
@@ -75,8 +75,8 @@ checked against the code in this repository.
 * **Pages render in standards mode (since 1.3.0).** `index.php` writes `<!DOCTYPE html>`; before 1.3.0 pages were in
   quirks mode. Two things differ for an application's CSS:
   * A percentage height counts only from a parent that has a height. `skylin.css` gives `html`, `body`, the root div of
-    the applications that make up the page (class `skylin-page`: the root application, the one it shows and one pushed
-    on top of either) and both sides of a `Splitter` (class `splitter-pane`) `height: 100%`, so a screen fills them with
+    the applications that make up the page (class `sky-page`: the root application, the one it shows and one pushed
+    on top of either) and both sides of a `Splitter` (class `sky-splitter-pane`) `height: 100%`, so a screen fills them with
     `height: 100%` as before. A container of the application's own between them needs a height too.
   * A line is at least as high as its container's line-height, also when it holds only fields, buttons or images. The
     components set no font size of their own (since 1.3.0; before, text was 0.7em of its container), so a line of
@@ -84,20 +84,20 @@ checked against the code in this repository.
     descenders (give it `display: block`), links with a smaller font than the bar they sit in sit lower (give the bar
     their font size), and an image alone in a cell is a few pixels higher than in quirks mode. An inline-block that
     clips its overflow stands on the baseline with its bottom edge and leaves room for descenders under it as well;
-    `skylin.css` gives `LinkTextField` `vertical-align: middle` for that (since 1.3.1), so an application's own
-    inline-blocks with `overflow: hidden` need the same. The expand arrow of a tree row (`table-row_toggle`) has
+    `skylin.css` gives `sky-LinkTextField` `vertical-align: middle` for that (since 1.3.1), so an application's own
+    inline-blocks with `overflow: hidden` need the same. The expand arrow of a tree row (`sky-table-row_toggle`) has
     `line-height: 0` and an `Image` `vertical-align: middle` (both since 1.3.1), so neither makes its line higher than
     the text or sits above the middle of a table row.
   * Class selectors are case-sensitive, where quirks mode ignored their case. A rule for a component's class has to
-    spell it as the markup does: `skylin.css` had `.dateContainer` for the `DateContainer` that `Date` renders, so its
-    calendar button was placed against a container further up the page (fixed in 1.3.1). The calendar button and the
+    spell it as the markup does: `skylin.css` had `.dateContainer` for the `DateContainer` (now `sky-DateContainer`)
+    that `Date` renders, so its calendar button was placed against a container further up the page (fixed in 1.3.1). The calendar button and the
     search LOV button are centred on the field, whatever its height (since 1.3.1; before, 2px from its top).
   * The list of a search LOV has one-pixel lines, and a column's display width includes its lines, so the list is as
     wide as its columns (since 1.3.1). Before, each cell had its own border, which doubled the lines between cells and
     made the list wider than its columns, so a search LOV exactly as wide as them cut off its right edge. Its filter
     fields have `box-sizing: border-box` and end where the list does (before, their padding and border made them
     stick out to the right).
-  * A table's rows (`table-col`) are a block as wide as the rows (`width: fit-content`; since 1.3.2). They were an
+  * A table's rows (`sky-table-col`) are a block as wide as the rows (`width: fit-content`; since 1.3.2). They were an
     inline-block, whose text line is a line high even without rows, so an empty table had an empty strip under its
     heading.
 
@@ -110,6 +110,17 @@ checked against the code in this repository.
   (`setCss('skylin/skylin-classic.css')`, the look from before 1.3.0) or a stylesheet of its own. Text at the top level
   of a page has the size it had before; text inside a container that set its own em size (the old ModalPanel was 0.8em)
   is somewhat larger.
+* **Every class Skylin renders or sets starts with `sky-` (since 1.4.0).** A page that brings in a library's markup and
+  stylesheet (in a `Template`, for example) no longer shares class names with Skylin. Before, a library rule for
+  `.container`, `.col`, `.label` or `.button` also styled Skylin's components, and an element of the library with a
+  class such as `button`, `image`, `check` or `tab` got Skylin's event handlers (a click on a library `.button` posted
+  to `Button.php`). The names are otherwise the same: `TextField` is `sky-TextField`, `table-row_selected` is
+  `sky-table-row_selected`, `modalDialog-open` is `sky-modalDialog-open`, and the cursor class on `body` during a
+  request is `sky-wait`. The two classes that had a prefix of their own have the new one instead: `skylin-page` is
+  `sky-page` and `skylin-table` is `sky-table`, and the OK button of the message dialog is `sky-message_ok_button`
+  (was `sk_message_ok_button`). Element ids (`sk_message`, the component ids) and attributes (`sk_type`, `data-*`)
+  are unchanged. An application's stylesheet and page scripts that name Skylin's classes put `sky-` in front of
+  them; classes the application adds with `addClass` are its own and keep their names.
 * **`TabStrip` identifies tabs by heading.** Two screens opened with the same heading share one tab: the second replaces
   the first. `setCloseable($heading, $closeable)` looks the tab up by position as if it were the sequence number, so call
   it right after `setTab`, before any tab has been closed. `setTabRenderedE` and `setTabEditableE` find the tab by
@@ -292,6 +303,16 @@ checked against the code in this repository.
 * **The WebSocket server accepts messages up to `WEB_SOCKET_MAX_MESSAGE_SIZE` bytes** (default 1 MB). A larger message
   closes that browser's connection with code 1009; other connections and the server carry on. A screen that sends large
   data through `wsChannelMessage` or `wsChannelBinaryMessage` raises the limit in `FrameworkParams.cnf`.
+* **A message that a handler cannot take is dropped, and the connection carries on.** That is a WebSocket or
+  `MessageAM` message that is not JSON, nests deeper than `J.MAX_DEPTH` (500), or has a number past melody-json's
+  limits. A handler that throws or overflows the stack loses only its own message on the WebSocket. On the bridge, a
+  command that fails closes its connection, so the PHP request fails at once instead of waiting for a reply.
+* **`AM.eval` that cannot wait for an answer runs on a new thread** (an eval from a bridge thread without a
+  same-request eval, or with `forceNewRequest`). Its call to `BackendEval.php` waits at most 120 seconds for the answer
+  (melody-http's default read timeout).
+* **`ServiceUtil` calls have limits** (melody-http 1.0.3): 10 seconds to connect, 120 seconds between bytes of the
+  response, 64 MB per response, and no redirects unless the call passes `SUFollowRedirects`. `SUTimeout` and
+  `SUMaxResponseSize` change them. A failed call without an `SUError` is logged through `java.util.logging`.
 * **A WebSocket connection without a known session is closed** after the server sends `FORCE_REFRESH`. The session comes
   from the `PHPSESSID` cookie of the WebSocket request, so the cookie must reach port 1001 through the proxy.
 * **The session cookie is HttpOnly**, so page scripts cannot read `PHPSESSID`. It is SameSite=Lax unless php.ini sets
@@ -309,13 +330,14 @@ checked against the code in this repository.
 
 ## Not tested
 
-* macOS. junixsocket ships a macOS library and the socket path is `/tmp/sky/bridge.sock`, but it has not been run there.
+* macOS. The JDK supports Unix domain sockets there and the socket path is `/tmp/skylin/bridge.sock`, but it has not been
+  run there.
 * The TCP fallback for Windows before 10 1803.
 * Parts of the PHP frontend have not been reviewed for PHP 8 changes: old `each()` / `create_function` style code, and
   string to number comparisons. The paths that screens use (rendering,
   tables, lists, tabs, templates, login) work on PHP 8.3.
 * The two socket path functions (`BridgeListener.bridgeSocketPath` in Java and `skylinBridgeSocketPath` in PHP) are kept
-  in sync by hand; no test compares them.
+  in sync by hand; `php/tests/socket-path.php` compares them.
 
 ## Changes compared with the original Skylin
 
@@ -550,3 +572,37 @@ checked against the code in this repository.
   `setPropE` expressions and `setRenderedE`, and returns the component. Before, a screen put such work in a `setPropE`
   whose value nothing read, such as `setPropE('dummy', 'prepare(); return false;')`. `afterRenderE` now returns the
   component too, so both chain like the other setters.
+* Since 1.4.0 Skylin needs Java 25 (was 21): the jar is built with `--release 25`, so an application compiles with
+  `release 25` or lower and runs on a Java 25 JVM. `AM` no longer has its empty `finalize()`. The thread that
+  `AM.eval` starts for a new request from a bridge connection is a virtual thread; bridge connections keep platform
+  threads (see "Accepting" in the architecture notes).
+* Since 1.4.0 Skylin uses melody-json 1.1.0 and melody-http 1.0.3.
+  * melody-json parses in one pass, with the limits above. Text that nests too deeply used to overflow the stack, and
+    a `StackOverflowError` on a WebSocket worker stops the whole WebSocket server. Text after the value, or a missing
+    closing bracket, now fails; before, it was cut off or read wrongly.
+  * melody-http calls used to wait forever, read any size and follow redirects; see the `ServiceUtil` note above. A
+    call that needs longer passes `SUTimeout` (`SUTimeout(0)` waits without a limit).
+* Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
+  3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
+  6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and
+  response stay in memory, so their streams are always ready, and `setReadListener`, `setWriteListener`, `upgrade`
+  and `changeSessionId` throw: Skylin services have no asynchronous I/O, protocol upgrade or HTTP session.
+* Since 1.4.0 the bridge uses the JDK's own Unix domain sockets instead of junixsocket, so the JVM loads no native
+  library and runs the same on every OS and processor (Intel or ARM). `-Dorg.newsclub.net.unix.library.tmpdir` is no
+  longer read and can go from start scripts. The socket path, the TCP fallback and the protocol are unchanged, so
+  the PHP side is too. Measured on Windows over the Unix socket, a small round trip, a 256 KB round trip and a whole
+  request (connect, bind the session, one call, close) each take less time than with junixsocket
+  (`BridgeBenchmark`, run with `-Dskylin.benchmark=true`). The idle timeout is kept by one watchdog thread. When
+  accepting fails (for example at the open file limit), the listener now retries every 100 ms; before, it retried
+  at once in a loop that kept a processor busy. When the OS refuses a thread for a connection, the listener closes
+  that connection and carries on; before, the error ended the listener and the bridge took no connections until the
+  JVM was restarted.
+* Since 1.4.0 the bridge socket is in each OS's place for the sockets of services: `/run/skylin/bridge.sock` on Linux
+  (was `/sky/bridge.sock`), `C:\ProgramData\skylin\bridge.sock` on Windows (was `C:\sky\bridge.sock`) and
+  `/tmp/skylin/bridge.sock` on macOS (was `/tmp/sky/bridge.sock`). The JVM and PHP change together, but a
+  deployment that creates the directory (and sets its owner and permissions) must create the new one. On Linux
+  `/run` is emptied at boot, so outside a container use `RuntimeDirectory=skylin` in the JVM's systemd unit.
+* Since 1.4.0 a WebSocket message handler that overflows the stack loses only that message; before, it stopped the
+  WebSocket server for every user. A bridge command that throws, or overflows the stack, closes its connection; before,
+  no reply was sent and the PHP request waited until its own timeout (with a `StackOverflowError`, the bridge thread
+  ended and left the socket open).

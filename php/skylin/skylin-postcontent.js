@@ -63,7 +63,7 @@ function tipGroupTipAt(el)
 {
 	for (; el != null; el = el.parentElement)
 	{
-		if (el.classList != null && el.classList.contains('TipGroup'))
+		if (el.classList != null && el.classList.contains('sky-TipGroup'))
 		{
 			var tip = document.getElementById(el.id + '_tip');
 			// "always" asks again each hover, even when it had nothing; "once" until it has loaded
@@ -207,8 +207,8 @@ document.addEventListener('scroll', function() { showTipGroupTip(null); }, true)
  * checkbox; never a password. A selection inside one cell or in a field copies as the browser does, and text outside
  * the tables is left out.
  */
-var TABLE_COPY_ROOTS = '.skylin-table, .table_frozen';
-var TABLE_COPY_CELLS = '.col, .heading-col, .footer-col';
+var TABLE_COPY_ROOTS = '.sky-table, .sky-table_frozen';
+var TABLE_COPY_CELLS = '.sky-col, .sky-heading-col, .sky-footer-col';
 var TABLE_COPY_FIELD_TYPES = /^(text|search|email|tel|url|number|date|time|datetime-local|month|week)$/;
 
 /** Whether el is seen: a closed ModalPanel keeps its box at opacity 0, and the box of a hidden tab is gone. */
@@ -317,10 +317,10 @@ function tableCopyCells(line, right)
 /** The lines of table root that range touches, each {heading, cells}. */
 function tableCopyLines(root, range)
 {
-	var frozen = $(root).hasClass('table_frozen');
-	var body = $(root).children('.table_frozen_body');
-	var left = frozen ? body.children('.table_frozen_left').children('.container') : $(root).children('.container');
-	var right = frozen ? body.children('.table_frozen_row').children('.container') : $();
+	var frozen = $(root).hasClass('sky-table_frozen');
+	var body = $(root).children('.sky-table_frozen_body');
+	var left = frozen ? body.children('.sky-table_frozen_left').children('.sky-container') : $(root).children('.sky-container');
+	var right = frozen ? body.children('.sky-table_frozen_row').children('.sky-container') : $();
 	var lines = [];
 	var add = function(line, rightLine, heading)
 	{
@@ -329,12 +329,12 @@ function tableCopyLines(root, range)
 			lines.push({heading: heading, cells: tableCopyCells(line, rightLine)});
 		}
 	};
-	add(left.children('.heading')[0], right.children('.heading')[0], true);
-	left.children('.table-col').children().each(function()
+	add(left.children('.sky-heading')[0], right.children('.sky-heading')[0], true);
+	left.children('.sky-table-col').children().each(function()
 	{
 		add(this, frozen ? document.getElementById(this.id + '_right') : null, false);
 	});
-	add(left.children('.footer')[0], right.children('.footer')[0], false);
+	add(left.children('.sky-footer')[0], right.children('.sky-footer')[0], false);
 	return lines;
 }
 
