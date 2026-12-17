@@ -59,9 +59,9 @@ foreach (array(
 	check('refused Origin '.$c[0].' on Host '.json_encode($c[1]), !post(array('HTTP_ORIGIN' => $c[0], 'HTTP_HOST' => $c[1])));
 }
 
-// ---- neither header: not a current browser (the JVM's BackendEval.php call, an old browser)
-check('no Sec-Fetch-Site and no Origin', post(array('HTTP_HOST' => 'intranet.example.test')));
-check('empty headers', post(array('HTTP_SEC_FETCH_SITE' => '', 'HTTP_ORIGIN' => '', 'HTTP_HOST' => 'intranet.example.test')));
+// ---- neither header: refused (every current browser sends Origin; the JVM's BackendEval.php call sends Sec-Fetch-Site)
+check('refused without Sec-Fetch-Site and Origin', !post(array('HTTP_HOST' => 'intranet.example.test')));
+check('refused with both empty', !post(array('HTTP_SEC_FETCH_SITE' => '', 'HTTP_ORIGIN' => '', 'HTTP_HOST' => 'intranet.example.test')));
 
 // ---- only POST is checked
 foreach (array('GET', 'HEAD') as $method)

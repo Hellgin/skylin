@@ -91,7 +91,7 @@ public class SocketServer extends WebSocketServer{
 	 * Sec-Fetch-Site decides: only same-origin passes. A browser without it is judged by Origin, whose host must be the
 	 * host the browser connected to: Host, or an entry of X-Forwarded-Host, which a reverse proxy that replaces Host
 	 * (Apache's ProxyPass) sets to the Host it received. Only host names count, case-insensitively: behind a TLS proxy
-	 * the scheme differs. Unlike a POST, a handshake with neither header is refused: the WebSocket is only for pages.
+	 * the scheme differs. A handshake with neither header is refused, as such a POST is.
 	 * A page can set none of these headers.
 	 */
 	static boolean fromThisOrigin(String site, String origin, String host, String forwardedHost) {

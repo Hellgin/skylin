@@ -593,6 +593,16 @@ checked against the code in this repository.
   sibling subdomain can no longer open the WebSocket with the user's cookie, and a client that sends neither header
   (a script, a test) is refused. The proxies in front of the JVM must pass those headers through; Apache's
   `ProxyPass` does.
+* Since 1.4.3 a POST with neither `Sec-Fetch-Site` nor `Origin` is refused with 403 too (`RequestOrigin`); before, it
+  passed. Every current browser sends at least `Origin`, and the JVM's call to `BackendEval.php` sends
+  `Sec-Fetch-Site: same-origin`. A caller outside the browser that posts to `restless.php` (for example to `MessageAM`)
+  or a component endpoint must send `Sec-Fetch-Site: same-origin` or an `Origin` of the request's host.
+* Since 1.4.3 the external commands are gone: `skylin/ExternalCommand.php`, `skylin/ExternalCommandRoles.php`,
+  `skylin/ExternalCommandSessionless.php`, `Application::setExternalCommandHandler()`,
+  `Application::handleExternalCommand()`, `Application::passExternalCommand()`,
+  `Component::handleExternalCommand()` and `Component::genToken()`. They had not worked since the WebSocket changes;
+  the three pages and `genToken()` needed APC. The `HOST` and `PORT` framework settings, read only by `genToken()`,
+  are no longer read.
 * Since 1.4.3 `WEB_SOCKET_ALT_PORT` is gone: the browser always opens the WebSocket on the page's own host and port,
   through the web server's proxy. A setup that set it and let the browser reach port 1001 directly must proxy
   `SessionSocket` instead (see the proxy setup in the running notes). A page on a port other than 80 or 443 now

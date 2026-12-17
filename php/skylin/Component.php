@@ -354,13 +354,6 @@ class Component
 		if ($sec == null)
 		{
 			$sec = new java('com.distantmelody.framework.skylin.SecurityContext');
-			/*
-			$_SESSION[$sec->getId()] = $sec;
-			if (function_exists('apc_store'))
-			{
-				apc_store($sec->getId().'',session_id());
-			}
-			*/
 			$sec->setExtra($this);
 			$this->setProp('sec', $sec);
 			return $sec;
@@ -374,18 +367,6 @@ class Component
 		$sec->setExtra($this);
 		$this->setProp('sec', $sec);
 		return $sec;
-	}
-	
-	function genToken()
-	{
-		$secureToken = $_SESSION['UTIL']->getSecureUnsignedNumberAsHexString(32);
-		apc_store($secureToken, $this->s()->getId());
-		return $_SESSION['UTIL']->getFrameworkParam('HOST').":".$_SESSION['UTIL']->getFrameworkParam('PORT').'?'.$secureToken.'?'.$this->c('TAB_STRIP_TAB_NO');
-	}
-	
-	function handleExternalCommand($command)
-	{
-		$this->a()->handleExternalCommand($command);
 	}
 	
 	function dropAllProperties()

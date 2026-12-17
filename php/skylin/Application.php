@@ -15,7 +15,6 @@
 		private $icon;
 		private $css;
 		private $head;
-		private $externalCommandHandler;
 		private $above;
 		private $below;
 		private $functions;
@@ -562,30 +561,6 @@
 			return false;
 		}
 		
-		function setExternalCommandHandler($handler)
-		{
-			$this->externalCommandHandler = $handler;
-		}
-		function handleExternalCommand($command)
-		{
-
-			if (isset($this->externalCommandHandler))
-			{
-				$this->setContextParam("externalCommand",$command);
-				eval($this->externalCommandHandler);
-			}
-			else 
-			{
-				$this->passExternalCommand($command);
-			}
-		}
-		function passExternalCommand($command)
-		{
-			foreach ($this->childApplications as $a)
-			{
-				$a->handleExternalCommand($command);
-			}
-		}
 		function backendEval($code)
 		{
 		    try

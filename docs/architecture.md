@@ -320,8 +320,9 @@ function registered with `register()`, then forwards to the first AM.
   `rest.php` has no session and is not checked.
 * The browser's `Sec-Fetch-Site` header decides: only `same-origin` passes, so `same-site`, `cross-site` and `none` are
   refused. A browser that does not send it is judged by `Origin`: its host must be the request's `Host` (host names
-  only, case-insensitive; behind a TLS proxy the scheme differs). A POST with neither header passes: that is no current
-  browser (for example the JVM's call to `BackendEval.php`), and SameSite still applies to old browsers.
+  only, case-insensitive; behind a TLS proxy the scheme differs). A POST with neither header is refused: every current
+  browser sends at least `Origin`. The JVM's call to `BackendEval.php` sends `Sec-Fetch-Site: same-origin`, and any
+  other caller outside the browser must send one of the two as well.
 * GET is not checked: it is a page load or a download, never a component action.
 * A page cannot set either header, but a proxy can drop or change them. The proxies in front of PHP must pass
   `Sec-Fetch-Site` and `Origin`, and pass `Host` as the browser sent it; otherwise every POST from a browser without
@@ -367,8 +368,7 @@ function registered with `register()`, then forwards to the first AM.
     `Origin`: its host must be the host the browser connected to, `Host` or an entry of `X-Forwarded-Host` (host names
     only, case-insensitive; behind a TLS proxy the scheme differs). Apache's `ProxyPass` replaces `Host` with
     `127.0.0.1:1001` and puts the host it received in `X-Forwarded-Host`.
-  * The WebSocket is only for pages, so a handshake with neither `Sec-Fetch-Site` nor `Origin` is refused (a POST
-    without them passes `RequestOrigin`).
+  * A handshake with neither `Sec-Fetch-Site` nor `Origin` is refused, as such a POST is.
   * A refused handshake gets no connection, and the JVM logs a warning with the four header values. The proxies in
     front of the JVM must pass `Origin` and `Sec-Fetch-Site`, and pass the browser's host in `Host` or
     `X-Forwarded-Host`.
@@ -397,7 +397,7 @@ function registered with `register()`, then forwards to the first AM.
 * `MessageAM` (`messageChannel(channel, message)` in the page's JavaScript, the body
   `{"channel":"<channel>","message":<json>}`) passes the message to `receiveChannelMessage` of the template's row, or
   of its AM without a row, in the caller's own session, through `restless.php`, and answers with what that returns.
-  It resolves the channel as the WebSocket does. A caller outside the browser sends the session as the `PHPSESSID` cookie. A body that is not a
+  It resolves the channel as the WebSocket does. A caller outside the browser sends the session as the `PHPSESSID` cookie, and `Sec-Fetch-Site: same-origin` (or an `Origin` of the request's host) so that `RequestOrigin` lets the POST through. A body that is not a
   message, or a channel that does not resolve, is logged and gets an empty answer.
 * `FileUpload` (`restless.php`, the file as the body, the `Authorization` header
   `<view id>_<token>_<file name>` with the file name URL-encoded) adds a row with the file name and the file to a view

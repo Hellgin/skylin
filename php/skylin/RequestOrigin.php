@@ -3,8 +3,8 @@
 	// SameSite=Lax does not stop a page on a sibling subdomain (the same site) from posting with that cookie.
 	// The browser's Sec-Fetch-Site decides: only same-origin passes. A browser without it is judged by Origin, whose
 	// host must be the request's Host (only the host name: behind a TLS proxy the scheme differs, and default ports are
-	// left out). A request with neither header is not from a current browser (the JVM's call to BackendEval.php, a very
-	// old browser) and passes; SameSite still keeps the cookie off a cross-site browser request.
+	// left out). A POST with neither header is refused: every current browser sends at least Origin, and the JVM's call
+	// to BackendEval.php sends Sec-Fetch-Site. The WebSocket handshake is judged the same way (SocketServer).
 	// Neither header can be set by a page, so this needs Host to reach PHP as the browser sent it.
 	class RequestOrigin
 	{
@@ -23,7 +23,7 @@
 			$origin = (string)($server['HTTP_ORIGIN'] ?? '');
 			if ($origin === '')
 			{
-				return true;
+				return false;
 			}
 			$originHost = parse_url($origin, PHP_URL_HOST);
 			$host = parse_url('http://'.(string)($server['HTTP_HOST'] ?? ''), PHP_URL_HOST);

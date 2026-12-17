@@ -27,6 +27,7 @@ import com.distantmelody.framework.skylin.security.QuickRoleLookup;
 import com.distantmelody.framework.skylin.server.SkylinDataSource;
 import com.distantmelody.library.json.J;
 import com.distantmelody.framework.skylin.util.ConnectionLookup;
+import com.distantmelody.library.service.SUHeader;
 import com.distantmelody.library.service.ServiceUtil;
 import com.distantmelody.framework.skylin.websocket.SessionSocket;
 
@@ -483,7 +484,9 @@ public class AM implements SkylinBridgeVirtualMethods
 			
 		//The answer is <byte length of the result>,<the encoded result><the browser messages>. The length counts
 		//bytes (PHP's strlen), so the answer is cut as bytes and only the two parts are decoded.
-		ByteReader ret = new ByteReader(ServiceUtil.dataService(base, input.getBytes(StandardCharsets.UTF_8)));
+		//InitRequest.php refuses a POST with neither Sec-Fetch-Site nor Origin (RequestOrigin)
+		ByteReader ret = new ByteReader(ServiceUtil.dataService(base, input.getBytes(StandardCharsets.UTF_8),
+			new SUHeader("Sec-Fetch-Site", "same-origin")));
 		
 		int aLength = ret.integer(); 
 		ByteReader a = ret.slice(aLength);

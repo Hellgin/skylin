@@ -69,7 +69,6 @@ classpath, not from `bin/`.
 | `SHUTDOWN_DAILY` | any value | The JVM exits at the next midnight (local time), for a supervisor to restart it |
 | `APACHE_EXEC` | path to `httpd.exe` | Windows only. The JVM ends any running `httpd.exe`, starts this one, and stops it at shutdown |
 | `PHP_LOG_PATH` | path to the PHP error log | With `APACHE_EXEC`: the log the JVM follows and echoes |
-| `HOST`, `PORT` | | Read only by `Component::genToken()`, which also needs the APCu functions |
 
 ## CustomParams.cnf
 
