@@ -607,6 +607,9 @@ checked against the code in this repository.
   through the web server's proxy. A setup that set it and let the browser reach port 1001 directly must proxy
   `SessionSocket` instead (see the proxy setup in the running notes). A page on a port other than 80 or 443 now
   connects too; before, the script put port 80 or 443 after the page's host and port.
+* Since 1.4.3 `Group::add()` and `Group::replace()` take the component by value. They took it by reference, which PHP
+  8.6 refuses for an expression such as `$group->add(new Label('x'))` (an `Error`; earlier versions gave a notice).
+  An object is passed as a handle either way, so a caller sees no difference.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

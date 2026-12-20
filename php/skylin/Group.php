@@ -112,7 +112,7 @@
 			return $this->getFullId();
 		}
 		
-		function add(&$com)
+		function add($com)
 		{
 			array_push($this->children,$com);
 			return $com;
@@ -123,7 +123,7 @@
 			$this->children = array();
 		}
 		
-		function replace(&$com)
+		function replace($com)
 		{
 			if (is_array($com))
 			{
