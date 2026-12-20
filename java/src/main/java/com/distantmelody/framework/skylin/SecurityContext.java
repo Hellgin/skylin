@@ -24,14 +24,7 @@ public class SecurityContext
 	
 	private HashMap<String,String> systemSubstitutes = new HashMap<String,String>();
 	
-	String id;
-	
 	QuickRoleLookup quickRoleLookup = new QuickRoleLookup(this);
-	
-	public SecurityContext()
-	{
-		id = Util.getSecureUnsignedNumberAsHexString(32);
-	}
 	
 	public boolean login(String username,LoginOption... options)
 	{	
@@ -196,12 +189,6 @@ public class SecurityContext
 	
 	public ArrayList<String> getRoles(){
 		return new ArrayList<String>(roles);
-	}
-
-	
-	public String getId()
-	{
-		return id;
 	}
 
 	public static void createProviders() {

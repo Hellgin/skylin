@@ -6,7 +6,8 @@ require_once "BridgeConnection.php";
 class java
 {
 	private $id;
-	private $extra;
+	//The ids of the proxies read back from the session in this request (command 5 below).
+	private static $restoredIds = array();
 
 	public function __construct($class = null)
 	{
@@ -61,25 +62,21 @@ class java
 		$this->id = $id;
 	}
 	
-	public function __wakeup()
+	public function __serialize(): array
 	{
-		if (!isset($_REQUEST['SLEEPING_JAVA_OBJECTS']))
-		{
-			$_REQUEST['SLEEPING_JAVA_OBJECTS'] = array();
-		}
-		array_push($_REQUEST['SLEEPING_JAVA_OBJECTS'],$this->id);
+		return array('id' => $this->id);
 	}
-	
-	function setExtra($e)
+
+	public function __unserialize(array $data): void
 	{
-		$this->extra = $e;
+		$this->id = $data['id'];
+		self::$restoredIds[] = $this->id;
 	}
-	
-	function getExtra()
+
+	public static function _restoredIds()
 	{
-		return $this->extra;
+		return self::$restoredIds;
 	}
-	
 }
 
 //A component request sent with an id its session just gave up (BridgeSession.renewId) does nothing: it gets no session
@@ -119,14 +116,10 @@ if ($res == '1')
 		exit();
 	}
 }
-if (isset($_REQUEST['SLEEPING_JAVA_OBJECTS']))
+//The JVM keeps the session's Java objects that a proxy in the session refers to and releases the rest.
+if (java::_restoredIds())
 {
-	$objectsInSession = '';
-	foreach ($_REQUEST['SLEEPING_JAVA_OBJECTS'] as $o)
-	{
-		$objectsInSession = $objectsInSession.','.$o;
-	}
-	$res = jvmCall("5".$objectsInSession);
+	jvmCall('5,'.implode(',', java::_restoredIds()));
 }
 
 function java($class,$am = null)

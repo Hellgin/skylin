@@ -354,18 +354,9 @@ class Component
 		if ($sec == null)
 		{
 			$sec = new java('com.distantmelody.framework.skylin.SecurityContext');
-			$sec->setExtra($this);
 			$this->setProp('sec', $sec);
 			return $sec;
 		}
-		return $sec;
-	}
-	
-	function forceNewSecurityContext()
-	{
-		$sec = new java('com.distantmelody.framework.skylin.SecurityContext');
-		$sec->setExtra($this);
-		$this->setProp('sec', $sec);
 		return $sec;
 	}
 	

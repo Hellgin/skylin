@@ -602,7 +602,9 @@ checked against the code in this repository.
   `Application::handleExternalCommand()`, `Application::passExternalCommand()`,
   `Component::handleExternalCommand()` and `Component::genToken()`. They had not worked since the WebSocket changes;
   the three pages and `genToken()` needed APC. The `HOST` and `PORT` framework settings, read only by `genToken()`,
-  are no longer read.
+  are no longer read. What only they used is gone with them: the proxy's `setExtra()` and `getExtra()`, by which a
+  component's security context led back to the component, and `SecurityContext.getId()` with the random id each
+  security context made. `Component::forceNewSecurityContext()`, which nothing called, is gone too.
 * Since 1.4.3 `WEB_SOCKET_ALT_PORT` is gone: the browser always opens the WebSocket on the page's own host and port,
   through the web server's proxy. A setup that set it and let the browser reach port 1001 directly must proxy
   `SessionSocket` instead (see the proxy setup in the running notes). A page on a port other than 80 or 443 now
@@ -610,6 +612,10 @@ checked against the code in this repository.
 * Since 1.4.3 `Group::add()` and `Group::replace()` take the component by value. They took it by reference, which PHP
   8.6 refuses for an expression such as `$group->add(new Label('x'))` (an `Error`; earlier versions gave a notice).
   An object is passed as a handle either way, so a caller sees no difference.
+* Since 1.4.3 a Java proxy (`java` in `skylin/bridge/java.php`) is stored in the session through `__serialize()` and
+  `__unserialize()` instead of `__wakeup()`, which PHP 8.5 discourages. It still records the ids of the proxies read
+  back, which the JVM keeps while it releases the session's other objects. The stored form differs from earlier
+  versions', which is no concern across an upgrade: a session does not outlive its JVM.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

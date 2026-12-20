@@ -76,6 +76,19 @@ check('2.4 MB string: length seen by Java', $sb->length() === utf16Length($big))
 $bigList = array($big, "\u{e9}", $big);
 check('big array', $arrays->asList($bigList) === $bigList);
 
+// --- a proxy in the session (java::__serialize, __unserialize): stored as its id, counted when read back
+$proxy = new java('java.lang.StringBuilder');
+$id = $proxy->_getJavaObjectId();
+$text = serialize($proxy);
+check('a proxy is stored as its id', $text === 'O:4:"java":1:{s:2:"id";'.serialize($id).'}');
+$before = count(java::_restoredIds());
+$back = unserialize($text);
+$restored = java::_restoredIds();
+check('a proxy read back has its id, and its id is among the restored ones',
+	$back->_getJavaObjectId() === $id && count($restored) === $before + 1 && $restored[count($restored) - 1] === $id);
+$back->append("\u{e9}");
+check('a proxy read back still reaches its Java object', $proxy->toString() === "\u{e9}");
+
 // --- the session handler keeps session data byte for byte
 require_once __DIR__.'/../skylin/bridge/BridgeSessionHandler.php';
 session_write_close();
