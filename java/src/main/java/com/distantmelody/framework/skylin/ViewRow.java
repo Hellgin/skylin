@@ -469,6 +469,27 @@ public class ViewRow implements SkylinBridgeVirtualMethods
 		}
 		return "text";
 	}
+
+	/**
+	 * The values a Checkbox bound to col writes when it is checked and when it is not, unless the Checkbox sets its own
+	 * (setOnOff): true and false for a Boolean column, 1 and 0 for a number column, and "Y" and "N" for any other.
+	 */
+	public Object[] getCheckboxValues(String col)
+	{
+		if (col != null)
+		{
+			Class c = view.getColumnType(col);
+			if (c.equals(Boolean.class))
+			{
+				return new Object[]{true, false};
+			}
+			if (c.equals(View.number))
+			{
+				return new Object[]{1, 0};
+			}
+		}
+		return new Object[]{"Y", "N"};
+	}
 	
 	//for calling from PHP via the skylin bridge since it doesnt support varargs yet.
 	public View getLinkedView(Class viewClass,String a){return getLinkedView(viewClass,new String[]{a});}

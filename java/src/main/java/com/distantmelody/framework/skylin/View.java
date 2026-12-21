@@ -66,10 +66,6 @@ public class View implements SkylinBridgeVirtualMethods
 	private String[] setEditableColumnsLater;
 	boolean reverseEditableColumnsLater;
 	
-	private ArrayList<String> checkBoxes = new ArrayList<String>();
-	private ArrayList<String> yes = new ArrayList<String>();
-	private ArrayList<String> no = new ArrayList<String>();
-	
 	boolean autoValidateAllLovs = true;
 	private String filterSql;
 	private ArrayList filterSqlvalues;
@@ -876,14 +872,6 @@ public class View implements SkylinBridgeVirtualMethods
 		}
 		
 		rowType = type;
-		
-		
-		/*
-		if (checkBoxes.size() > 0)
-		{
-			throw new SkylinException(getAM(),"CANNOT SET CHECKBOX: view " + getClass().getSimpleName() + " does not contain a field named " + checkBoxes.get(0));
-		}
-		*/
 	}
 
 	
@@ -1134,18 +1122,6 @@ public class View implements SkylinBridgeVirtualMethods
 		}
 	}
 
-	public void setCheckBox(String column, String yes,String no)
-	{
-		checkBoxes.add(column);
-		this.yes.add(yes);
-		this.no.add(no);
-
-	}
-	public void setCheckbox(String column, String yes,String no)
-	{
-		setCheckBox(column,yes,no);
-	}
-	
 	//deprecated use getView
 	public View getViewObject(String name)
 	{

@@ -356,7 +356,7 @@ class TextField extends Component
 	
 	function valueChange($linkId,$value)
 	{	
-	    if (strlen($value) == 0)$value=null;
+	    if ($value === '')$value=null;
 		if ($this->valueChange_step1($linkId,$value))
 		{
 			$this->valueChange_step2($linkId,$value);

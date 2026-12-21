@@ -176,6 +176,11 @@ public class NullViewRow
 	{
 		return "text";
 	}
+
+	public Object[] getCheckboxValues(String col)
+	{
+		return new Object[]{"Y", "N"};
+	}
 	
 	//for calling from PHP via the skylin bridge since it doesnt support varargs yet.
 	public View getLinkedView(Class viewClass,String a){return getLinkedView(viewClass,new String[]{a});}

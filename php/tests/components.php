@@ -4,7 +4,8 @@
  * TabStrip tabs that are not rendered, disabled or not closeable, handlers ignoring an action on what is hidden,
  * read-only or not drawn, Group headings, TipGroup's tooltip markup, Date values and Template strings escaped unless noEscape(), setters without
  * E keeping their argument as a value, FileArea's markup and after-upload handler, escaping in ChoiceLov and the
- * SearchLov popup, Label and Button text escaping (and noEscape), escaped attribute values, a Template's <skylin_channel> binding, finalInit running after the screen file, and the setters that return the component for chaining. Java objects are stand-ins, so no dev stack is needed.
+ * SearchLov popup, Label and Button text escaping (and noEscape), Checkbox on and off values (by column type and
+ * setOnOff), escaped attribute values, a Template's <skylin_channel> binding, finalInit running after the screen file, and the setters that return the component for chaining. Java objects are stand-ins, so no dev stack is needed.
  *
  *   php php/tests/components.php
  *
@@ -40,6 +41,7 @@ require_once __DIR__.'/../skylin/IFrame.php';
 require_once __DIR__.'/../skylin/Progress.php';
 require_once __DIR__.'/../skylin/File.php';
 require_once __DIR__.'/../skylin/Date.php';
+require_once __DIR__.'/../skylin/Checkbox.php';
 require_once __DIR__.'/../skylin/Response.php';
 require_once __DIR__.'/../skylin/ClassLoader.php';
 
@@ -1038,6 +1040,71 @@ $cityHeading->sort('asc');
 $cityHeading->dragCol($nameHeading);
 check('GridHeading: no sort or column move in a hidden table', count($gridView->sorts) == 1 && count($gridView->colMoves) == 1);
 $grid->setRendered('true');
+
+// ---- Checkbox: the on and off values follow the column type unless setOnOff sets them
+/** A row with one column: the checkbox values Java gives for its type, its value and the values written to it. */
+class StubCheckRow
+{
+	public $written = array();
+	private $onOff, $value;
+	function __construct($onOff, $value) { $this->onOff = $onOff; $this->value = $value; }
+	function getCheckboxValues($col) { return $this->onOff; }
+	function getValue($col) { return $this->value; }
+	function setValueFromFrontEnd($col, $value) { $this->written[] = $value; $this->value = $value; return null; }
+	function isUpdateable($col) { return true; }
+	function getCurrentValueValidation($col) { return null; }
+	function getView() { return $this; }
+	function getRowByLinkId($id) { return $this; }
+	function getLinkId() { return 0; }
+}
+
+function isChecked($checkbox)
+{
+	return strpos($checkbox->render(), 'checked="true"') !== false;
+}
+
+$textRow = new StubCheckRow(array('Y', 'N'), 'Y');
+$check = onRow(new Checkbox('flag'), 'check', $textRow);
+check('Checkbox: a text column is checked on Y', isChecked($check));
+$check->click('0');
+check('Checkbox: a click on a checked text column writes N', $textRow->written === array('N') && !isChecked($check));
+$check->click('0');
+check('Checkbox: a click on an unchecked text column writes Y', $textRow->written === array('N', 'Y'));
+
+$numberRow = new StubCheckRow(array(1, 0), 1.0);
+$check = onRow(new Checkbox('flag'), 'check', $numberRow);
+check('Checkbox: a number column is checked on 1, which reads as 1.0', isChecked($check));
+$check->click('0');
+$check->click('0');
+check('Checkbox: a number column writes 0 and 1', $numberRow->written === array(0, 1));
+$check = onRow(new Checkbox('flag'), 'check', new StubCheckRow(array(1, 0), 'Y'));
+check('Checkbox: a number column is not checked on Y', !isChecked($check));
+
+$booleanRow = new StubCheckRow(array(true, false), true);
+$check = onRow(new Checkbox('flag'), 'check', $booleanRow);
+check('Checkbox: a boolean column is checked on true', isChecked($check));
+$check->click('0');
+$check->click('0');
+check('Checkbox: a boolean column writes false (not null) and true', $booleanRow->written === array(false, true));
+$check = onRow(new Checkbox('flag'), 'check', new StubCheckRow(array(true, false), 'Y'));
+check('Checkbox: a boolean column is not checked on Y', !isChecked($check));
+
+$nullRow = new StubCheckRow(array(1, 0), null);
+$check = onRow(new Checkbox('flag'), 'check', $nullRow);
+$check->click('0');
+check('Checkbox: an empty value is unchecked, and a click writes the on value', $nullRow->written === array(1));
+
+$ownRow = new StubCheckRow(array('Y', 'N'), 'yes');
+$check = onRow(new Checkbox('flag'), 'check', $ownRow);
+check('Checkbox::setOnOff returns the checkbox', $check->setOnOff('yes', 'no') === $check);
+check('Checkbox: setOnOff values decide whether it is checked', isChecked($check));
+$check->click('0');
+check('Checkbox: a click writes the setOnOff values', $ownRow->written === array('no'));
+
+$check = onRow((new Checkbox())->setValueE('return "Y";'), 'check', new StubCheckRow(null, null));
+check('Checkbox: one bound to no column uses Y and N', isChecked($check));
+$check = onRow(new Checkbox('flag'), 'check', new StubCheckRow(null, 'Y'));
+check('Checkbox: a row that gives no values (no row) uses Y and N', isChecked($check));
 
 // ---- setters that return the component
 $splitter = new Splitter();

@@ -616,6 +616,13 @@ checked against the code in this repository.
   `__unserialize()` instead of `__wakeup()`, which PHP 8.5 discourages. It still records the ids of the proxies read
   back, which the JVM keeps while it releases the session's other objects. The stored form differs from earlier
   versions', which is no concern across an upgrade: a session does not outlive its JVM.
+* Since 1.4.3 a `Checkbox` takes its checked and unchecked values from the type of its column: `true` and `false` for
+  a `Boolean` column, `1` and `0` for a number column, and `Y` and `N` for any other (`ViewRow.getCheckboxValues`).
+  `Checkbox::setOnOff($on, $off)` sets them for one check box. Before, it always wrote `Y` and `N`, so on a number
+  column it never showed checked and a click was refused as "Invalid number", and on a `Boolean` column a click
+  wrote the text `N`. A check box on a text column works as before. `View.setCheckBox()`, which stored values that
+  nothing read, is gone; remove its calls. `TextField`'s value change turns only an empty string into null, where it
+  also turned `false` into null.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

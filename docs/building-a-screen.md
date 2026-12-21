@@ -511,6 +511,21 @@ first call only for what the column cannot hold.
 row. With `includeTime()` it parses the date and `HH:mm` (`HH:mm:ss` with `includeTime(1)`), and refuses with
 "Invalid Date and Time Format".
 
+### A check box
+
+`Checkbox` writes one value when it is checked and another when it is not. Unless it sets its own, it takes them from
+the type of its column (`ViewRow.getCheckboxValues`):
+
+| Column | Checked | Unchecked |
+|---|---|---|
+| `Boolean` (the driver reports `java.lang.Boolean`, as for a PostgreSQL `boolean`) | `true` | `false` |
+| A number (`BigDecimal`), which includes MySQL `BOOLEAN` and `TINYINT(1)` | `1` | `0` |
+| Any other, and a check box bound to no column | `'Y'` | `'N'` |
+
+`setOnOff($on, $off)` sets the two values for one check box, such as `(new Checkbox('status'))->setOnOff('A', 'I')`.
+The box is checked when the value is the on value: numbers compare as numbers, anything else must be identical. A value
+that is neither, such as null, shows unchecked, and a click writes the on value.
+
 ### A choice that does not change its column
 
 A field can pass the user's value somewhere other than its column. An example is a drop-down that opens a
