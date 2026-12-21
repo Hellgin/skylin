@@ -116,17 +116,6 @@ function wsChannelBinaryMessage(channel,message)
 }
 
 
-function getCookie(cname) {
-    var name = cname + "=";
-    var ca = document.cookie.split(';');
-    for(var i=0; i<ca.length; i++) {
-        var c = ca[i];
-        while (c.charAt(0)==' ') c = c.substring(1);
-        if (c.indexOf(name) == 0) return c.substring(name.length,c.length);
-    }
-    return "";
-}
-
 function setCookie(name,value,time) {
     var expires = "";
     if (time) {
@@ -136,20 +125,6 @@ function setCookie(name,value,time) {
     }
     document.cookie = name + "=" + (value || "")  + expires + "; path=/";
 }
-
-function uuidv4() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-    var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  });
-}
-
- var deviceId = getCookie("DEVICE_ID");
- if (deviceId == "")
- {
-   deviceId = uuidv4();
-   setCookie("DEVICE_ID",deviceId,2114427600000);
- }
 
 function refreshListeners(com)
 {

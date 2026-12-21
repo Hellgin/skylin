@@ -623,6 +623,10 @@ checked against the code in this repository.
   wrote the text `N`. A check box on a text column works as before. `View.setCheckBox()`, which stored values that
   nothing read, is gone; remove its calls. `TextField`'s value change turns only an empty string into null, where it
   also turned `false` into null.
+* Since 1.4.3 the page script no longer sets the `DEVICE_ID` cookie, a random id per browser that lasted until 2037
+  and that Skylin itself never read. An application that wants a lasting id for a visitor without an account sets
+  its own cookie, preferably from the server, HttpOnly and from a secure random source. The script's global
+  `getCookie()` and `uuidv4()`, which only that cookie used, are gone too; `setCookie()` stays.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and
