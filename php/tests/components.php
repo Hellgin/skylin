@@ -349,7 +349,7 @@ class StubLovRow extends StubRow
 	function getLinkId() { return $this->linkId; }
 }
 
-/** A list view with one display and filter column, the city, whose label holds markup. */
+/** A list view with one display column, the city, and filters on it and on a number column. The labels hold markup. */
 class StubLov
 {
 	private $rows;
@@ -359,7 +359,8 @@ class StubLov
 	function executeQueryOnOpen() { return false; }
 	function getRows() { return $this->rows; }
 	function getDisplayColumns() { return array(new StubLovColumn('city', '<i>City</i>')); }
-	function getUserFilterColumns() { return array(new StubLovColumn('city', '<i>City</i>')); }
+	function getUserFilterColumns() { return array(new StubLovColumn('city', '<i>City</i>'), new StubLovColumn('cityId', 'ID')); }
+	function getHtmlInputType($col) { return $col == 'cityId' ? 'number' : 'text'; }
 	function getSeperator() { return ' '; }
 	function getWidth() { return '300px'; }
 }
@@ -420,6 +421,8 @@ $html = $search->renderPopup();
 check('SearchLov popup: row values are escaped', strpos($html, '>'.$evilEscaped.'</div>') !== false && strpos($html, '<script>') === false);
 check('SearchLov popup: column and filter labels are escaped', substr_count($html, '&lt;i&gt;City&lt;/i&gt;') == 2 && strpos($html, '<i>') === false);
 check('SearchLov popup: the other rows are drawn as they are', strpos($html, '>Cape Town</div>') !== false);
+check('SearchLov popup: a filter has the input type of its column', strpos($html, 'sk_type="text" filter="city"') !== false
+	&& strpos($html, 'sk_type="number" filter="cityId"') !== false);
 
 // ---- Label and Button text are escaped unless noEscape(); attribute values are always escaped
 $label = new Label($evil);

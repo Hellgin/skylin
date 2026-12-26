@@ -473,7 +473,8 @@ public class CityLov extends Lov
 * `ChoiceLov` option text is the display columns joined by the separator (a space; `setSeperator` changes it).
 * Both lists write labels, values and the separator as text: HTML in them shows as written.
 * `SearchLov` shows the key in a text field with a search button. `setUserFilterColumns` adds filter boxes above the
-  popup rows; typing there filters in the browser. In-list validation is on by default
+  popup rows; typing there filters in the browser. A filter on a number column takes only what a number can have, as a
+  `TextField` on one does. In-list validation is on by default
   (`Lov.doInListValidation()`): a typed value that is not in the list is refused with "Value not in list", and an empty
   value is kept. Turn it off per field with `setInListValidationE('return false;')`.
 * `setAfterLovSelectE(...)` is `afterValueChangeE`: typing a key and leaving the field runs the same path as a click in

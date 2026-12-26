@@ -58,7 +58,7 @@
 			{
 				$table = $table.'<div class="sky-table-row" style="border-style:none">';
 				$table = $table.'<div class="sky-col" style="border-style:none;white-space:nowrap"><div>'.self::escapeHtml($filter->getFilterLabel()).'</div></div>';
-				$table = $table.'<div class="sky-col" style="width:100%;padding-left: 5px;border-style:none"><input class ="sky-searchLovFilter" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
+				$table = $table.'<div class="sky-col" style="width:100%;padding-left: 5px;border-style:none"><input class ="sky-searchLovFilter" sk_type="'.self::escapeHtml($lov->getHtmlInputType($filter->getFilterColumn())).'" filter="'.self::escapeHtml($filter->getFilterColumn()).'" style="width:100%;"></div>';
 				$table = $table.'</div>';
 			}
 			$table = $table.'</div>';

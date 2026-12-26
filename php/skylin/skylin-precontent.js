@@ -1378,6 +1378,29 @@ function closeDatePicker(send)
 	}
 }
 
+/* Stops a key that cannot be part of a number: for the keydown of a field on a number column. */
+function numberKeysOnly(e)
+{
+	// Allow: backspace, delete, tab, escape, enter - and .
+	if ($.inArray(e.keyCode, [46, 8, 9, 27, 13, 110, 189, 190, 109]) !== -1 ||
+		 // Allow: Ctrl+A
+		(e.keyCode == 65 && e.ctrlKey === true) || 
+		 // Allow: home, end, left, right, down, up
+		(e.keyCode >= 35 && e.keyCode <= 40)) {
+			 // let it happen, don't do anything
+			 return;
+	}
+	//var ctrlKey = 17, vKey = 86, cKey = 67;
+	// Ensure that it is a number and stop the keypress
+	if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105) && e.keyCode != 17 && e.keyCode != 86 && e.keyCode != 67) {
+		e.preventDefault();
+	}
+	if ((e.keyCode == 86 || e.keyCode == 67) && !ctrlDown)
+	{
+		e.preventDefault();
+	}
+}
+
 eventHandlers['.sky-TextField']['keydown'] = function(e)
 {
 	if (e.keyCode == 13) 
@@ -1408,24 +1431,7 @@ eventHandlers['.sky-TextField']['keydown'] = function(e)
 			var p = $(this).attr("place_value_commas");
 			setTimeout(function(){ decimalFormat(com,p);}, 0);
 		}
-		// Allow: backspace, delete, tab, escape, enter - and .
-		if ($.inArray(e.keyCode, [46, 8, 9, 27, 13, 110, 189, 190, 109]) !== -1 ||
-			 // Allow: Ctrl+A
-			(e.keyCode == 65 && e.ctrlKey === true) || 
-			 // Allow: home, end, left, right, down, up
-			(e.keyCode >= 35 && e.keyCode <= 40)) {
-				 // let it happen, don't do anything
-				 return;
-		}
-		//var ctrlKey = 17, vKey = 86, cKey = 67;
-		// Ensure that it is a number and stop the keypress
-		if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105) && e.keyCode != 17 && e.keyCode != 86 && e.keyCode != 67) {
-			e.preventDefault();
-		}
-		if ((e.keyCode == 86 || e.keyCode == 67) && !ctrlDown)
-		{
-			e.preventDefault();
-		}
+		numberKeysOnly(e);
 	}	
 };
 eventHandlers['.sky-TextField']['keyup'] = function(e)
@@ -1967,6 +1973,26 @@ eventHandlers['.sky-search_lov_table-row']['mousedown'] = function(event)
 };	
 
 eventHandlers['.sky-searchLovFilter'] = {};
+/* A filter on a number column takes the keys a TextField on one takes. */
+eventHandlers['.sky-searchLovFilter']['keydown'] = function(e)
+{
+	if ($(this).attr("sk_type") == 'number')
+	{
+		numberKeysOnly(e);
+	}
+};
+/* No server checks a filter, so what is pasted into one on a number column keeps only what a number can have. */
+eventHandlers['.sky-searchLovFilter']['input'] = function()
+{
+	if ($(this).attr("sk_type") == 'number')
+	{
+		var value = this.value.replace(/[^0-9.\-]/g, '');
+		if (value != this.value)
+		{
+			this.value = value;
+		}
+	}
+};
 eventHandlers['.sky-searchLovFilter']['keyup'] = function(event)
 {
 	var lovTable = $(this).parent().parent().parent().parent().find('.sky-search_lov_container');

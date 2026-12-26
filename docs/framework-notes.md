@@ -627,6 +627,10 @@ checked against the code in this repository.
   and that Skylin itself never read. An application that wants a lasting id for a visitor without an account sets
   its own cookie, preferably from the server, HttpOnly and from a secure random source. The script's global
   `getCookie()` and `uuidv4()`, which only that cookie used, are gone too; `setCookie()` stays.
+* Since 1.4.3 a filter field in the `SearchLov` popup takes no letters when its column is a number column
+  (`View.getHtmlInputType`, which `ViewRow.getHtmlInputType` now asks too): it stops the same keys as a `TextField` on
+  one. Pasted text loses everything but digits, `.` and `-`, because no server checks a filter. Before, letters could
+  be typed and hid every row.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

@@ -447,27 +447,7 @@ public class ViewRow implements SkylinBridgeVirtualMethods
 	
 	public String getHtmlInputType(String col)
 	{
-		if (view.freeColumns)
-		{
-			if (col != null)
-			{
-				Class c = view.getColumnType(col);
-				if (c.equals(View.number))
-				{
-					return "number";
-				}
-			}
-			return "text";
-		}
-		if (col != null)
-		{
-			Class c = view.getColumnType(col);
-			if (c.equals(View.number))
-			{
-				return "number";
-			}
-		}
-		return "text";
+		return view.getHtmlInputType(col);
 	}
 
 	/**

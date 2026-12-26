@@ -1671,6 +1671,12 @@ public class View implements SkylinBridgeVirtualMethods
 		return columnTypes[i];
 	}
 	
+	/** "number" for a number column, else "text", also for a column the view does not have: what a field on it takes. */
+	public String getHtmlInputType(String col)
+	{
+		return number.equals(getColumnType(col)) ? "number" : "text";
+	}
+	
 	public final Class getColumnType(int i)
 	{
 		return getColumnType(columnNames[i]);
