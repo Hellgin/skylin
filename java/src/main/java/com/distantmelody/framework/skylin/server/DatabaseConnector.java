@@ -30,7 +30,7 @@ public class DatabaseConnector implements Runnable
 		outer:
 		while (true)
 		{
-			if (ds.currentSize < ds.minSize)
+			if (ds.getCurrentSize() < ds.minSize)
 			{
 				Connection con = null;
 				try {
@@ -57,7 +57,6 @@ public class DatabaseConnector implements Runnable
 					}
 					con = DriverManager.getConnection(connectionString, ds.username, ds.password);
 					ds.pool.add(new SkylinConnection(con,ds));
-					ds.currentSize++;
 					if (databaseIssue)
 					{
 						databaseIssue = false;
@@ -82,7 +81,7 @@ public class DatabaseConnector implements Runnable
 				}
 			}
 			inner:
-			if (ds.currentSize > ds.maxSize)
+			if (ds.getCurrentSize() > ds.maxSize)
 			{
 				SkylinConnection con = ds.pool.poll();
 				if (con == null)
@@ -91,7 +90,6 @@ public class DatabaseConnector implements Runnable
 				}
 				try 
 				{
-					ds.currentSize--;
 					con.kill();
 					continue outer;
 				} 
@@ -110,7 +108,6 @@ public class DatabaseConnector implements Runnable
 					toCheck.inPool = false;
 					if (!toCheck.isValid(10))
 					{
-						ds.currentSize--;
 						try{toCheck.kill();}catch (Exception e){};
 						continue outer;//skip sleep and so the next one can be checked sooner. If one connection is broken theres a high chance the rest is as wel.
 					}

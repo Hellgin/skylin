@@ -63,9 +63,19 @@ public class SkylinConnection implements Connection
 		
 	}
 	
+	/**
+	 * Closes the connection and then takes it off the pool's list, which is what the pool counts: DatabaseConnector opens
+	 * another in its place, and only once this one is closed.
+	 */
 	public void kill() throws SQLException {
-		ds.allConnections.remove(this);
-		con.close();
+		try
+		{
+			con.close();
+		}
+		finally
+		{
+			ds.allConnections.remove(this);
+		}
 	}
 
 	@Override

@@ -631,6 +631,12 @@ checked against the code in this repository.
   (`View.getHtmlInputType`, which `ViewRow.getHtmlInputType` now asks too): it stops the same keys as a `TextField` on
   one. Pasted text loses everything but digits, `.` and `-`, because no server checks a filter. Before, letters could
   be typed and hid every row.
+* Since 1.4.3 a pool opens a new connection for every one it closed because the database had dropped it (a restart, a
+  failover, a computer that slept). It closes the dead one first and stays at its size. Before, a dead connection that
+  a request found was closed but still counted, so nothing took its place: after each such drop the pool could be
+  smaller, until requests waited for a connection ("is out of available connections" in the log) and only a restart of
+  the JVM helped. A connection that code took and never closed still counts, is not replaced and is not taken back;
+  `SkylinDataSource.getAllConnectionsSnapShot()` has the time and the stack trace of each one in use.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

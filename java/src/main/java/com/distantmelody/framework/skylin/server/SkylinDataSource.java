@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -28,9 +29,9 @@ public class SkylinDataSource implements DataSource{
 	String type = "oracle";
 	
 	ConcurrentLinkedQueue<SkylinConnection> pool = new ConcurrentLinkedQueue<SkylinConnection>();
-	ArrayList<SkylinConnection> allConnections = new ArrayList<SkylinConnection>();
-	ArrayList<SkylinConnection> allConnectionsSnapShot = new ArrayList<SkylinConnection>();
-	int currentSize;
+	/** Every open connection, in the pool or in use; its length is the size of the pool. Requests and DatabaseConnector change it. */
+	final List<SkylinConnection> allConnections = Collections.synchronizedList(new ArrayList<SkylinConnection>());
+	private volatile List<SkylinConnection> allConnectionsSnapShot = new ArrayList<SkylinConnection>();
 	
 	//int maxSize = 50;
 	//int minSize = 40;
@@ -154,16 +155,16 @@ public class SkylinDataSource implements DataSource{
 	
 	public List<SkylinConnection> getAllConnectionsSnapShot()
 	{
-		return (List<SkylinConnection>) allConnectionsSnapShot.clone();
+		return new ArrayList<SkylinConnection>(allConnectionsSnapShot);
 	}
 
 	public int getCurrentSize()
 	{
-		return currentSize;
+		return allConnections.size();
 	}
 
 	public void createConnectionSnapShot() {
-		allConnectionsSnapShot = (ArrayList<SkylinConnection>) allConnections.clone();
+		allConnectionsSnapShot = new ArrayList<SkylinConnection>(allConnections);
 	}
 	
 	public String getName()
