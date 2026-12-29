@@ -255,18 +255,11 @@ public class Server
 
 	/**
 	 * Creates one pool the same way the datasource JSON loader does and registers it for JNDI lookup.
-	 * {@code type} may be null (SkylinDataSource keeps its default).
+	 * {@code type} may be null, which is oracle.
 	 */
 	public static void addDataSource(String name, String server, int port, String database, String user, String password, int min, int max, String type)
 	{
-		SkylinDataSource sds = new SkylinDataSource(name, server, port, database, user, password);
-		sds.setMinConnections(min);
-		sds.setMaxConnections(max);
-		if (type != null)
-		{
-			sds.setType(type);
-		}
-		dataSources.add(sds);
+		dataSources.add(new SkylinDataSource(name, server, port, database, user, password, min, max, type));
 	}
 	
 	private static void waitForPort(int port) {

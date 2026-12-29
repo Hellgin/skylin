@@ -26,21 +26,24 @@ public class SkylinDataSource implements DataSource{
 	String dbName;
 	String username;
 	String password;
-	String type = "oracle";
+	final String type;
 	
 	ConcurrentLinkedQueue<SkylinConnection> pool = new ConcurrentLinkedQueue<SkylinConnection>();
 	/** Every open connection, in the pool or in use; its length is the size of the pool. Requests and DatabaseConnector change it. */
 	final List<SkylinConnection> allConnections = Collections.synchronizedList(new ArrayList<SkylinConnection>());
 	private volatile List<SkylinConnection> allConnectionsSnapShot = new ArrayList<SkylinConnection>();
 	
-	//int maxSize = 50;
-	//int minSize = 40;
-	int maxSize = 12;
-	int minSize = 10;
+	/** DatabaseConnector's thread reads the sizes, which can be changed while it runs. */
+	volatile int maxSize;
+	volatile int minSize;
 	
 	DatabaseConnector connector;
 	
-	public SkylinDataSource(String name,String host, int port,String dbName, String username, String password)
+	/**
+	 * Creates the pool, which starts to open its connections at once: DatabaseConnector's thread reads the settings from
+	 * here on, so all of them are given here. {@code type} is oracle, mysql or postgresql; null is oracle.
+	 */
+	public SkylinDataSource(String name,String host, int port,String dbName, String username, String password, int min, int max, String type)
 	{
 		this.name = name;
 		this.host = host;
@@ -48,6 +51,9 @@ public class SkylinDataSource implements DataSource{
 		this.dbName = dbName;
 		this.username = username;
 		this.password= password;
+		this.minSize = min;
+		this.maxSize = max;
+		this.type = type == null ? "oracle" : type;
 		try 
 		{
 			new InitialContext().bind("java:comp/env/jdbc/"+name, this);
@@ -170,10 +176,6 @@ public class SkylinDataSource implements DataSource{
 	public String getName()
 	{
 		return name;
-	}
-
-	public void setType(String type) {
-		this.type = type;
 	}
 
 	public String getType() {

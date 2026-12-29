@@ -637,6 +637,12 @@ checked against the code in this repository.
   smaller, until requests waited for a connection ("is out of available connections" in the log) and only a restart of
   the JVM helped. A connection that code took and never closed still counts, is not replaced and is not taken back;
   `SkylinDataSource.getAllConnectionsSnapShot()` has the time and the stack trace of each one in use.
+* Since 1.4.3 a pool has its type and its smallest and largest size before it opens its first connection. Before, its
+  thread was started first and could read the defaults: a MySQL or PostgreSQL pool then asked for an Oracle address
+  ("No suitable driver found for jdbc:oracle:thin:..." in the log) and had no connections until it tried again a
+  minute later. It could happen to any such pool at any start. `Server.addDataSource` and `datasource.json` are
+  unchanged. Code that makes a `SkylinDataSource` itself passes the sizes and the type to the constructor;
+  `setType()` is gone.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and

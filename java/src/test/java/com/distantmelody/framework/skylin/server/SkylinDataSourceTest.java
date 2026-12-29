@@ -11,11 +11,14 @@ import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.DriverPropertyInfo;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,21 +27,21 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A pool opens a connection for each one it closed because the database had dropped it, whoever found it dead, and never
- * has more open than its size. The database is a driver that answers the pool's Oracle address.
+ * has more open than its size. A new pool knows its type and size before it connects. The database is a driver that
+ * answers to one host.
  */
 class SkylinDataSourceTest
 {
 	private static final int SIZE = 4;
 
-	private static final FakeDatabase database = new FakeDatabase();
+	private static final FakeDatabase database = new FakeDatabase("pooltest");
 	private static SkylinDataSource pool;
 
 	@BeforeAll
 	static void openPool() throws Exception
 	{
 		DriverManager.registerDriver(database);
-		pool = new SkylinDataSource("pooltest", "pooltest", 1521, "db", "user", "password");
-		pool.setMinConnections(SIZE);
+		pool = new SkylinDataSource("pooltest", "pooltest", 1521, "db", "user", "password", SIZE, 12, "oracle");
 	}
 
 	@AfterAll
@@ -108,6 +111,38 @@ class SkylinDataSourceTest
 		waitUntilFull();
 	}
 
+	@Test
+	void aNewPoolUsesItsOwnTypeAndSizeFromTheFirstConnection() throws Exception
+	{
+		int pools = 20;
+		FakeDatabase mysql = new FakeDatabase("starttest");
+		DriverManager.registerDriver(mysql);
+		int before = Server.dataSources.size();
+		for (int i = 0; i < pools; i++)
+		{
+			Server.addDataSource("starttest" + i, "starttest", 3306, "db", "user", "password", 1, 1, "mysql");
+		}
+		List<DataSource> added = new ArrayList<>(Server.dataSources.subList(before, before + pools));
+		try
+		{
+			waitFor("every pool to connect", () -> mysql.asked.size() >= pools);
+			Thread.sleep(1500); // the pools' threads look every second, and must leave it at one each
+			assertEquals(List.of(), mysql.asked.stream().filter(url -> !url.startsWith("jdbc:mysql://starttest:3306/db?")).toList());
+			assertEquals(pools, mysql.asked.size(), "one connection for each pool");
+		}
+		finally
+		{
+			for (DataSource dataSource : added)
+			{
+				((SkylinDataSource) dataSource).setMinConnections(0);
+				((SkylinDataSource) dataSource).setMaxConnections(0);
+			}
+			Server.dataSources.removeAll(added);
+			waitFor("the new pools to empty", () -> mysql.openNow() == 0);
+			DriverManager.deregisterDriver(mysql);
+		}
+	}
+
 	private static void waitFor(String what, BooleanSupplier done) throws InterruptedException
 	{
 		long end = System.nanoTime() + 15_000_000_000L;
@@ -128,8 +163,15 @@ class SkylinDataSourceTest
 
 	private static class FakeDatabase implements Driver
 	{
+		final String host;
+		final List<String> asked = new CopyOnWriteArrayList<>();
 		final List<FakeConnection> opened = new CopyOnWriteArrayList<>();
 		volatile int mostOpen;
+
+		FakeDatabase(String host)
+		{
+			this.host = host;
+		}
 
 		int openNow()
 		{
@@ -144,7 +186,7 @@ class SkylinDataSourceTest
 		@Override
 		public boolean acceptsURL(String url)
 		{
-			return url.startsWith("jdbc:oracle:thin:@pooltest:");
+			return url.contains(host + ":");
 		}
 
 		@Override
@@ -154,6 +196,7 @@ class SkylinDataSourceTest
 			{
 				return null;
 			}
+			asked.add(url);
 			FakeConnection fake = new FakeConnection();
 			fake.connection = (Connection) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { Connection.class }, (proxy, method, args) ->
 			{
