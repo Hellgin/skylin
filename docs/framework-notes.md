@@ -310,7 +310,7 @@ checked against the code in this repository.
 * **`AM.eval` that cannot wait for an answer runs on a new thread** (an eval from a bridge thread without a
   same-request eval, or with `forceNewRequest`). Its call to `BackendEval.php` waits at most 120 seconds for the answer
   (melody-http's default read timeout).
-* **`ServiceUtil` calls have limits** (melody-http 1.0.4): 10 seconds to connect, 120 seconds between bytes of the
+* **`ServiceUtil` calls have limits** (melody-http 1.1.0): 10 seconds to connect, 120 seconds between bytes of the
   response, 64 MB per response, and no redirects unless the call passes `SUFollowRedirects`. `SUTimeout` and
   `SUMaxResponseSize` change them. A call answers with the body the service sent, whatever the status, and
   `SUResponseCode` has the status. A call that fails (no connection, a timeout, a response over its limit) answers
@@ -643,6 +643,16 @@ checked against the code in this repository.
   minute later. It could happen to any such pool at any start. `Server.addDataSource` and `datasource.json` are
   unchanged. Code that makes a `SkylinDataSource` itself passes the sizes and the type to the constructor;
   `setType()` is gone.
+* Since 1.4.3 Skylin uses melody-http 1.1.0, which calls through the JDK's `HttpClient` instead of `HttpURLConnection`.
+  The methods and options of `ServiceUtil` are the same. What an application can notice (its README has the full list):
+  * A POST is sent once. Before, it was sent a second time without telling when the connection dropped before the
+    answer, although the service could have handled the first one. Such a call now fails, and the caller decides.
+  * A response that ends before its declared length fails; before, the part that had arrived was the answer.
+  * Headers that start with `Sec-`, and `Origin`, are sent; before, they were left out without telling. The call to
+    `BackendEval.php` needs this, as its `Sec-Fetch-Site` is what `RequestOrigin` lets it through on.
+  * A host name with an underscore fails, and `HttpsURLConnection.setDefaultSSLSocketFactory`, `CookieHandler` and
+    `Authenticator` no longer have an effect on these calls.
+  * New: `SUTrustCertificate` trusts a company's own CA or a self-signed certificate, only for the calls that pass it.
 * Since 1.4.0 Skylin uses Java-WebSocket 1.6.0 (was 1.5.7) and jakarta.servlet-api 6.1.0 (was javax.servlet-api
   3.0.1). This breaks every service: it imports `jakarta.servlet` instead of `javax.servlet`, and the methods Servlet
   6.0 removed (`HttpServletResponse.encodeUrl`, `setStatus(int, String)` and the like) are gone. The request and
